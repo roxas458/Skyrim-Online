@@ -14,6 +14,7 @@ import {
   contractDay,
   holdReputation,
   reputationTitle,
+  mapSource,mapAspect,worldPosition,basePosition,nearbyCity,walkingSeconds,
 } from "./world.js";
 import { icon, emblem } from "./icons.js";
 const $ = (s) => document.querySelector(s),
@@ -47,6 +48,12 @@ let state = {
   waiting = false,
   chatScope = "global";
 const now = () => Date.now() + delta;
+const atCity=hero=>hero&&!hero.journey?nearbyCity(basePosition(hero)):null;
+const journeyName=j=>city(j?.to)?.name||"выбранную точку";
+const terrainImage=$("#terrain > img");
+terrainImage.referrerPolicy="no-referrer";
+terrainImage.addEventListener("error",()=>{terrainImage.hidden=true;$("#map-warning").hidden=false;});
+terrainImage.src=mapSource;
 const h = () => state.hero;
 const btn = (label, action, style = "outline", symbol = "") =>
   '<button class="' +
@@ -109,7 +116,7 @@ function renderMap() {
   $("#pins").innerHTML = cities
     .map((p) => {
       const n = state.visitors.filter(
-        (v) => v.place === p.id && !v.journey,
+        (v) => v.place === p.id && !v.journey && v.atCity !== false,
       ).length;
       return (
         '<button class="pin ' +
@@ -134,12 +141,12 @@ function renderMap() {
       );
     })
     .join("");
-  const current = hero?.place === c.id,
+  const current = atCity(hero)?.id === c.id,
     trip = hero?.journey;
   const action = !hero
     ? "Создать персонажа"
     : trip
-      ? "В пути"
+      ? "Изменить маршрут"
       : current
         ? "Исследовать город"
         : "Отправиться в путь";
@@ -162,12 +169,12 @@ function renderMap() {
     (hero && !current ? "Время пути" : "Житель города") +
     "</span><b>" +
     (hero && !current
-      ? travelTime(hero.place, c.id, hero.race) + " сек."
+      ? walkingSeconds(worldPosition(hero, now()), c, hero.race) + " сек."
       : esc(c.npc) + " · " + esc(c.role)) +
     "</b></div>" +
     (trip ? '<p class="route-status" data-timer></p>' : "") +
     '<button class="btn" data-do="enter" ' +
-    (trip ? "disabled" : "") +
+    "" +
     ">" +
     icon(!hero ? "profile" : current ? "compass" : "boot", 18) +
     action +
@@ -308,7 +315,7 @@ function other() {
 function go(next) {
   page = next;
   $("#page-title").textContent = {
-    atlas: "Атлас мира",
+    atlas: "Игровой мир",
     journal: "Журнал",
     profile: "Персонаж",
   }[page];
@@ -342,11 +349,28 @@ function tick() {
       (el) =>
         (el.textContent =
           "Путь в " +
-          city(j.to).name +
+          journeyName(j) +
           " · " +
           Math.max(0, Math.ceil((j.end - now()) / 1000)) +
           " сек."),
     );
+}
+function drawPlayers(){
+ const layer=$("#player-layer"),hero=h(),players=state.visitors.filter(v=>v.name!==hero?.name);
+ if(hero)players.push(hero);
+ const wanted=new Set(players.map(v=>v.name));
+ for(const node of [...layer.children])if(!wanted.has(node.dataset.player))node.remove();
+ for(const player of players){
+  let node=[...layer.children].find(n=>n.dataset.player===player.name);
+  if(!node){node=document.createElement("div");node.dataset.player=player.name;node.className="world-player";const label=document.createElement("span");label.textContent=player.name;node.append(label);layer.append(node);}
+  node.classList.toggle("self",player.name===hero?.name);
+  const p=worldPosition(player,now());node.style.left=p.x+"%";node.style.top=p.y+"%";
+ }
+ const route=$("#active-route"),j=hero?.journey;
+ if(j){const p=worldPosition(hero,now()),target=j.target||city(j.to);route.setAttribute("x1",p.x);route.setAttribute("y1",p.y);route.setAttribute("x2",target.x);route.setAttribute("y2",target.y);route.style.display="";}
+ else route.style.display="none";
+ $("#world-status").textContent=hero?(j?"В пути · "+Math.max(0,Math.ceil((j.end-now())/1000))+" сек.":atCity(hero)?.name||"Дикая местность"):"Создай персонажа";
+ $("#stop-world").disabled=!j;
 }
 function chatBody() {
   const entries = state.chat.filter(
@@ -463,7 +487,7 @@ function show(key) {
               quest?.to === p.id ? "deliver" : "quest",
               "btn",
             ) + btn("Что слышно в городе?", "rumor")
-          : hero?.place === p.id && !hero.journey
+          : atCity(hero)?.id === p.id
             ? btn("Спросить о поручении", "quest")
             : btn("Закрыть", "close")) +
         "</div>",
@@ -471,8 +495,8 @@ function show(key) {
     );
   } else if (key === "quest") {
     const p = quest || c,
-      there = hero?.place === p.id && !hero?.journey,
-      atGoal = quest && hero.place === p.to && !hero.journey;
+      there = atCity(hero)?.id === p.id,
+      atGoal = quest && atCity(hero)?.id === p.to;
     shell(
       p.quest,
       "<p>«" +
@@ -600,13 +624,14 @@ function apply(next) {
   const arrived =
     prev?.journey &&
     !next.hero?.journey &&
-    next.hero?.place === prev.journey.to;
+    next.hero && (!prev.journey.to || next.hero.place === prev.journey.to);
   state = next;
   delta = next.now - Date.now();
   connected = true;
   if (arrived) {
-    selected = h().place;
-    notify("Прибытие в " + city(selected).name);
+    const destination=atCity(h());
+    if(destination)selected=destination.id;
+    notify(destination?"Прибытие в "+destination.name:"Путь завершён");
   }
   renderHeader();
   if (changed || peers || arrived) {
@@ -614,6 +639,7 @@ function apply(next) {
     if (page !== "atlas") other();
   }
   updateChat();
+  drawPlayers();
 }
 async function refresh() {
   apply(await request("world"));
@@ -651,6 +677,7 @@ async function action(type, extra = {}) {
 }
 async function dispatch(key) {
   if (key === "close") return close();
+  if(["city","market","contract-board","factions"].includes(key)&&h()&&!atCity(h()))return notify("Сначала доберись до города.",true);
   if (
     [
       "login",
@@ -671,9 +698,9 @@ async function dispatch(key) {
   }
   const hero = h();
   if (!hero) return show("register");
+  if(key==="stop-walk"){if(hero.journey)await action("stop");return;}
   if (key === "enter") {
-    if (hero.journey) return;
-    if (selected === hero.place) return show("city");
+    if (selected === atCity(hero)?.id) return show("city");
     await action("travel", { to: selected });
     return notify("Путешествие началось");
   }
@@ -793,52 +820,29 @@ $("#layers").onclick = () => {
 $("#show-routes").onchange = (e) => ($("#routes").hidden = !e.target.checked);
 $("#show-names").onchange = (e) =>
   $("#pins").classList.toggle("nonames", !e.target.checked);
-function transform() {
-  const f = $("#field"),
-    mx = ((zoom - 1) * f.clientWidth) / 2,
-    my = ((zoom - 1) * f.clientHeight) / 2;
-  pan.x = Math.min(mx, Math.max(-mx, pan.x));
-  pan.y = Math.min(my, Math.max(-my, pan.y));
-  $("#terrain").style.transform =
-    "translate(" + pan.x + "px," + pan.y + "px) scale(" + zoom + ")";
-  f.classList.toggle("enlarged", zoom > 1);
-  $("#zoom-in").disabled = zoom >= 2;
-  $("#zoom-out").disabled = zoom <= 1;
+function mapSize(){const f=$("#field"),width=Math.min(f.clientWidth,f.clientHeight*mapAspect);return {width,height:width/mapAspect};}
+function transform(){
+ const f=$("#field"),terrain=$("#terrain"),size=mapSize(),mx=Math.max(0,(size.width*zoom-f.clientWidth)/2),my=Math.max(0,(size.height*zoom-f.clientHeight)/2);
+ pan.x=Math.min(mx,Math.max(-mx,pan.x));pan.y=Math.min(my,Math.max(-my,pan.y));
+ terrain.style.width=size.width+"px";terrain.style.height=size.height+"px";
+ terrain.style.transform="translate(-50%, -50%) translate("+pan.x+"px,"+pan.y+"px) scale("+zoom+")";
+ terrain.style.setProperty("--counter-zoom",1/zoom);f.classList.toggle("enlarged",zoom>1);
+ $("#zoom-in").disabled=zoom>=6;$("#zoom-out").disabled=zoom<=1;
 }
-function focusPin() {
-  const c = city(selected);
-  pan = {
-    x: (0.5 - c.x / 100) * $("#field").clientWidth * zoom,
-    y: (0.5 - c.y / 100) * $("#field").clientHeight * zoom,
-  };
-  transform();
-}
-$("#zoom-in").onclick = () => {
-  zoom = Math.min(2, zoom + 0.5);
-  focusPin();
-};
-$("#zoom-out").onclick = () => {
-  zoom = Math.max(1, zoom - 0.5);
-  focusPin();
-};
-$("#center").onclick = () => {
-  zoom = 1;
-  pan = { x: 0, y: 0 };
-  transform();
-};
-$("#field").addEventListener("pointerdown", (e) => {
-  if (zoom <= 1 || e.target.closest("button,label,input")) return;
-  drag = { x: e.clientX - pan.x, y: e.clientY - pan.y };
-  $("#field").setPointerCapture(e.pointerId);
-});
-$("#field").addEventListener("pointermove", (e) => {
-  if (!drag) return;
-  pan = { x: e.clientX - drag.x, y: e.clientY - drag.y };
-  transform();
-});
-["pointerup", "pointercancel"].forEach((ev) =>
-  $("#field").addEventListener(ev, () => (drag = null)),
-);
+function focusPoint(c){const size=mapSize();pan={x:(0.5-c.x/100)*size.width*zoom,y:(0.5-c.y/100)*size.height*zoom};transform();}
+function focusPin(){focusPoint(city(selected));}
+function zoomBy(mult){zoom=Math.max(1,Math.min(6,zoom*mult));transform();}
+$("#zoom-in").onclick=()=>zoomBy(1.35);
+$("#zoom-out").onclick=()=>zoomBy(1/1.35);
+$("#center").onclick=()=>{zoom=h()?Math.max(zoom,2):1;focusPoint(h()?worldPosition(h(),now()):city(selected));};
+$("#field").addEventListener("wheel",e=>{if(e.target.closest("button,label,input"))return;e.preventDefault();zoomBy(e.deltaY<0?1.15:1/1.15);},{passive:false});
+$("#field").addEventListener("pointerdown",e=>{if(e.button!==0||e.target.closest("button,label,input,a")||drag)return;drag={id:e.pointerId,x:e.clientX,y:e.clientY,panX:pan.x,panY:pan.y,moved:false};$("#field").setPointerCapture(e.pointerId);});
+$("#field").addEventListener("pointermove",e=>{if(!drag||drag.id!==e.pointerId)return;const dx=e.clientX-drag.x,dy=e.clientY-drag.y;if(Math.hypot(dx,dy)>7)drag.moved=true;if(drag.moved){pan={x:drag.panX+dx,y:drag.panY+dy};transform();}});
+$("#field").addEventListener("pointerup",e=>{if(!drag||drag.id!==e.pointerId)return;const clicked=!drag.moved;drag=null;if(!clicked)return;const rect=$("#terrain").getBoundingClientRect(),point={x:100*(e.clientX-rect.left)/rect.width,y:100*(e.clientY-rect.top)/rect.height};if(point.x<2||point.x>98||point.y<2||point.y>98)return;run(async()=>{if(!h())return show("register");await action("walk",{point});});});
+$("#field").addEventListener("pointercancel",()=>drag=null);
+$("#field").addEventListener("lostpointercapture",()=>drag=null);
+$("#toggle-location").onclick=()=>{const panel=$("#location");panel.hidden=!panel.hidden;$("#toggle-location").setAttribute("aria-expanded",String(!panel.hidden));};
+document.addEventListener("fullscreenchange",transform);
 $("#expand").onclick = async () => {
   try {
     if (document.fullscreenElement) await document.exitFullscreen();
@@ -858,6 +862,8 @@ setInterval(() => {
   if (socket?.readyState === WebSocket.OPEN) socket.send("sync");
 }, 12000);
 setInterval(tick, 500);
+function frame(){if(page==="atlas")drawPlayers();requestAnimationFrame(frame);}
+requestAnimationFrame(frame);
 setInterval(() => {
   if (!socket || socket.readyState !== WebSocket.OPEN)
     refresh().catch(() => {

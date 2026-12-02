@@ -7,7 +7,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { WebSocket } from "ws";
 import { act, createHero } from "../src/game.js";
-import { cities, races, cityContract, holdReputation, reputationTitle } from "../public/world.js";
+import { cities, races, cityContract, holdReputation, reputationTitle, worldPosition, basePosition, nearbyCity } from "../public/world.js";
 
 test("Все десять народов проходят цепочку девяти городов с единственной наградой за доставку", () => {
   for (let race = 0; race < races.length; race++) {
@@ -184,4 +184,21 @@ test("Контракт недоступен в пути, а город опре�
   assert.equal(hero.localContracts.morthal, undefined);
   act(hero, { type: "travel", to: "morthal" }, 100000);
   assert.throws(() => act(hero, { type: "contract" }, 100001));
+});
+
+test("Свободное движение, смена направления и сохранение позиции",()=>{
+ const hero=createHero("Путник",0),start=basePosition(hero),now=100000;
+ act(hero,{type:"walk",point:{x:60,y:65}},now);
+ const end=hero.journey.end,mid=now+(end-now)/2,p=worldPosition(hero,mid);
+ assert.ok(p.x>start.x&&p.x<60);
+ assert.throws(()=>act(hero,{type:"gather"},mid));
+ act(hero,{type:"walk",point:{x:62,y:64}},mid);
+ assert.deepEqual(hero.journey.from,p);
+ act(hero,{type:"stop"},mid+1000);
+ assert.equal(hero.journey,null);
+ assert.equal(nearbyCity(basePosition(hero)),null);
+ assert.throws(()=>act(hero,{type:"contract"},mid+1001));
+ assert.throws(()=>act(hero,{type:"walk",point:{x:999,y:4}},mid+1001));
+ const loaded=JSON.parse(JSON.stringify(hero));
+ assert.deepEqual(basePosition(loaded),basePosition(hero));
 });

@@ -3,8 +3,8 @@ export const cities = [
     id: "whiterun",
     name: "Вайтран",
     hold: "Владение Вайтран",
-    x: 48,
-    y: 46,
+    x: 55.4,
+    y: 56.9,
     sigil: "horse",
     kind: "Торговый город",
     desc: "Над золотистой тундрой возвышается Драконий Предел. У городских ворот сходятся дороги со всех концов Скайрима.",
@@ -20,8 +20,8 @@ export const cities = [
     id: "solitude",
     name: "Солитьюд",
     hold: "Хаафингар",
-    x: 27,
-    y: 19,
+    x: 35.8,
+    y: 27.7,
     sigil: "tower",
     kind: "Портовая столица",
     desc: "Над морским проливом раскинулась каменная арка. Под её сводами ждут попутного ветра корабли.",
@@ -37,8 +37,8 @@ export const cities = [
     id: "markarth",
     name: "Маркарт",
     hold: "Предел",
-    x: 13,
-    y: 44,
+    x: 17.7,
+    y: 51.3,
     sigil: "hammer",
     kind: "Двемерский город",
     desc: "Водопады струятся вдоль двемерских террас. На медных перилах до сих пор проступают древние знаки.",
@@ -54,8 +54,8 @@ export const cities = [
     id: "morthal",
     name: "Морфал",
     hold: "Хьялмарк",
-    x: 35,
-    y: 32,
+    x: 37.1,
+    y: 39.7,
     sigil: "moon",
     kind: "Болотное поселение",
     desc: "В сырых низинах Хьялмарка огни домов дрожат над водой. Деревянные мостки ведут к дому травницы.",
@@ -71,8 +71,8 @@ export const cities = [
     id: "dawnstar",
     name: "Данстар",
     hold: "Белый Берег",
-    x: 55,
-    y: 20,
+    x: 49.1,
+    y: 26.8,
     sigil: "star",
     kind: "Северная гавань",
     desc: "В гавани Белого Берега пахнет солью и смолой. На причале отмечают пути среди плавучих льдин.",
@@ -88,8 +88,8 @@ export const cities = [
     id: "winterhold",
     name: "Винтерхолд",
     hold: "Винтерхолд",
-    x: 86,
-    y: 17,
+    x: 73.5,
+    y: 26.6,
     sigil: "snow",
     kind: "Город Коллегии",
     desc: "Каменный мост парит над ледяным морем. У ворот Коллегии ветер переворачивает страницы путевого дневника.",
@@ -105,8 +105,8 @@ export const cities = [
     id: "windhelm",
     name: "Виндхельм",
     hold: "Истмарк",
-    x: 77,
-    y: 40,
+    x: 79.6,
+    y: 45.1,
     sigil: "bear",
     kind: "Каменная крепость",
     desc: "Гранитный мост пересекает Белую реку. На стенах древней столицы даже летом лежит иней.",
@@ -122,8 +122,8 @@ export const cities = [
     id: "riften",
     name: "Рифтен",
     hold: "Рифт",
-    x: 82,
-    y: 81,
+    x: 88.7,
+    y: 82.4,
     sigil: "fish",
     kind: "Озёрный город",
     desc: "Под мостами рыночного квартала плещется озёрная вода. Между золотых берёз покачиваются лодки.",
@@ -139,8 +139,8 @@ export const cities = [
     id: "falkreath",
     name: "Фолкрит",
     hold: "Фолкрит",
-    x: 30,
-    y: 76,
+    x: 37.7,
+    y: 73.6,
     sigil: "tree",
     kind: "Лесное поселение",
     desc: "Высокие сосны обступают дома лесничих. Тропа за рекой уходит в горы Предела.",
@@ -155,16 +155,16 @@ export const cities = [
 ];
 export const city = (id) => cities.find((c) => c.id === id);
 export const races = [
-  ["Норд", "Северный шаг", "Путешествия на 2 секунды быстрее."],
+  ["Норд", "Северный шаг", "Скорость ходьбы на 20% выше."],
   ["Имперец", "Звон монет", "Ещё 5 септимов за доставку."],
   ["Бретонец", "Память рун", "Ещё 5 опыта за доставку."],
-  ["Редгард", "Дальний путь", "Путешествия на 2 секунды быстрее."],
+  ["Редгард", "Дальний путь", "Скорость ходьбы на 20% выше."],
   ["Альтмер", "Дар учёного", "Ещё 5 опыта за доставку."],
   ["Данмер", "Чутьё искателя", "Собирает два ресурса за раз."],
   ["Босмер", "Знаток леса", "Собирает два ресурса за раз."],
   ["Орсимер", "Крепкая хватка", "Собирает два ресурса за раз."],
   ["Каджит", "Удачная сделка", "Ещё 5 септимов за доставку."],
-  ["Аргонианин", "Болотная тропа", "Путешествия на 2 секунды быстрее."],
+  ["Аргонианин", "Болотная тропа", "Скорость ходьбы на 20% выше."],
 ];
 export const factions = [
   "Имперский легион",
@@ -196,11 +196,7 @@ export const messages = [
 export const reward = (race, kind) =>
   (kind === "gold" ? [1, 8] : [2, 4]).includes(race) ? 5 : 0;
 export function travelTime(from, to, race) {
-  const dist = Math.hypot(city(from).x - city(to).x, city(from).y - city(to).y);
-  return Math.max(
-    3,
-    Math.round(3 + dist / 7) - ([0, 3, 9].includes(race) ? 2 : 0),
-  );
+  return walkingSeconds(city(from), city(to), race);
 }
 export function climate(now = Date.now()) {
   const tick = Math.floor(now / 60000),
@@ -245,3 +241,26 @@ export function reputationTitle(score) {
   return score >= 30 ? "Почётный житель" : score >= 15 ? "Союзник" :
     score >= 5 ? "Знакомый" : "Странник";
 }
+
+/* Capital anchors are visually estimated on the terrain, not surveyed. */
+export const mapSource = "https://skyrimmap.com/downloads/skyrim-map-3584.jpg";
+export const mapAspect = 7168 / 5888;
+export function validPoint(p) {
+  return !!p && Number.isFinite(p.x) && Number.isFinite(p.y) &&
+    p.x >= 2 && p.x <= 98 && p.y >= 2 && p.y <= 98;
+}
+export const pointOf = p => ({x:p.x,y:p.y});
+export const distance = (a,b) => Math.hypot((a.x-b.x)*mapAspect,a.y-b.y);
+export function basePosition(h) {
+  return validPoint(h?.position) ? pointOf(h.position) : pointOf(city(h?.place)||city("whiterun"));
+}
+export function worldPosition(h, now) {
+  const origin=basePosition(h), j=h?.journey;
+  if (!j) return origin;
+  const from=validPoint(j.from)?j.from:origin, to=validPoint(j.target)?j.target:city(j.to);
+  if (!to) return origin;
+  const f=Math.max(0,Math.min(1,(now-j.start)/Math.max(1,j.end-j.start)));
+  return {x:from.x+(to.x-from.x)*f,y:from.y+(to.y-from.y)*f};
+}
+export function nearbyCity(p) {return cities.find(c=>distance(c,p)<=0.75)||null;}
+export function walkingSeconds(from,to,race) {return Math.max(1,Math.ceil(distance(from,to)/([0,3,9].includes(race)?2.4:2)));}

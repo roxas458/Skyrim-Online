@@ -4,7 +4,7 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width,initial-scale=1" />
     <meta name="theme-color" content="#111717" />
-    <title>Скайрим Онлайн · Атлас мира</title>
+    <title>Скайрим Онлайн · Игровой мир</title>
     <link rel="icon" href="/favicon.svg" />
     <link rel="stylesheet" href="/style.css" />
   </head>
@@ -19,7 +19,7 @@
           <span id="emblem"></span><span>SKYRIM<small>O N L I N E</small></span>
         </button>
         <nav aria-label="Разделы">
-          <button data-nav="atlas"><i data-icon="map"></i>Атлас</button
+          <button data-nav="atlas"><i data-icon="map"></i>Мир</button
           ><button data-nav="journal"><i data-icon="book"></i>Журнал</button
           ><button data-nav="profile">
             <i data-icon="profile"></i>Персонаж
@@ -36,7 +36,7 @@
           <div class="eyebrow">
             <span class="fine"></span> Провинция Тамриэля
           </div>
-          <h1 id="page-title">Атлас мира</h1>
+          <h1 id="page-title">Игровой мир</h1>
         </div>
         <div class="weather">
           <span id="skyicon"></span>
@@ -57,11 +57,13 @@
             </div>
             <div class="field" id="field">
               <div id="terrain">
-                <img src="/art/map.webp" alt="" draggable="false" />
+                <img alt="Топографическая карта Скайрима" draggable="false" />
                 <div id="routes"></div>
-                <div id="pins"></div>
+                <svg id="live-route" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true"><line id="active-route" stroke="#f4d18a" stroke-width="2" stroke-dasharray="5 4" vector-effect="non-scaling-stroke" style="display:none"/></svg>
+                <div id="pins"></div><div id="player-layer"></div>
                 <div class="sea">Море Призраков</div>
               </div>
+              <div class="world-hud"><strong id="world-status"></strong><small>Нажми на карту, чтобы идти · перетаскивание — обзор</small><button class="outline" id="stop-world" data-do="stop-walk" disabled>Стоп</button><button class="outline" id="toggle-location" aria-expanded="true">Локации</button></div><p id="map-warning" hidden>Топографическая карта недоступна. Движение по координатам остаётся доступным.</p>
               <div class="compassrose" aria-hidden="true">
                 <span>С</span
                 ><svg viewBox="0 0 50 56">
@@ -97,7 +99,7 @@
                 >
               </div>
             </div>
-            <div class="mapfoot">
+            <div class="mapfoot"><a href="https://skyrimmap.com/about" target="_blank" rel="noopener noreferrer">Карта: UESP / Skyrim Map · CC BY-SA 2.5</a>
               <span><i class="minipin"></i>Столица владения</span
               ><span><i class="goldpin"></i>Выбранная локация</span
               ><button

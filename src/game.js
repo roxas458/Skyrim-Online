@@ -10,6 +10,7 @@ import {
   level,
   cityContract,
   contractDay,
+  validPoint, pointOf, distance, basePosition, worldPosition, nearbyCity, walkingSeconds,
 } from "../public/world.js";
 export class GameError extends Error {
   constructor(message, status = 400) {
@@ -31,6 +32,7 @@ export function createHero(name, race) {
     name: name.trim(),
     race,
     place: "whiterun",
+    position: pointOf(city("whiterun")),
     journey: null,
     gold: 25,
     xp: 0,
@@ -49,30 +51,34 @@ function log(h, now, text) {
   h.history.unshift({ time: now, text });
   h.history = h.history.slice(0, 40);
 }
-export function arrive(h, now) {
-  if (h.journey && h.journey.end <= now) {
-    h.place = h.journey.to;
-    h.journey = null;
-    if (!h.visited.includes(h.place)) h.visited.push(h.place);
-    log(h, now, "Прибытие в " + city(h.place).name);
-    return true;
-  }
+function settle(h, position, now) {
+  const at=nearbyCity(position);
+  h.position=pointOf(at||position); h.journey=null;
+  if(at){h.place=at.id; if(!h.visited.includes(at.id)) h.visited.push(at.id); log(h,now,"Прибытие в "+at.name);}
+  else log(h,now,"Остановка в пути");
+}
+export function arrive(h,now) {
+  if(h.journey && h.journey.end<=now){settle(h,worldPosition(h,h.journey.end),now);return true;}
   return false;
 }
 export function act(h, action, now) {
-  arrive(h, now);
-  check(!h.journey, "Дождись окончания путешествия.", 409);
-  const c = city(h.place),
-    t = action.type;
-  if (t === "travel") {
-    const dest = city(action.to);
-    check(dest && dest.id !== h.place, "Выбери другой город.");
-    h.journey = {
-      to: dest.id,
-      start: now,
-      end: now + travelTime(h.place, dest.id, h.race) * 1000,
-    };
-  } else if (t === "talk") {
+  arrive(h,now);
+  const t=action.type;
+  if(t==="walk"||t==="travel"||t==="stop"){
+    const from=worldPosition(h,now);
+    if(t==="stop"){check(h.journey,"Герой уже остановился.",409);settle(h,from,now);return h;}
+    const dest=t==="travel"?city(action.to):action.point;
+    check(validPoint(dest),"Выбери точку внутри карты.");
+    const target=pointOf(nearbyCity(dest)||dest);
+    check(distance(from,target)>0.05,"Ты уже в этой точке.");
+    h.position=pointOf(from);
+    h.journey={to:nearbyCity(target)?.id||null,from:pointOf(from),target,start:now,end:now+walkingSeconds(from,target,h.race)*1000};
+    return h;
+  }
+  check(!h.journey,"Дождись окончания путешествия.",409);
+  const c=nearbyCity(basePosition(h));
+  check(c,"Для этого действия нужно прибыть в город.",409);
+  if(t==="talk"){
     if (!h.talked.includes(c.id)) h.talked.push(c.id);
   } else if (t === "accept") {
     check(
@@ -148,6 +154,8 @@ export function publicHero(h, now) {
   return {
     name: h.name,
     place: h.place,
+    position: basePosition(h),
+    atCity: !h.journey && !!nearbyCity(basePosition(h)),
     race: h.race,
     level: level(h.xp),
     journey: h.journey,
