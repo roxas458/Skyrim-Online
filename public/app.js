@@ -18,6 +18,8 @@ import {
   mapSource,mapAspect,worldPosition,basePosition,nearbyCity,walkingSeconds,location,currentLocation,formatTravel,
 } from "./world.js";
 import { icon, emblem } from "./icons.js";
+import {inventoryCategories,inventoryItems,itemWeight,totalWeight,inventoryAction,canDiscard} from "./inventory.js";
+import {itemArt} from "./item-art.js";
 import {sites,site,siteTypes,guardianNames,siteCooldown} from "./locations.js";
 import {courts, merchants, raceOrigins, portraitPath, recipes, thaneThreshold} from "./lore.js";
 import {skillGroups,skillName,raceProfiles,skillValue,vitalsAt} from "./character.js";
@@ -250,9 +252,40 @@ function renderHeader() {
 }
 let activeShop="market";
 const attrNames={health:"Здоровье",magicka:"Магия",stamina:"Выносливость"};
+let inventoryCategory="all",inventorySelected=null;
+const numberText=n=>Number(n).toLocaleString("ru-RU",{maximumFractionDigits:1});
 function inventoryView(hero){
- const v=vitalsAt(hero,now()),items=goods.filter(g=>(hero.inventory[g.id]||0)>0);
- return '<div class="sheet inventory-sheet"><div class="kicker">Снаряжение и вещи</div><h2>Инвентарь</h2><div class="inventory-summary"><span>Септимы <b>'+hero.gold+'</b></span><span>Защита <b>'+armorRating(hero)+'</b></span><span>Предметы <b>'+items.reduce((sum,g)=>sum+hero.inventory[g.id],0)+'</b></span></div><div class="inventory-grid"><section><h3>Экипировка</h3>'+Object.entries(slots).map(([id,name])=>'<div class="row"><span>'+esc(name)+'</span><b>'+esc(hero.equipped?.[id]?itemName(hero.equipped[id]):"—")+'</b></div>').join("")+'<h3>Характеристики</h3>'+Object.entries(attrNames).map(([id,name])=>'<div class="row"><span>'+name+'</span><b>'+Math.floor(v[id])+' / '+v["max"+id[0].toUpperCase()+id.slice(1)]+'</b></div>').join("")+'</section><section><h3>Дорожная сумка</h3>'+(items.length?items.map(g=>{const eq=equipment[g.id],worn=eq&&hero.equipped?.[eq.slot]===g.id;return '<article class="inventory-item"><div><b>'+esc(g.name)+'</b><small> × '+hero.inventory[g.id]+(worn?' · Надето':'')+'</small></div><div class="dlg-actions">'+(eq?btn(worn?"Снять":"Надеть",(worn?"unequip-":"equip-")+g.id):"")+(consumables[g.id]?btn("Использовать","consume-"+g.id):"")+'</div></article>';}).join(""):'<p>Сумка пуста.</p>')+'</section></div></div>';
+ const v=vitalsAt(hero,now()),items=inventoryItems(hero,inventoryCategory);
+ const g=items.find(g=>g.id===inventorySelected)||items[0];inventorySelected=g?.id||null;
+ const action=g&&inventoryAction(hero,g.id),fav=!!g&&!!hero.favorites?.includes(g.id);
+ const eq=g&&equipment[g.id],effect=g&&consumables[g.id];
+ const stats=g?[[eq?"Защита":effect?"Эффект":"Количество",eq?eq.armor:effect?Object.values(effect).reduce((a,b)=>a+b,0):hero.inventory[g.id]],["Вес",numberText(itemWeight(g.id))],["Стоимость",g.base]]:[];
+ const effectText=effect?Object.entries(effect).map(([id,n])=>attrNames[id]+" +"+n).join(" · "):"";
+ return '<div class="tes-inventory"><div class="tes-inventory-top"><span>Вещи</span><span>'+esc(hero.name)+' · Уровень '+level(hero.xp)+'</span></div><div class="tes-inventory-main"><nav class="tes-categories" aria-label="Категории вещей">'+inventoryCategories.map(([id,name])=>'<button type="button" class="'+(id===inventoryCategory?"selected":"")+'" data-inv-category="'+id+'" aria-pressed="'+(id===inventoryCategory)+'">'+name+'</button>').join("")+'</nav><div class="tes-item-list" role="list" aria-label="Список предметов">'+(items.length?items.map(item=>{const worn=equipment[item.id]&&hero.equipped?.[equipment[item.id].slot]===item.id;return '<button class="tes-item '+(item.id===inventorySelected?"selected":"")+'" data-inv-item="'+item.id+'" aria-pressed="'+(item.id===inventorySelected)+'"><span class="tes-marker">'+(worn?"◇":hero.favorites?.includes(item.id)?"✦":"")+'</span><span>'+esc(item.name)+(hero.inventory[item.id]>1?" ("+hero.inventory[item.id]+")":"")+'</span></button>';}).join(""):'<p class="tes-empty">Нет предметов</p>')+'</div><section class="tes-preview" aria-live="polite">'+(g?'<div class="tes-model">'+itemArt(g.id)+'</div><div class="tes-description"><i class="corner tl"></i><i class="corner tr"></i><i class="corner bl"></i><i class="corner br"></i><h2>'+esc(g.name)+'</h2><div class="tes-stats">'+stats.map(([name,value])=>'<span>'+name+' <b>'+value+'</b></span>').join("")+'</div>'+(effectText?'<p>'+esc(effectText)+'</p>':"")+'</div>':'<div class="tes-model"><span class="tes-empty-symbol">◇</span></div><div class="tes-description"><h2>Нет предметов</h2><p>Выбери другую категорию.</p></div>')+'</section></div><div class="tes-bottom"><div class="tes-actions">'+(g&&action?'<button data-do="'+action[1]+'-'+g.id+'"><kbd>Enter</kbd>'+esc(action[0])+'</button>':"")+(g?'<button data-do="discard:'+g.id+'" '+(canDiscard(hero,g.id)?"":"disabled")+'><kbd>R</kbd>Бросить</button><button data-do="favorite:'+g.id+'"><kbd>F</kbd>'+(fav?"Убрать из избранного":"В избранное")+'</button>':"")+'<button data-nav="atlas"><kbd>Esc</kbd>Назад</button></div><div class="tes-totals"><span>Защита <b>'+armorRating(hero)+'</b></span><span>Общий вес <b>'+numberText(totalWeight(hero))+'</b></span><span>Золото <b>'+hero.gold+'</b></span><span class="tes-health" title="Здоровье '+Math.floor(v.health)+' / '+v.maxHealth+'"><i style="width:'+(v.health/v.maxHealth*100)+'%"></i></span></div></div></div>';
+}
+function redrawInventory(focus){
+ if(page!=="inventory"||!h())return;
+ other();
+ if(focus){const el=document.querySelector(focus);el?.focus({preventScroll:true});}
+}
+function inventoryKey(e){
+ if(page!=="inventory"||!h()||$("#modal").open||e.repeat||e.target.closest?.("input,textarea,select"))return;
+ const key=e.key.toLowerCase(),items=inventoryItems(h(),inventoryCategory);
+ if(key==="arrowdown"||key==="arrowup"){
+  if(!items.length)return;e.preventDefault();
+  const index=Math.max(0,items.findIndex(g=>g.id===inventorySelected));
+  inventorySelected=items[Math.max(0,Math.min(items.length-1,index+(key==="arrowdown"?1:-1)))].id;
+  redrawInventory('[data-inv-item="'+inventorySelected+'"]');document.activeElement?.scrollIntoView({block:"nearest"});return;
+ }
+ if(key==="arrowleft"||key==="arrowright"){
+  e.preventDefault();const n=inventoryCategories.findIndex(([id])=>id===inventoryCategory);
+  inventoryCategory=inventoryCategories[Math.max(0,Math.min(inventoryCategories.length-1,n+(key==="arrowright"?1:-1)))][0];inventorySelected=null;
+  redrawInventory('[data-inv-category="'+inventoryCategory+'"]');return;
+ }
+ if(!inventorySelected)return;
+ if(key==="f"||key==="а"){e.preventDefault();run(()=>dispatch("favorite:"+inventorySelected));}
+ else if(key==="r"||key==="к"){e.preventDefault();run(()=>dispatch("discard:"+inventorySelected));}
+ else if(key==="enter"&&!e.target.closest?.("button")){const action=inventoryAction(h(),inventorySelected);if(action){e.preventDefault();run(()=>dispatch(action[1]+"-"+inventorySelected));}}
 }
 function levelView(hero){
  const v=vitalsAt(hero,now()),points=levelPoints(hero);
@@ -375,6 +408,7 @@ function go(next) {
   }[page];
   $("#atlas").hidden = false;
   document.body.classList.toggle("menu-page",page!=="atlas");
+  document.body.classList.toggle("inventory-page",page==="inventory");
   $("#other").hidden = page === "atlas";
   $("#return-map").hidden=page==="atlas";
   renderHeader();
@@ -737,7 +771,7 @@ function apply(next) {
   renderHeader();
   if (changed || peers || arrived) {
     renderMap();
-    if (page !== "atlas") other();
+    if (page !== "atlas" && (page!=="inventory"||changed)) other();
   }
   updateChat();
   drawPlayers();
@@ -810,6 +844,9 @@ async function dispatch(key) {
   }
   const hero = h();
   if (!hero) return show("register");
+  if(key.startsWith("favorite:")){await action("favorite",{item:key.slice(9)});redrawInventory();return;}
+  if(key.startsWith("discard:")){const id=key.slice(8);if(!canDiscard(hero,id))return notify("Сначала сними предмет.",true);shell("Бросить предмет?", "<p>"+esc(itemName(id))+" × 1. Предмет будет удалён из сумки.</p><div class=\"dlg-actions\">"+btn("Бросить","discard-confirm:"+id,"btn")+btn("Отмена","close")+"</div>","Инвентарь");return;}
+  if(key.startsWith("discard-confirm:")){await action("discard",{item:key.slice(16)});close();redrawInventory();return;}
   if(key==="site-work"||key==="site-survey"||key.startsWith("guardian:")){const p=site(currentLocation(hero)?.id);if(!p)return notify("Сначала доберись до места.",true);await action(key==="site-work"?"site-work":key==="site-survey"?"survey":"guardian",{site:p.id,guardian:key.split(":")[1]});show("world-site");notify("Действие выполнено");return;}
   if(key.startsWith("shop-")){if(!atCity(hero))return notify("Сначала доберись до города.",true);activeShop=key.slice(5);return show("market");}
   if(key==="rest-inn"||key==="rest-home"){await action("rest",{home:key==="rest-home"});show(key==="rest-home"?"housing":"inn");notify("Силы восстановлены");return;}
@@ -896,11 +933,14 @@ async function run(fn) {
 document.addEventListener("click", (e) => {
   const b = e.target.closest("button");
   if (!b) return;
+  if(b.dataset.invCategory){inventoryCategory=b.dataset.invCategory;inventorySelected=null;redrawInventory();return;}
+  if(b.dataset.invItem){const id=b.dataset.invItem;inventorySelected=id;redrawInventory();return;}
   if(b.dataset.race!==undefined){updateRace(Number(b.dataset.race));return;}
   if (b.dataset.city) return choose(b.dataset.city);
   if (b.dataset.nav) return go(b.dataset.nav);
   if (b.dataset.do) run(() => dispatch(b.dataset.do));
 });
+document.addEventListener("keydown",inventoryKey);
 document.addEventListener("submit", (e) => {
   e.preventDefault();
   const f = e.target,

@@ -1202,3 +1202,45 @@ dialog::backdrop{background:#080c14a6;backdrop-filter:blur(3px)}
 input,select{background:#0b121b;color:#e0e5eb;border-color:#697787}
 .toast{z-index:40}
 @media(max-width:740px){.map-compass{top:100px;width:44vw}.world-tools{top:12px;right:10px;gap:4px}.world-tools button{padding:6px 8px;min-height:32px}.world-tools button span{display:none}#atlas .world-hud{left:10px;top:12px;max-width:44vw;padding:6px 8px}.world-hud strong{font-size:14px}#atlas .zoom{right:10px;bottom:115px}#atlas #location{right:10px;top:142px;max-height:calc(100% - 270px)}#vital-hud{width:96vw;bottom:25px}.vital-bars{gap:9px}.game-help{display:none}.vital-caption{font-size:9px}.game-menu-inner{padding:12px 20px}.game-menu-inner nav button{font-size:17px}#online{right:10px;top:55px}.map-credit{font-size:8px}#account-controls{width:max-content;max-width:94vw;flex-wrap:wrap;justify-content:center}}
+
+/* 0.7.2 — Skyrim-inspired inventory. Live map remains blurred behind the menu. */
+.inventory-page #other{padding:0;overflow:hidden;background:rgba(3,8,11,.16);backdrop-filter:blur(8px) brightness(.78) saturate(.55)}
+.inventory-page #return-map{display:none!important}
+.tes-inventory{position:absolute;inset:0;display:grid;grid-template-rows:40px minmax(0,1fr) 48px;color:#c5c8c9;font-family:"Arial Narrow","Roboto Condensed","Segoe UI",sans-serif;font-stretch:condensed;text-shadow:0 1px 3px #000;isolation:isolate}
+.tes-inventory-top{display:flex;align-items:center;justify-content:space-between;padding:0 2vw;border-bottom:1px solid #d5dad94d;background:#0b0e1090;text-transform:uppercase;letter-spacing:1.6px;font-size:12px}
+.tes-inventory-main{display:grid;grid-template-columns:18% 24% minmax(0,1fr);min-height:0}
+.tes-categories{height:auto;min-height:0;overflow:auto;display:flex;flex-direction:column;justify-content:center;align-items:stretch;gap:0;padding:16px 0 16px 12px;border-right:3px double #c2c8c9aa;border-left:1px solid #c2c8c955;background:linear-gradient(90deg,#9aa9ae25,#727b8060)}
+.tes-categories button{display:block;text-align:left;min-height:34px;padding:8px 10px 8px 12px;text-transform:uppercase;font-size:clamp(12px,1.35vw,19px);font-weight:500;line-height:1.15;letter-spacing:-.3px;color:#c0c5c5;white-space:normal;border:0}
+.tes-categories button:after{display:none}
+.tes-categories button.selected{color:white;background:linear-gradient(90deg,#e1e7ec22,transparent);text-shadow:0 0 8px #fff5,0 1px 3px #000}
+.tes-categories button:hover,.tes-item:hover{color:white;background:#e1e7ec15}
+.tes-item-list{min-height:0;overflow:auto;display:flex;flex-direction:column;justify-content:safe center;padding:18px 4px 18px 0;border-right:3px double #d0d5d68a;background:#05090c8c}
+.tes-item{display:flex;align-items:center;gap:8px;width:100%;text-align:left;color:#b9c0c1;padding:9px 10px 9px 2px;font-size:clamp(12px,1.22vw,17px);line-height:1.2;flex-shrink:0}
+.tes-item.selected{color:white;font-weight:600;background:linear-gradient(90deg,#c2d0d82b,transparent)}
+.tes-marker{display:inline-block;width:19px;flex-shrink:0;text-align:center;color:#e4e6e4;font-size:17px}
+.tes-item.selected .tes-marker:empty:after{content:"◇"}
+.tes-preview{min-width:0;min-height:0;display:grid;grid-template-rows:minmax(0,1fr) auto;align-content:center;justify-items:center;padding:clamp(12px,3vw,42px) clamp(10px,4vw,70px) clamp(18px,7vh,80px);background:radial-gradient(ellipse at 50% 40%,#0000001a,transparent 70%)}
+.tes-model{width:100%;min-height:0;display:grid;place-items:center;perspective:700px}
+.item-art{width:min(94%,440px);height:100%;max-height:49vh;overflow:visible;filter:drop-shadow(8px 17px 13px #0009);animation:tes-float 5s ease-in-out infinite}
+@keyframes tes-float{0%,100%{transform:translateY(-3px) rotate(-4deg)}50%{transform:translateY(4px) rotate(1deg)}}
+@media(prefers-reduced-motion:reduce){.item-art{animation:none}}
+.tes-empty-symbol{font-size:clamp(40px,10vw,110px);color:#c3d0d344}
+.tes-description{position:relative;width:min(100%,520px);border:1px solid #bdc5c6aa;background:linear-gradient(120deg,#070b0cd9,#111719af);padding:19px 16px 24px;text-align:center;min-height:100px}
+.tes-description h2{font-family:inherit;font-weight:600;font-size:clamp(17px,2vw,28px);color:#f2f4f4;border-bottom:1px solid #aeb8ba99;padding-bottom:8px;margin:0 0 8px}
+.tes-description p{font-size:12px;color:#c8cfd0;margin-top:8px}
+.tes-stats{display:flex;align-items:baseline;justify-content:center;gap:clamp(8px,2.4vw,34px);flex-wrap:wrap}
+.tes-stats span{font-size:10px;text-transform:uppercase;letter-spacing:.5px;color:#c4c9c9;white-space:nowrap}
+.tes-stats b{font-size:clamp(17px,2.2vw,27px);font-weight:700;color:#fff;margin-left:4px;letter-spacing:-.5px}
+.corner{position:absolute;width:14px;height:14px;border:3px double #ced6d6aa;pointer-events:none}
+.corner.tl{top:-3px;left:-3px;border-right:0;border-bottom:0}.corner.tr{top:-3px;right:-3px;border-left:0;border-bottom:0}.corner.bl{bottom:-3px;left:-3px;border-right:0;border-top:0}.corner.br{bottom:-3px;right:-3px;border-left:0;border-top:0}
+.tes-bottom{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:5px 12px;border-top:3px double #aeb7b8a8;background:#080b0de0;min-height:0}
+.tes-actions,.tes-totals{display:flex;align-items:center;gap:clamp(6px,1.3vw,18px);font-size:12px}
+.tes-actions button{display:flex;align-items:center;gap:6px;color:#e1e4e4;padding:4px 0;font-size:12px;white-space:nowrap}
+.tes-actions kbd{border:1px solid #a1a9aa;border-radius:2px;min-width:20px;text-align:center;padding:1px 4px;font:12px inherit}
+.tes-totals span{white-space:nowrap}
+.tes-totals b{font-size:17px;color:#fff;margin-left:4px}
+.tes-health{width:90px;height:11px;border:3px double #a5a9a9;background:#171616;clip-path:polygon(5% 0,95% 0,100% 50%,95% 100%,5% 100%,0 50%)}
+.tes-health i{display:block;height:100%;background:linear-gradient(#d08880,#a53839,#651c1f)}
+.tes-empty{padding:14px;font-size:14px;color:#aab1b3}
+.tes-inventory button:focus-visible{outline:1px solid #e1e6e6;outline-offset:-2px}
+@media(max-width:740px){.tes-inventory{grid-template-rows:32px minmax(0,1fr) auto}.tes-inventory-main{grid-template-columns:27% 32% minmax(0,1fr)}.tes-categories{padding-left:0;justify-content:safe center}.tes-categories button{font-size:10px;min-height:30px;padding:6px 4px}.tes-item{font-size:11px;gap:2px}.tes-marker{width:13px;font-size:12px}.tes-preview{padding:7px 6px 20px}.tes-description{padding:10px 4px;min-height:0}.tes-description h2{font-size:13px}.tes-stats{gap:4px;display:grid}.tes-stats span{font-size:9px}.tes-stats b{font-size:15px}.tes-bottom{flex-wrap:wrap;padding:6px;justify-content:center}.tes-actions,.tes-totals{gap:8px;font-size:10px;flex-wrap:wrap;justify-content:center}.tes-actions button{font-size:10px}.tes-totals b{font-size:12px}.tes-health{width:65px}.item-art{max-height:34vh}}

@@ -56,6 +56,7 @@ export function createHero(name, race) {
     vitals: initialVitals(race),
     equipped:{}, properties:{}, training:{}, attributePointsUsed:0,
     discovered:[], surveyed:[], siteWork:{}, guardian:null, guardianProgress:0,
+    favorites:[],
   };
 }
 function log(h, now, text) {
@@ -91,6 +92,21 @@ export function act(h, action, now) {
     const cap="max"+stat[0].toUpperCase()+stat.slice(1);
     h.vitals[cap]+=10;h.vitals[stat]+=10;h.attributePointsUsed=(h.attributePointsUsed||0)+1;
     log(h,now,"Повышена характеристика.");return h;
+  }
+  if(t==="favorite"||t==="discard"){
+    const id=action.item;
+    check(goods.some(g=>g.id===id),"Неизвестный предмет.");
+    check((h.inventory[id]||0)>0,"Предмета нет в сумке.",409);
+    if(t==="favorite"){
+      h.favorites=Array.isArray(h.favorites)?h.favorites:[];
+      h.favorites=h.favorites.includes(id)?h.favorites.filter(x=>x!==id):[...h.favorites,id];
+    }else{
+      check(availableCount(h,id)>0,"Сначала сними предмет.",409);
+      h.inventory[id]--;
+      if(h.inventory[id]===0)h.favorites=(h.favorites||[]).filter(x=>x!==id);
+      log(h,now,"Оставлен предмет: "+itemName(id));
+    }
+    return h;
   }
   if(t==="equip"||t==="unequip"){
     const item=equipment[action.item];
