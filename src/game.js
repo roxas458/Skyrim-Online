@@ -11,7 +11,7 @@ import {
   cityContract,
   holdReputation, tradeQuote,
   contractDay,
-  validPoint, pointOf, distance, basePosition, worldPosition, nearbyCity, walkingSeconds, location, nearbySite, nearbyLocation,
+  validPoint, pointOf, distance, basePosition, worldPosition, nearbyCity, walkingSeconds, location, nearbySite, nearbyLocation, SPRINT_MULTIPLIER,
 } from "../public/world.js";
 import {courts, merchants, recipes, thaneThreshold} from "../public/lore.js";
 import {createSkills,initialVitals,vitalsAt,improveSkill,skillValue,skillName} from "../public/character.js";
@@ -124,7 +124,7 @@ export function act(h, action, now) {
     const from=worldPosition(h,now),target=h.journey.target||location(h.journey.to);
     h.vitals.stamina-=25;
     h.position=pointOf(from);
-    h.journey={...h.journey,from:pointOf(from),target:pointOf(target),start:now,end:now+Math.max(1000,Math.ceil(walkingSeconds(from,target,h.race)/1.5)*1000),sprint:true};
+    h.journey={...h.journey,from:pointOf(from),target:pointOf(target),start:now,end:now+Math.max(1000,Math.ceil(walkingSeconds(from,target,h.race)/SPRINT_MULTIPLIER)*1000),sprint:true};
     return h;
   }
   if(t==="walk"||t==="travel"||t==="stop"){

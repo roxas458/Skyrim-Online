@@ -284,7 +284,17 @@ export function worldPosition(h, now) {
   return {x:from.x+(to.x-from.x)*f,y:from.y+(to.y-from.y)*f};
 }
 export function nearbyCity(p) {return cities.find(c=>distance(c,p)<=0.75)||null;}
-export function walkingSeconds(from,to,race) {return Math.max(1,Math.ceil(distance(from,to)/([0,3,9].includes(race)?2.4:2)));}
+export const WALK_SPEED=0.10;
+export const SPRINT_MULTIPLIER=1.5;
+export function walkingSeconds(from,to,race) {
+ return Math.max(1,Math.ceil(distance(from,to)/(WALK_SPEED*([0,3,9].includes(race)?1.2:1))));
+}
+export function formatTravel(seconds){
+ const t=Math.max(0,Math.ceil(seconds));
+ if(t<60)return t+" сек.";
+ const m=Math.floor(t/60),h=Math.floor(m/60);
+ return h?h+" ч. "+(m%60)+" мин.":m+" мин. "+(t%60)+" сек.";
+}
 
 export function tradeQuote(g,place,now,hero) {
  const base=price(g,place,now), discount=Math.min(2,Math.floor(holdReputation(hero,place)/10));

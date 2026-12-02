@@ -15,7 +15,7 @@ import {
   holdReputation,
   reputationTitle,
   tradeQuote,
-  mapSource,mapAspect,worldPosition,basePosition,nearbyCity,walkingSeconds,location,currentLocation,
+  mapSource,mapAspect,worldPosition,basePosition,nearbyCity,walkingSeconds,location,currentLocation,formatTravel,
 } from "./world.js";
 import { icon, emblem } from "./icons.js";
 import {sites,site,siteTypes,guardianNames,siteCooldown} from "./locations.js";
@@ -47,6 +47,8 @@ let state = {
   connected = false,
   delta = 0,
   zoom = 1,
+  locationOpen = false,
+  menuOpen = false,
   pan = { x: 0, y: 0 },
   drag = null,
   toastTimer,
@@ -89,6 +91,7 @@ const paths = [
   "morthal dawnstar winterhold windhelm",
   "falkreath riften",
 ];
+$("#routes").hidden=true;
 $("#routes").innerHTML =
   '<svg viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">' +
   paths
@@ -112,8 +115,8 @@ function notify(msg, bad = false) {
 }
 function choose(id) {
   selected = id;
+  locationOpen=true;
   renderMap();
-  if (zoom > 1) focusPin();
 }
 function renderMap() {
   const psite=site(selected);
@@ -175,7 +178,7 @@ function renderMap() {
     (hero && !current ? "Время пути" : "Житель города") +
     "</span><b>" +
     (hero && !current
-      ? walkingSeconds(worldPosition(hero, now()), c, hero.race) + " сек."
+      ? formatTravel(walkingSeconds(worldPosition(hero, now()), c, hero.race))
       : esc(c.npc) + " · " + esc(c.role)) +
     "</b></div>" +
     (trip ? '<p class="route-status" data-timer></p>' : "") +
@@ -186,6 +189,8 @@ function renderMap() {
     action +
     "</button></div>";
   if(psite)renderSitePanel(psite,hero);
+  $("#location").insertAdjacentHTML("afterbegin",'<button class="panel-close" data-do="close-location" aria-label="Закрыть сведения">×</button>');
+  syncLocationPanel();
   const quest = hero?.quest ? city(hero.quest) : c;
   $("#notes-list").innerHTML =
     note(
@@ -211,12 +216,20 @@ function sitePins(hero){
 }
 function renderSitePanel(p,hero){
  const at=currentLocation(hero)?.id===p.id,known=(hero?.discovered||[]).includes(p.id);
- $("#location").innerHTML='<div class="site-scene '+p.type+'"><span>'+siteTypes[p.type].symbol+'</span><small>'+esc(siteTypes[p.type].name)+'</small></div><div class="locbody"><div class="kicker">'+(known?"Открыто":"Место для исследования")+'</div><h2>'+esc(p.name)+'</h2><p class="desc">'+esc(p.desc)+'</p><div class="datarow"><span>Владение</span><b>'+esc(city(p.hold).hold)+'</b></div><div class="datarow"><span>Путь</span><b>'+(hero?at?"На месте":walkingSeconds(worldPosition(hero,now()),p,hero.race)+" сек.":"—")+'</b></div><div class="dlg-actions">'+btn(!hero?"Создать персонажа":at?"Исследовать локацию":"Отправиться в путь","enter","btn","compass")+'</div></div>';
+ $("#location").innerHTML='<div class="site-scene '+p.type+'"><span>'+siteTypes[p.type].symbol+'</span><small>'+esc(siteTypes[p.type].name)+'</small></div><div class="locbody"><div class="kicker">'+(known?"Открыто":"Место для исследования")+'</div><h2>'+esc(p.name)+'</h2><p class="desc">'+esc(p.desc)+'</p><div class="datarow"><span>Владение</span><b>'+esc(city(p.hold).hold)+'</b></div><div class="datarow"><span>Путь</span><b>'+(hero?at?"На месте":formatTravel(walkingSeconds(worldPosition(hero,now()),p,hero.race)):"—")+'</b></div><div class="dlg-actions">'+btn(!hero?"Создать персонажа":at?"Исследовать локацию":"Отправиться в путь","enter","btn","compass")+'</div></div>';
 }
 function directoryBody(query=""){
  const hero=h(),q=query.trim().toLocaleLowerCase("ru");
  const matches=[...cities.map(c=>({...c,type:"capital"})),...sites].filter(p=>p.name.toLocaleLowerCase("ru").includes(q));
  return matches.length?matches.map(p=>'<button class="directory-row" data-do="locate:'+p.id+'"><i>'+(p.type==="capital"?"♜":siteTypes[p.type].symbol)+'</i><span><b>'+esc(p.name)+'</b><small>'+esc(p.type==="capital"?"Столица владения":siteTypes[p.type].name)+'</small></span><small>'+((p.type==="capital"?hero?.visited:hero?.discovered)?.includes(p.id)?"Открыто":"")+'</small></button>').join(""):"<p>Ничего не найдено.</p>";
+}
+function syncLocationPanel(){
+ $("#location").hidden=!locationOpen;
+ $("#toggle-location").setAttribute("aria-expanded",String(locationOpen));
+}
+function syncMenu(){
+ $("#game-menu").hidden=!menuOpen;
+ $("#menu-toggle").setAttribute("aria-expanded",String(menuOpen));
 }
 function renderHeader() {
   const cl = state.climate;
@@ -224,6 +237,7 @@ function renderHeader() {
     cl.phase + " · " + String(cl.hour).padStart(2, "0") + ":00";
   $("#skyweather").textContent = cl.weather;
   $("#skyicon").innerHTML = icon(cl.phase === "Ночь" ? "moon" : "sun", 27);
+  $("#account-controls").hidden=!!h();
   $("#online").classList.toggle("connected", connected);
   $("#online span:last-child").textContent = connected
     ? "В мире · " + state.visitors.length
@@ -350,6 +364,8 @@ function other() {
 }
 function go(next) {
   page = next;
+  menuOpen=false;syncMenu();
+  locationOpen=false;syncLocationPanel();
   $("#page-title").textContent = {
     atlas: "Игровой мир",
     journal: "Журнал",
@@ -357,8 +373,10 @@ function go(next) {
     skills: "Навыки",
     inventory: "Инвентарь",
   }[page];
-  $("#atlas").hidden = page !== "atlas";
+  $("#atlas").hidden = false;
+  document.body.classList.toggle("menu-page",page!=="atlas");
   $("#other").hidden = page === "atlas";
+  $("#return-map").hidden=page==="atlas";
   renderHeader();
   if (page !== "atlas") other();
   else {renderMap();transform();}
@@ -391,8 +409,7 @@ function tick() {
           "Путь в " +
           journeyName(j) +
           " · " +
-          Math.max(0, Math.ceil((j.end - now()) / 1000)) +
-          " сек."),
+          formatTravel((j.end-now())/1000)),
     );
 }
 function drawPlayers(){
@@ -409,7 +426,7 @@ function drawPlayers(){
  const route=$("#active-route"),j=hero?.journey;
  if(j){const p=worldPosition(hero,now()),target=j.target||location(j.to);route.setAttribute("x1",p.x);route.setAttribute("y1",p.y);route.setAttribute("x2",target.x);route.setAttribute("y2",target.y);route.style.display="";}
  else route.style.display="none";
- $("#world-status").textContent=hero?(j?"В пути · "+Math.max(0,Math.ceil((j.end-now())/1000))+" сек.":currentLocation(hero)?.name||"Дикая местность"):"Создай персонажа";
+ $("#world-status").textContent=hero?(j?"В пути · "+formatTravel((j.end-now())/1000):currentLocation(hero)?.name||"Дикая местность"):"Создай персонажа";
  $("#stop-world").disabled=!j;
 }
 function chatBody() {
@@ -711,6 +728,7 @@ function apply(next) {
   state = next;
   delta = next.now - Date.now();
   connected = true;
+  if(!prev&&h()){selected=currentLocation(h())?.id||h().place;focusPoint(worldPosition(h(),now()));}
   if (arrived) {
     const destination=currentLocation(h());
     if(destination)selected=destination.id;
@@ -735,9 +753,9 @@ function connect() {
     socket.close();
   }
   const ws = new WebSocket(
-    (location.protocol === "https:" ? "wss:" : "ws:") +
+    (window.location.protocol === "https:" ? "wss:" : "ws:") +
       "//" +
-      location.host +
+      window.location.host +
       "/api/live",
   );
   socket = ws;
@@ -761,8 +779,11 @@ async function action(type, extra = {}) {
 }
 async function dispatch(key) {
   if (key === "close") return close();
+  if(key==="close-location"){locationOpen=false;syncLocationPanel();return;}
+  if(key==="game-menu"){menuOpen=!menuOpen;syncMenu();return;}
+  if(menuOpen){menuOpen=false;syncMenu();}
   if(key==="world-directory")return show(key);
-  if(key.startsWith("locate:")){const id=key.slice(7);if(!location(id))return;close();selected=id;go("atlas");zoom=Math.max(2,zoom);focusPin();return;}
+  if(key.startsWith("locate:")){const id=key.slice(7);if(!location(id))return;close();selected=id;go("atlas");locationOpen=true;syncLocationPanel();zoom=Math.max(2,zoom);focusPin();return;}
   if(["city","market","contract-board","factions","court","crafting","inn","trainers","housing"].includes(key)&&h()&&!atCity(h()))return notify("Сначала доберись до города.",true);
   if (
     [
@@ -803,6 +824,7 @@ async function dispatch(key) {
   if (key === "enter") {
     if(selected===currentLocation(hero)?.id)return show(site(selected)?"world-site":"city");
     await action("travel", { to: selected });
+    locationOpen=false;syncLocationPanel();
     return notify("Путешествие началось");
   }
   if (key === "talk") {
@@ -925,13 +947,13 @@ $("#site-filter").onchange=()=>renderMap();
 document.addEventListener("input",e=>{if(e.target.id==="directory-search")$("#directory-results").innerHTML=directoryBody(e.target.value);});
 $("#show-names").onchange = (e) =>
   $("#pins").classList.toggle("nonames", !e.target.checked);
-function mapSize(){const f=$("#field"),width=Math.min(f.clientWidth,f.clientHeight*mapAspect);return {width,height:width/mapAspect};}
+function mapSize(){const f=$("#field"),width=Math.max(f.clientWidth,f.clientHeight*mapAspect);return {width,height:width/mapAspect};}
 function transform(){
  const f=$("#field"),terrain=$("#terrain"),size=mapSize(),mx=Math.max(0,(size.width*zoom-f.clientWidth)/2),my=Math.max(0,(size.height*zoom-f.clientHeight)/2);
  pan.x=Math.min(mx,Math.max(-mx,pan.x));pan.y=Math.min(my,Math.max(-my,pan.y));
  terrain.style.width=size.width+"px";terrain.style.height=size.height+"px";
  terrain.style.transform="translate(-50%, -50%) translate("+pan.x+"px,"+pan.y+"px) scale("+zoom+")";
- terrain.style.setProperty("--counter-zoom",1/zoom);f.classList.toggle("enlarged",zoom>1);
+ terrain.style.setProperty("--counter-zoom",1/zoom);f.classList.toggle("enlarged",size.width*zoom>f.clientWidth||size.height*zoom>f.clientHeight);
  $("#zoom-in").disabled=zoom>=6;$("#zoom-out").disabled=zoom<=1;
 }
 function focusPoint(c){const size=mapSize();pan={x:(0.5-c.x/100)*size.width*zoom,y:(0.5-c.y/100)*size.height*zoom};transform();}
@@ -941,33 +963,36 @@ $("#zoom-in").onclick=()=>zoomBy(1.35);
 $("#zoom-out").onclick=()=>zoomBy(1/1.35);
 $("#center").onclick=()=>{zoom=h()?Math.max(zoom,2):1;focusPoint(h()?worldPosition(h(),now()):location(selected));};
 $("#field").addEventListener("wheel",e=>{if(e.target.closest("button,label,input"))return;e.preventDefault();zoomBy(e.deltaY<0?1.15:1/1.15);},{passive:false});
-$("#field").addEventListener("pointerdown",e=>{if(e.button!==0||e.target.closest("button,label,input,a")||drag)return;drag={id:e.pointerId,x:e.clientX,y:e.clientY,panX:pan.x,panY:pan.y,moved:false};$("#field").setPointerCapture(e.pointerId);});
+$("#field").addEventListener("pointerdown",e=>{if(menuOpen||page!=="atlas"||e.button!==0||e.target.closest("button,label,input,select,a,.world-hud,.world-tools,#layer-menu,#vital-hud")||drag)return;drag={id:e.pointerId,x:e.clientX,y:e.clientY,panX:pan.x,panY:pan.y,moved:false};$("#field").setPointerCapture(e.pointerId);});
 $("#field").addEventListener("pointermove",e=>{if(!drag||drag.id!==e.pointerId)return;const dx=e.clientX-drag.x,dy=e.clientY-drag.y;if(Math.hypot(dx,dy)>7)drag.moved=true;if(drag.moved){pan={x:drag.panX+dx,y:drag.panY+dy};transform();}});
-$("#field").addEventListener("pointerup",e=>{if(!drag||drag.id!==e.pointerId)return;const clicked=!drag.moved;drag=null;if(!clicked)return;const rect=$("#terrain").getBoundingClientRect(),point={x:100*(e.clientX-rect.left)/rect.width,y:100*(e.clientY-rect.top)/rect.height};if(point.x<2||point.x>98||point.y<2||point.y>98)return;run(async()=>{if(!h())return show("register");await action("walk",{point});});});
+$("#field").addEventListener("pointerup",e=>{if(!drag||drag.id!==e.pointerId)return;const clicked=!drag.moved;drag=null;if(!clicked)return;const rect=$("#terrain").getBoundingClientRect(),point={x:100*(e.clientX-rect.left)/rect.width,y:100*(e.clientY-rect.top)/rect.height};if(point.x<2||point.x>98||point.y<2||point.y>98)return;run(async()=>{if(!h())return show("register");await action("walk",{point});locationOpen=false;syncLocationPanel();});});
 $("#field").addEventListener("pointercancel",()=>drag=null);
 $("#field").addEventListener("lostpointercapture",()=>drag=null);
-$("#toggle-location").onclick=()=>{const panel=$("#location");panel.hidden=!panel.hidden;$("#toggle-location").setAttribute("aria-expanded",String(!panel.hidden));};
+$("#toggle-location").onclick=()=>{if(!locationOpen&&currentLocation(h()))selected=currentLocation(h()).id;locationOpen=!locationOpen;renderMap();};
 document.addEventListener("fullscreenchange",transform);
 $("#expand").onclick = async () => {
   try {
     if (document.fullscreenElement) await document.exitFullscreen();
-    else await $(".atlas-card").requestFullscreen();
+    else await document.documentElement.requestFullscreen();
   } catch {
     notify("Полный экран недоступен в этом браузере", true);
   }
 };
 $("#online").onclick = () => show("chat");
+document.addEventListener("keydown",e=>{if(e.target.closest?.("input,textarea,select")||$("#modal").open||e.repeat)return;if(e.key==="Escape"){if(page!=="atlas")go("atlas");else if(menuOpen){menuOpen=false;syncMenu();}else if(locationOpen){locationOpen=false;syncLocationPanel();}else{menuOpen=true;syncMenu();}}else if(e.key.toLowerCase()==="m"||e.key.toLowerCase()==="ь"){go("atlas");}});
 window.addEventListener("resize", transform);
 renderMap();
 renderHeader();
+syncMenu();
 transform();
+focusPoint(location(selected));
 refresh().catch(() => notify("Связь с миром прервана. Пробуем снова.", true));
 connect();
 setInterval(() => {
   if (socket?.readyState === WebSocket.OPEN) socket.send("sync");
 }, 12000);
 setInterval(tick, 500);
-function frame(){if(page==="atlas")drawPlayers();requestAnimationFrame(frame);}
+function frame(){drawPlayers();requestAnimationFrame(frame);}
 requestAnimationFrame(frame);
 setInterval(() => {
   if (!socket || socket.readyState !== WebSocket.OPEN)
