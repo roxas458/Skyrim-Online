@@ -14,9 +14,11 @@ import {
   contractDay,
   holdReputation,
   reputationTitle,
+  tradeQuote,
   mapSource,mapAspect,worldPosition,basePosition,nearbyCity,walkingSeconds,
 } from "./world.js";
 import { icon, emblem } from "./icons.js";
+import {courts, merchants, raceOrigins, portraitPath, recipes, thaneThreshold} from "./lore.js";
 const $ = (s) => document.querySelector(s),
   $$ = (s) => [...document.querySelectorAll(s)];
 const escapeHTML = (v) =>
@@ -165,7 +167,7 @@ function renderMap() {
     esc(c.desc) +
     '</p><div class="metalrule"></div><div class="datarow"><span>Владение</span><b>' +
     esc(c.hold.replace("Владение ", "")) +
-    '</b></div><div class="datarow"><span>' +
+    '</b></div><div class="datarow"><span>Ярл</span><b>' + esc(courts[c.id].jarl) + '</b></div><div class="datarow"><span>' +
     (hero && !current ? "Время пути" : "Житель города") +
     "</span><b>" +
     (hero && !current
@@ -268,7 +270,7 @@ function other() {
       level(hero.xp) +
       "</div><h2>" +
       esc(hero.name) +
-      "</h2><p>" +
+      '</h2><img class="profile-portrait" src="'+portraitPath(hero.race)+'" alt="'+esc(races[hero.race][0])+'"><p>' +
       esc(races[hero.race][1]) +
       ". " +
       esc(races[hero.race][2]) +
@@ -283,7 +285,7 @@ function other() {
       '</b></div><div class="dlg-actions">' +
       (!hero.faction ? btn("Выбрать фракцию", "factions") : "") +
       btn("Выйти из аккаунта", "logout") +
-      "</div></div><div><h3>Дорожная сумка</h3>" +
+      "</div><h3>Титулы владений</h3>" + ((hero.thanes||[]).length ? (hero.thanes||[]).map(id=>"<p>Тан · "+esc(city(id).name)+"</p>").join("") : "<p>Титулы ещё не получены.</p>") + "</div><div><h3>Дорожная сумка</h3>" +
       goods
         .map(
           (g) =>
@@ -391,6 +393,14 @@ function chatBody() {
         .join("")
     : "<p>У костра пока тихо.</p>";
 }
+function raceGallery(selected){
+ return '<div class="race-gallery" aria-label="Народы Тамриэля">'+races.map((race,id)=>'<button type="button" class="race-card '+(id===selected?'chosen':'')+'" data-race="'+id+'" aria-pressed="'+(id===selected)+'"><img src="'+portraitPath(id)+'" alt=""><b>'+esc(race[0])+'</b><small>'+esc(raceOrigins[id])+'</small></button>').join("")+'</div>';
+}
+function updateRace(id){
+ const input=$('#account-form select[name="race"]'); if(!input||!races[id])return;
+ input.value=String(id);$("#race-info").textContent=races[id][2];
+ for(const card of $("[data-race]")){const selected=Number(card.dataset.race)===id;card.classList.toggle("chosen",selected);card.setAttribute("aria-pressed",String(selected));}
+}
 function show(key) {
   dialog = key;
   const hero = h(),
@@ -412,7 +422,7 @@ function show(key) {
               .join("") +
             '</select></label><p class="subtle" id="race-info">' +
             esc(races[0][2]) +
-            "</p>"
+            "</p>" + raceGallery(0)
           : "") +
         '<label>Пароль<input type="password" name="password" minlength="10" maxlength="128" required autocomplete="' +
         (register ? "new-password" : "current-password") +
@@ -434,12 +444,22 @@ function show(key) {
         esc(local.desc) +
         '</p><div class="dlg-actions">' +
         btn("Поговорить · " + local.npc, "talk", "btn", "chat") +
-        btn("Рынок", "market", "outline", "coin") +
+        btn("Рынок · " + merchants[local.id].name, "market", "outline", "coin") +
+        btn(courts[local.id].palace, "court", "outline", "profile") +
+        btn("Ремесленная мастерская", "crafting", "outline", "layers") +
         btn("Доска контрактов", "contract-board", "outline", "feather") +
         btn("Собрать ресурс", "gather", "outline", "flower") +
         "</div>",
       local.kind,
     );
+  } else if(key==="court"){
+    if(!hero)return show("register");
+    const court=courts[local.id],score=holdReputation(hero,local.id),thane=(hero.thanes||[]).includes(local.id);
+    const members=[["Ярл",court.jarl],["Управитель",court.steward],["Хускарл",court.housecarl],["Придворный маг",court.mage],...court.thanes.map(name=>["Тан",name])].filter(x=>x[1]);
+    shell(court.palace,'<p class="subtle">'+esc(local.hold)+' · '+esc(court.politics)+'</p><div class="court-roster">'+members.map(([role,name])=>'<div class="row"><span>'+esc(role)+'</span><b>'+esc(name)+'</b></div>').join("")+'</div><h3>Аудиенция у ярла</h3><p>«'+esc(court.line)+'»</p><div class="row"><span>Репутация для титула</span><b>'+score+' / '+thaneThreshold+'</b></div><div class="dlg-actions">'+(thane?'<p>Ты — тан этого владения.</p>':score>=thaneThreshold?btn("Получить титул тана","thane-claim","btn"):btn("Помочь жителям","contract-board"))+btn("Вернуться в город","city")+'</div>',"Двор ярла · 4Э 201");
+  } else if(key==="crafting"){
+    if(!hero)return show("register");
+    shell("Ремесленная мастерская",recipes.map(recipe=>'<div class="row"><b>'+esc(recipe.name)+'</b><small>'+Object.entries(recipe.requires).map(([id,n])=>esc(goods.find(g=>g.id===id).name)+' '+(hero.inventory[id]||0)+'/'+n).join(' · ')+'</small></div><div class="dlg-actions">'+btn("Изготовить","craft-"+recipe.id)+'</div>').join("")+'<p class="subtle">Изготовлено предметов: '+(hero.crafted||0)+'</p>',"Ремесло");
   } else if (key === "contract-board") {
     if (!hero) return show("register");
     const place = city(hero.place);
@@ -525,32 +545,10 @@ function show(key) {
       p.name + " · " + p.npc,
     );
   } else if (key === "market") {
-    if (!hero) return show("register");
-    shell(
-      "Городской рынок",
-      "<p>" +
-        esc(local.name) +
-        " · В кошельке " +
-        hero.gold +
-        " септимов</p>" +
-        goods
-          .map(
-            (g) =>
-              '<div class="row"><b>' +
-              esc(g.name) +
-              "</b><small>В сумке " +
-              (hero.inventory[g.id] || 0) +
-              '</small></div><div class="dlg-actions">' +
-              btn("Купить · " + price(g, local.id, now()), "buy-" + g.id) +
-              btn(
-                "Продать · " + (price(g, local.id, now()) - 3),
-                "sell-" + g.id,
-              ) +
-              "</div>",
-          )
-          .join(""),
-      "Торговля",
-    );
+    if(!hero)return show("register");
+    const merchant=merchants[local.id];
+    const categories={food:"Провизия",ingredients:"Ингредиенты",materials:"Материалы",equipment:"Походные вещи",misc:"Прочее"};
+    shell(merchant.shop,'<p>'+esc(merchant.name)+' · '+esc(local.name)+'</p><div class="row"><span>Кошелёк</span><b>'+hero.gold+' септимов</b></div><label>Количество за сделку<select id="trade-quantity">'+[1,2,5,10,20].map(n=>'<option>'+n+'</option>').join("")+'</select></label>'+Object.entries(categories).map(([id,name])=>'<h3>'+esc(name)+'</h3>'+goods.filter(g=>g.category===id).map(g=>{const quote=tradeQuote(g,local.id,now(),hero);return '<div class="row"><b>'+esc(g.name)+'</b><small>В сумке '+(hero.inventory[g.id]||0)+'</small></div><div class="dlg-actions">'+btn("Купить · "+quote.buy+" за шт.","buy-"+g.id)+btn("Продать · "+quote.sell+" за шт.","sell-"+g.id)+'</div>';}).join("")).join("")+'<p class="subtle">Репутация снижает цену покупки. Цены зависят от города и игрового времени.</p>',"Торговля");
   } else if (key === "factions") {
     shell(
       "Вступить во фракцию",
@@ -677,7 +675,7 @@ async function action(type, extra = {}) {
 }
 async function dispatch(key) {
   if (key === "close") return close();
-  if(["city","market","contract-board","factions"].includes(key)&&h()&&!atCity(h()))return notify("Сначала доберись до города.",true);
+  if(["city","market","contract-board","factions","court","crafting"].includes(key)&&h()&&!atCity(h()))return notify("Сначала доберись до города.",true);
   if (
     [
       "login",
@@ -685,6 +683,8 @@ async function dispatch(key) {
       "city",
       "market",
       "contract-board",
+      "court",
+      "crafting",
       "factions",
       "quest",
       "rumor",
@@ -722,6 +722,8 @@ async function dispatch(key) {
     focusPin();
     return;
   }
+  if(key==="thane-claim"){await action("thane");show("court");notify("Получен титул тана!");return;}
+  if(key.startsWith("craft-")){await action("craft",{item:key.slice(6)});show("crafting");notify("Предмет изготовлен");return;}
   if (key === "contract-complete") {
     await action("contract");
     show("contract-board");
@@ -742,7 +744,7 @@ async function dispatch(key) {
   }
   if (key.startsWith("buy-") || key.startsWith("sell-")) {
     const [type, item] = key.split("-");
-    await action(type, { item });
+    await action(type, { item, quantity:Number($("#trade-quantity")?.value||1) });
     show("market");
     return;
   }
@@ -771,6 +773,7 @@ async function run(fn) {
 document.addEventListener("click", (e) => {
   const b = e.target.closest("button");
   if (!b) return;
+  if(b.dataset.race!==undefined){updateRace(Number(b.dataset.race));return;}
   if (b.dataset.city) return choose(b.dataset.city);
   if (b.dataset.nav) return go(b.dataset.nav);
   if (b.dataset.do) run(() => dispatch(b.dataset.do));
@@ -805,8 +808,7 @@ document.addEventListener("submit", (e) => {
   });
 });
 document.addEventListener("change", (e) => {
-  if (e.target.name === "race")
-    $("#race-info").textContent = races[Number(e.target.value)][2];
+  if(e.target.name==="race")updateRace(Number(e.target.value));
 });
 $("#modal").addEventListener("close", () => (dialog = ""));
 $("#modal").addEventListener("click", (e) => {

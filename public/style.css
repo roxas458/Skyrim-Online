@@ -1037,3 +1037,12 @@ main:has(#atlas:not([hidden])) .heading{display:none;}
 #atlas .mapfoot a{font-size:11px;color:#c5b88d;}
 #atlas .notes{margin-top:12px;}
 @media(max-width:740px){main:has(#atlas:not([hidden])){padding:0;}#atlas .atlas-card{height:calc(100dvh - 70px);}#atlas #location{width:min(230px,48vw);right:6px;bottom:55px;}#atlas #location .scene{display:none;}#atlas .mapfoot span{display:none;}.world-hud{max-width:180px;padding:7px;top:8px;left:8px;}#atlas .maphead h2{font-size:16px;}}
+
+.race-gallery{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:7px;margin:12px 0;}
+.race-card{min-width:0;display:grid;gap:4px;padding:4px 3px 7px;background:#1a2420;border:1px solid #625b48;color:#e5dfc9;border-radius:4px;text-align:center;}
+.race-card img{width:100%;aspect-ratio:10/11;object-fit:cover;display:block;}
+.race-card b{font-size:11px;overflow-wrap:anywhere;}.race-card small{font-size:9px;color:#c8b997;overflow-wrap:anywhere;}
+.race-card.chosen{border-color:#e4c487;box-shadow:0 0 0 1px #e4c487;background:#3c392c;}
+.profile-portrait{display:block;width:130px;border:1px solid #a48f68;border-radius:5px;margin:12px 0;}
+.court-roster{padding:10px 0;}
+@media(max-width:500px){.race-gallery{grid-template-columns:repeat(3,minmax(0,1fr));}}

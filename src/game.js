@@ -9,9 +9,11 @@ import {
   reward,
   level,
   cityContract,
+  holdReputation, tradeQuote,
   contractDay,
   validPoint, pointOf, distance, basePosition, worldPosition, nearbyCity, walkingSeconds,
 } from "../public/world.js";
+import {courts, merchants, recipes, thaneThreshold} from "../public/lore.js";
 export class GameError extends Error {
   constructor(message, status = 400) {
     super(message);
@@ -45,6 +47,8 @@ export function createHero(name, race) {
     talked: [],
     history: [],
     localContracts: {},
+    thanes: [],
+    crafted: 0,
   };
 }
 function log(h, now, text) {
@@ -117,26 +121,35 @@ export function act(h, action, now) {
       "Место сбора восстановится через несколько секунд.",
       409,
     );
-    const g = goods[cities.indexOf(c) % goods.length];
+    const g = goods[cities.indexOf(c) % 3];
     h.gathered = now;
     h.inventory[g.id] =
       (h.inventory[g.id] || 0) + ([5, 6, 7].includes(h.race) ? 2 : 1);
     h.xp += 2;
     log(h, now, "Добыт ресурс «" + g.name + "»");
+  } else if (t === "thane") {
+    check(courts[c.id], "Двор недоступен.");
+    check(!(h.thanes||[]).includes(c.id),"Ты уже тан этого владения.",409);
+    check(holdReputation(h,c.id)>=thaneThreshold,"Недостаточно репутации.",409);
+    h.thanes ||= []; h.thanes.push(c.id); h.xp+=25;
+    log(h,now,"Получен титул тана: "+c.name);
+  } else if (t === "craft") {
+    const recipe=recipes.find(r=>r.id===action.item);
+    check(recipe,"Неизвестный рецепт.");
+    check(Object.entries(recipe.requires).every(([id,n])=>(h.inventory[id]||0)>=n),"Не хватает материалов.",409);
+    for(const [id,n] of Object.entries(recipe.requires))h.inventory[id]-=n;
+    h.inventory[recipe.id]=(h.inventory[recipe.id]||0)+1;
+    h.crafted=(h.crafted||0)+1; h.xp+=3;
+    log(h,now,"Изготовлено: "+recipe.name);
   } else if (t === "buy" || t === "sell") {
-    const g = goods.find((g) => g.id === action.item);
-    check(g, "Товар неизвестен.");
-    const cost = price(g, c.id, now),
-      count = h.inventory[g.id] || 0;
-    if (t === "buy") {
-      check(h.gold >= cost, "Недостаточно септимов.");
-      h.gold -= cost;
-      h.inventory[g.id] = count + 1;
-    } else {
-      check(count > 0, "В сумке нет этого товара.");
-      h.gold += Math.max(1, cost - 3);
-      h.inventory[g.id] = count - 1;
-    }
+    const item=goods.find(g=>g.id===action.item);
+    check(item && merchants[c.id],"Товар неизвестен.");
+    const quantity=action.quantity??1;
+    check(Number.isSafeInteger(quantity)&&quantity>=1&&quantity<=20,"Количество от 1 до 20.");
+    const quote=tradeQuote(item,c.id,now,h),count=h.inventory[item.id]||0;
+    if(t==="buy"){check(h.gold>=quote.buy*quantity,"Недостаточно септимов.");h.gold-=quote.buy*quantity;h.inventory[item.id]=count+quantity;}
+    else{check(count>=quantity,"В сумке недостаточно товара.");h.gold+=quote.sell*quantity;h.inventory[item.id]=count-quantity;}
+    log(h,now,(t==="buy"?"Куплено: ":"Продано: ")+item.name+" × "+quantity);
   } else if (t === "join") {
     check(
       !h.faction && factions.includes(action.faction),

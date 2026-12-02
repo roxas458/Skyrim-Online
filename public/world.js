@@ -181,9 +181,19 @@ export const factions = [
   "Изгои",
 ];
 export const goods = [
-  { id: "herb", name: "Горный цветок", base: 6, icon: "flower" },
-  { id: "iron", name: "Железная руда", base: 10, icon: "gem" },
-  { id: "hide", name: "Выделанная кожа", base: 14, icon: "layers" },
+  { id: "herb", name: "Горный цветок", base: 6, icon: "flower", category:"ingredients" },
+  { id: "iron", name: "Железная руда", base: 10, icon: "gem", category:"materials" },
+  { id: "hide", name: "Выделанная кожа", base: 14, icon: "layers", category:"materials" },
+  { id:"bread",name:"Хлеб",base:4,icon:"coin",category:"food" },
+  { id:"cheese",name:"Козий сыр",base:8,icon:"coin",category:"food" },
+  { id:"apple",name:"Красное яблоко",base:3,icon:"flower",category:"food" },
+  { id:"salt",name:"Соль",base:5,icon:"gem",category:"ingredients" },
+  { id:"lavender",name:"Лаванда",base:7,icon:"flower",category:"ingredients" },
+  { id:"linen",name:"Льняная ткань",base:9,icon:"layers",category:"materials" },
+  { id:"ingot",name:"Железный слиток",base:26,icon:"gem",category:"materials" },
+  { id:"cloth",name:"Походная одежда",base:45,icon:"layers",category:"equipment" },
+  { id:"supply",name:"Дорожный набор",base:28,icon:"layers",category:"equipment" },
+  { id:"book",name:"Путевые записи",base:18,icon:"book",category:"misc" },
 ];
 export const level = (xp) => 1 + Math.floor(xp / 50);
 export const messages = [
@@ -227,7 +237,7 @@ export const contractDay = (now) => Math.floor(now / 86400000);
 export function cityContract(place) {
   const index = cities.findIndex((c) => c.id === place);
   if (index < 0) return null;
-  const good = goods[(index + 1) % goods.length];
+  const good = goods[(index + 1) % 3];
   return { good, quantity: 2, gold: 2 * (good.base + 4) + 5, xp: 12 };
 }
 export function holdReputation(hero, place) {
@@ -264,3 +274,8 @@ export function worldPosition(h, now) {
 }
 export function nearbyCity(p) {return cities.find(c=>distance(c,p)<=0.75)||null;}
 export function walkingSeconds(from,to,race) {return Math.max(1,Math.ceil(distance(from,to)/([0,3,9].includes(race)?2.4:2)));}
+
+export function tradeQuote(g,place,now,hero) {
+ const base=price(g,place,now), discount=Math.min(2,Math.floor(holdReputation(hero,place)/10));
+ return {buy:Math.max(1,base-discount),sell:Math.max(1,base-3)};
+}
