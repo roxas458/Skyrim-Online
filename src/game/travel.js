@@ -1,5 +1,6 @@
 import {validPoint, pointOf, distance, worldPosition, nearbyCity, walkingSeconds, location, nearbySite, nearbyLocation, SPRINT_MULTIPLIER} from "../../public/world.js";
 import {check,log} from "./core.js";
+import {survivalCanSprint} from "../../public/survival.js";
 function settle(h, position, now) {
   const at=nearbyCity(position);
   h.position=pointOf(at||position); h.journey=null;
@@ -21,6 +22,7 @@ export function travelAction(h,action,now){
  const t=action.type;
   if(t==="sprint"){
     check(h.journey && !h.journey.sprint,"Сначала начни обычное движение.",409);
+    check(survivalCanSprint(h,now),"Герою нужно восстановить силы перед бегом.",409);
     check(h.vitals.stamina>=25,"Недостаточно выносливости.",409);
     const from=worldPosition(h,now),target=h.journey.target||location(h.journey.to);
     h.vitals.stamina-=25;

@@ -9,6 +9,7 @@ import {
 import { messages, climate } from "../public/world.js";
 import {createSkills,initialVitals} from "../public/character.js";
 import {readMarket,saveTrade} from "./game/market-store.js";
+import {survivalAt,survivalEnabled} from "../public/survival.js";
 const encode = new TextEncoder();
 const hex = (bytes) =>
   Array.from(new Uint8Array(bytes), (b) =>
@@ -84,7 +85,9 @@ export async function snapshot(req, db, touch = true) {
     hero = JSON.parse(row.state);
     hero.skills={...createSkills(hero.race),...hero.skills};
     hero.vitals ||= initialVitals(hero.race,now);
+    const pendingSurvival=survivalEnabled(hero)?survivalAt(hero,now):null;
     if (arrive(hero, now)) {
+      if(pendingSurvival)hero.survival=pendingSurvival;
       const save = await q(
         db,
         "UPDATE users SET state=?,version=version+1,seen=? WHERE id=? AND version=?",

@@ -5,6 +5,8 @@ import {createNpcMap} from "./ui/npc-map.js";
 import {createCaravanMap} from "./ui/caravan-map.js";
 import {caravanDialog} from "./ui/caravan-view.js";
 import {caravanById,caravanMotion} from "./caravans.js";
+import {survivalEnabled,survivalCanSprint} from "./survival.js";
+import {survivalMeters,survivalDialog} from "./ui/survival-view.js";
 import {npcById} from "./npcs.js";
 import {npcMotion} from "./npc-movement.js";
 import {renderProfile} from "./ui/profile-view.js";
@@ -307,6 +309,7 @@ function renderVitals(){
  const hero=h(),hud=$("#vital-hud");hud.hidden=!hero||page!=="atlas";
  if(!hero)return;
  const v=vitalsAt(hero,now());
+ const survivalHud=$("#survival-hud");survivalHud.hidden=!survivalEnabled(hero);if(!survivalHud.hidden)survivalHud.innerHTML=survivalMeters(hero,now());
  for(const key of ["magicka","health","stamina"]){
   const max=v["max"+key[0].toUpperCase()+key.slice(1)],bar=$("#vital-"+key),value=Math.floor(v[key]);
   bar.querySelector(".vital-fill").style.width=(v[key]/max*100)+"%";
@@ -314,7 +317,7 @@ function renderVitals(){
   bar.setAttribute("aria-valuenow",String(value));bar.setAttribute("aria-valuemax",String(max));
  }
  $("#vital-level").textContent="Уровень "+level(hero.xp);
- $("#sprint-world").disabled=!hero.journey||!!hero.journey.sprint||v.stamina<25;
+ $("#sprint-world").disabled=!hero.journey||!!hero.journey.sprint||v.stamina<25||!survivalCanSprint(hero,now());
  $("#light-world").disabled=v.magicka<20||(hero.lightUntil||0)>now();
  $("#heal-world").disabled=v.magicka<20||v.health>=v.maxHealth;
  $("#field").classList.toggle("magic-light",(hero.lightUntil||0)>now());
@@ -325,7 +328,7 @@ function updateRace(id){
  input.value=String(id);$("#race-info").innerHTML=raceDetails(id);
  for(const card of document.querySelectorAll("[data-race]")){const selected=Number(card.dataset.race)===id;card.classList.toggle("chosen",selected);card.setAttribute("aria-pressed",String(selected));}
 }
-function show(key){dialog=key;if(key==="caravan-directory"||key.startsWith("caravan:"))return caravanDialog(key,{now,esc,btn,shell,notify});if(key.startsWith("settlement:"))return settlementDialog(key.slice(11),{hero:h(),now,esc,btn,shell,notify});if(key.startsWith("npc-map:"))return npcMapDialog(key.slice(8),{hero:h(),now,esc,btn,shell,notify,show});if(key==="npc-list"||key.startsWith("npc:"))return npcDialog(key,{hero:h(),now,esc,btn,shell,notify,show});return renderDialog(key,{hero:h(),selected,shell,esc,btn,show,notify,now,atCity,chatScope,chatBody,updateChat,raceDetails,raceGallery,directoryBody,activeShop,marketCategory,marketSearch,marketQuantity,marketItems});}
+function show(key){dialog=key;if(key==="survival"){if(!h())return notify("Сначала создай персонажа.",true);return survivalDialog(h(),{now,esc,btn,shell});}if(key==="caravan-directory"||key.startsWith("caravan:"))return caravanDialog(key,{now,esc,btn,shell,notify});if(key.startsWith("settlement:"))return settlementDialog(key.slice(11),{hero:h(),now,esc,btn,shell,notify});if(key.startsWith("npc-map:"))return npcMapDialog(key.slice(8),{hero:h(),now,esc,btn,shell,notify,show});if(key==="npc-list"||key.startsWith("npc:"))return npcDialog(key,{hero:h(),now,esc,btn,shell,notify,show});return renderDialog(key,{hero:h(),selected,shell,esc,btn,show,notify,now,atCity,chatScope,chatBody,updateChat,raceDetails,raceGallery,directoryBody,activeShop,marketCategory,marketSearch,marketQuantity,marketItems});}
 function updateChat() {
   if (dialog !== "chat") return;
   $("#who").textContent = state.visitors.length
@@ -420,6 +423,10 @@ async function dispatch(key) {
   }
   const hero = h();
   if (!hero) return show("register");
+  if(key==="survival")return show(key);
+  if(key==="survival-toggle"){await action("survival-mode",{enabled:!survivalEnabled(hero)});return show("survival");}
+  if(key==="survival-camp"){await action("camp-rest");return show("survival");}
+  if(key.startsWith("survival-food:")){await action("consume",{item:key.slice(14)});return show("survival");}
   if(key==="npc-list"||key.startsWith("npc:"))return show(key);
   if(["npc-talk:","npc-accept:","npc-deliver:","npc-dialogue:"].some(prefix=>key.startsWith(prefix))){const [type,npc,topic]=key.split(":");await action(type,{npc,topic,choice:topic});show("npc:"+npc);if(type==="npc-deliver")notify("Просьба выполнена. Доверие выросло!");return;}
   if(key.startsWith("favorite:")){await action("favorite",{item:key.slice(9)});redrawInventory();return;}

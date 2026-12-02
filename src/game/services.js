@@ -5,6 +5,7 @@ import {improveSkill, skillValue, skillName} from "../../public/character.js";
 import {inns, homes, trainers, trainingPrice, availableTraining, availableCount, validSkill} from "../../public/settlements.js";
 import {check,log} from "./core.js";
 import {shopHours} from "../../public/economy.js";
+import {restoreSurvival} from "../../public/survival.js";
 export function servicesAction(h,action,now,c){
  const t=action.type;
  if(!["rest","house-buy","deposit","withdraw","train"].includes(t))return null;
@@ -18,6 +19,7 @@ export function servicesAction(h,action,now,c){
     check((h.restUntil||0)<=now,"Ты уже недавно отдыхал.",409);
     h.gold-=cost;h.restUntil=now+60000;
     for(const k of ["health","magicka","stamina"])h.vitals[k]=h.vitals["max"+k[0].toUpperCase()+k.slice(1)];
+    restoreSurvival(h,now);
     log(h,now,"Отдых: "+(action.home?homes[c.id].name:inns[c.id][0]));
   } else if(t==="house-buy"){
     const house=homes[c.id];

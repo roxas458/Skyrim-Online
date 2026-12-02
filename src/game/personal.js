@@ -4,6 +4,7 @@ import {improveSkill} from "../../public/character.js";
 
 import {equipment, consumables, levelPoints, availableCount, itemName} from "../../public/settlements.js";
 import {check,log} from "./core.js";
+import {survivalEnabled,survivalFood} from "../../public/survival.js";
 export function personalAction(h,action,now){
  const t=action.type;
   if(t==="attribute"){
@@ -41,7 +42,9 @@ export function personalAction(h,action,now){
     const effect=consumables[action.item];
     check(effect,"Этот предмет нельзя использовать.");
     check(availableCount(h,action.item)>0,"Предмета нет в сумке.",409);
-    check(Object.keys(effect).some(k=>h.vitals[k]<h.vitals["max"+k[0].toUpperCase()+k.slice(1)]),"Характеристики уже полные.",409);
+    const food=survivalEnabled(h)?survivalFood(action.item):0;
+    check((food>0&&h.survival.hunger>0)||Object.keys(effect).some(k=>h.vitals[k]<h.vitals["max"+k[0].toUpperCase()+k.slice(1)]),"Характеристики уже полные.",409);
+    if(food)h.survival.hunger=Math.max(0,h.survival.hunger-food);
     for(const [k,n] of Object.entries(effect))h.vitals[k]=Math.min(h.vitals["max"+k[0].toUpperCase()+k.slice(1)],h.vitals[k]+n);
     h.inventory[action.item]--;return h;
   }
