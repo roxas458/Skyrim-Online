@@ -19,6 +19,7 @@ import {
 } from "./world.js";
 import { icon, emblem } from "./icons.js";
 import {courts, merchants, raceOrigins, portraitPath, recipes, thaneThreshold} from "./lore.js";
+import {skillGroups,skillName,raceProfiles,skillValue,vitalsAt} from "./character.js";
 const $ = (s) => document.querySelector(s),
   $$ = (s) => [...document.querySelectorAll(s)];
 const escapeHTML = (v) =>
@@ -230,6 +231,7 @@ function other() {
       "</div>";
     return;
   }
+  if(page==="skills"){el.innerHTML=skillsView(hero);return;}
   if (page === "journal") {
     const active = city(hero.quest);
     el.innerHTML =
@@ -320,12 +322,14 @@ function go(next) {
     atlas: "Игровой мир",
     journal: "Журнал",
     profile: "Персонаж",
+    skills: "Навыки",
   }[page];
   $("#atlas").hidden = page !== "atlas";
   $("#other").hidden = page === "atlas";
   renderHeader();
   if (page !== "atlas") other();
-  else renderMap();
+  else {renderMap();transform();}
+  renderVitals();
 }
 function shell(title, body, kicker = "Скайрим Онлайн") {
   $("#dialog-content").innerHTML =
@@ -345,6 +349,7 @@ function close() {
   $("#modal").close();
 }
 function tick() {
+  renderVitals();
   const j = h()?.journey;
   if (j)
     $$("[data-timer]").forEach(
@@ -393,12 +398,34 @@ function chatBody() {
         .join("")
     : "<p>У костра пока тихо.</p>";
 }
+function raceDetails(id){
+ const r=raceProfiles[id];
+ return '<article class="race-dossier"><div class="race-intro"><img src="'+portraitPath(id)+'" alt=""><div><div class="kicker">'+esc(raceOrigins[id])+'</div><h3>'+esc(races[id][0])+'</h3><p>'+esc(r.description)+'</p></div></div><div class="race-traits"><div><small>Особенность в Skyrim</small><p>'+esc(r.passive)+'</p></div><div><small>Расовая сила</small><b>'+esc(r.power)+'</b><p>'+esc(r.powerDesc)+'</p></div></div><h4>Стартовые навыки</h4><div class="race-bonus-grid">'+Object.entries(r.bonuses).map(([id,n])=>'<span>'+esc(skillName(id))+' <b>+'+n+'</b></span>').join("")+'</div><p class="subtle">Способности, зависящие от боевой системы и окружения, пока описаны для справки. Действующий бонус проекта: '+esc(races[id][2])+'</p></article>';
+}
+function skillsView(hero){
+ return '<div class="sheet skill-sheet"><div class="kicker">Созвездия Тамриэля</div><h2>Навыки персонажа</h2><p>18 навыков · начальные значения зависят от расы. Красноречие, кузнечное дело и изменение уже растут от действий.</p><div class="skill-constellations">'+skillGroups.map(group=>'<section class="skill-constellation '+group.id+'"><div class="constellation-emblem" aria-hidden="true">✧</div><h3>'+esc(group.name)+'</h3>'+group.skills.map(([id,name])=>{const val=skillValue(hero,id);return '<div class="skill-entry"><span>'+esc(name)+'</span><b>'+val+'</b><div class="skill-track"><i style="width:'+val+'%"></i></div></div>';}).join("")+'</section>').join("")+'</div></div>';
+}
+function renderVitals(){
+ const hero=h(),hud=$("#vital-hud");hud.hidden=!hero||page!=="atlas";
+ if(!hero)return;
+ const v=vitalsAt(hero,now());
+ for(const key of ["magicka","health","stamina"]){
+  const max=v["max"+key[0].toUpperCase()+key.slice(1)],bar=$("#vital-"+key),value=Math.floor(v[key]);
+  bar.querySelector(".vital-fill").style.width=(v[key]/max*100)+"%";
+  bar.parentElement.querySelector(".vital-value").textContent=value+" / "+max;
+  bar.setAttribute("aria-valuenow",String(value));bar.setAttribute("aria-valuemax",String(max));
+ }
+ $("#vital-level").textContent="Уровень "+level(hero.xp);
+ $("#sprint-world").disabled=!hero.journey||!!hero.journey.sprint||v.stamina<25;
+ $("#light-world").disabled=v.magicka<20||(hero.lightUntil||0)>now();
+ $("#field").classList.toggle("magic-light",(hero.lightUntil||0)>now());
+}
 function raceGallery(selected){
  return '<div class="race-gallery" aria-label="Народы Тамриэля">'+races.map((race,id)=>'<button type="button" class="race-card '+(id===selected?'chosen':'')+'" data-race="'+id+'" aria-pressed="'+(id===selected)+'"><img src="'+portraitPath(id)+'" alt=""><b>'+esc(race[0])+'</b><small>'+esc(raceOrigins[id])+'</small></button>').join("")+'</div>';
 }
 function updateRace(id){
  const input=$('#account-form select[name="race"]'); if(!input||!races[id])return;
- input.value=String(id);$("#race-info").textContent=races[id][2];
+ input.value=String(id);$("#race-info").innerHTML=raceDetails(id);
  for(const card of $("[data-race]")){const selected=Number(card.dataset.race)===id;card.classList.toggle("chosen",selected);card.setAttribute("aria-pressed",String(selected));}
 }
 function show(key) {
@@ -420,9 +447,9 @@ function show(key) {
                   '<option value="' + i + '">' + esc(r[0]) + "</option>",
               )
               .join("") +
-            '</select></label><p class="subtle" id="race-info">' +
-            esc(races[0][2]) +
-            "</p>" + raceGallery(0)
+            '</select></label><div id="race-info">' +
+            raceDetails(0) +
+            "</div>" + raceGallery(0)
           : "") +
         '<label>Пароль<input type="password" name="password" minlength="10" maxlength="128" required autocomplete="' +
         (register ? "new-password" : "current-password") +
@@ -638,6 +665,7 @@ function apply(next) {
   }
   updateChat();
   drawPlayers();
+  renderVitals();
 }
 async function refresh() {
   apply(await request("world"));
@@ -698,6 +726,8 @@ async function dispatch(key) {
   }
   const hero = h();
   if (!hero) return show("register");
+  if(key==="sprint-world"){await action("sprint");return;}
+  if(key==="light-world"){await action("light-spell");notify("Магический свет");return;}
   if(key==="stop-walk"){if(hero.journey)await action("stop");return;}
   if (key === "enter") {
     if (selected === atCity(hero)?.id) return show("city");

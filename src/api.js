@@ -7,6 +7,7 @@ import {
   publicHero,
 } from "./game.js";
 import { messages, climate } from "../public/world.js";
+import {createSkills,initialVitals} from "../public/character.js";
 const encode = new TextEncoder();
 const hex = (bytes) =>
   Array.from(new Uint8Array(bytes), (b) =>
@@ -80,6 +81,8 @@ export async function snapshot(req, db, touch = true) {
   let hero = null;
   if (row) {
     hero = JSON.parse(row.state);
+    hero.skills={...createSkills(hero.race),...hero.skills};
+    hero.vitals ||= initialVitals(hero.race,now);
     if (arrive(hero, now)) {
       const save = await q(
         db,

@@ -14,6 +14,7 @@ import {
   validPoint, pointOf, distance, basePosition, worldPosition, nearbyCity, walkingSeconds,
 } from "../public/world.js";
 import {courts, merchants, recipes, thaneThreshold} from "../public/lore.js";
+import {createSkills,initialVitals,vitalsAt,improveSkill} from "../public/character.js";
 export class GameError extends Error {
   constructor(message, status = 400) {
     super(message);
@@ -49,6 +50,8 @@ export function createHero(name, race) {
     localContracts: {},
     thanes: [],
     crafted: 0,
+    skills: createSkills(race),
+    vitals: initialVitals(race),
   };
 }
 function log(h, now, text) {
@@ -67,7 +70,23 @@ export function arrive(h,now) {
 }
 export function act(h, action, now) {
   arrive(h,now);
+  h.vitals=vitalsAt(h,now);
+  h.skills={...createSkills(h.race),...h.skills};
   const t=action.type;
+  if(t==="light-spell"){
+    check(h.vitals.magicka>=20,"Недостаточно магии.",409);
+    check((h.lightUntil||0)<=now,"Заклинание уже действует.",409);
+    h.vitals.magicka-=20;h.lightUntil=now+20000;improveSkill(h,"alteration");return h;
+  }
+  if(t==="sprint"){
+    check(h.journey && !h.journey.sprint,"Сначала начни обычное движение.",409);
+    check(h.vitals.stamina>=25,"Недостаточно выносливости.",409);
+    const from=worldPosition(h,now),target=h.journey.target||city(h.journey.to);
+    h.vitals.stamina-=25;
+    h.position=pointOf(from);
+    h.journey={...h.journey,from:pointOf(from),target:pointOf(target),start:now,end:now+Math.max(1000,Math.ceil(walkingSeconds(from,target,h.race)/1.5)*1000),sprint:true};
+    return h;
+  }
   if(t==="walk"||t==="travel"||t==="stop"){
     const from=worldPosition(h,now);
     if(t==="stop"){check(h.journey,"Герой уже остановился.",409);settle(h,from,now);return h;}
@@ -140,6 +159,7 @@ export function act(h, action, now) {
     for(const [id,n] of Object.entries(recipe.requires))h.inventory[id]-=n;
     h.inventory[recipe.id]=(h.inventory[recipe.id]||0)+1;
     h.crafted=(h.crafted||0)+1; h.xp+=3;
+    if(recipe.id==="ingot")improveSkill(h,"smithing");
     log(h,now,"Изготовлено: "+recipe.name);
   } else if (t === "buy" || t === "sell") {
     const item=goods.find(g=>g.id===action.item);
@@ -149,6 +169,7 @@ export function act(h, action, now) {
     const quote=tradeQuote(item,c.id,now,h),count=h.inventory[item.id]||0;
     if(t==="buy"){check(h.gold>=quote.buy*quantity,"Недостаточно септимов.");h.gold-=quote.buy*quantity;h.inventory[item.id]=count+quantity;}
     else{check(count>=quantity,"В сумке недостаточно товара.");h.gold+=quote.sell*quantity;h.inventory[item.id]=count-quantity;}
+    improveSkill(h,"speech");
     log(h,now,(t==="buy"?"Куплено: ":"Продано: ")+item.name+" × "+quantity);
   } else if (t === "join") {
     check(

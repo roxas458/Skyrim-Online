@@ -1046,3 +1046,40 @@ main:has(#atlas:not([hidden])) .heading{display:none;}
 .profile-portrait{display:block;width:130px;border:1px solid #a48f68;border-radius:5px;margin:12px 0;}
 .court-roster{padding:10px 0;}
 @media(max-width:500px){.race-gallery{grid-template-columns:repeat(3,minmax(0,1fr));}}
+
+/* Skyrim-inspired silver bezels, original CSS artwork. */
+#vital-hud{position:absolute;z-index:8;bottom:15px;left:50%;width:min(780px,94%);transform:translateX(-50%);pointer-events:none;padding:8px 14px 12px;background:linear-gradient(0deg,#101612d9,transparent);}
+.vital-top,.vital-caption{display:flex;justify-content:space-between;align-items:center;color:#e4e6df;text-shadow:0 2px 3px #000;}
+.vital-top{margin:0 0 9px;font-size:12px;letter-spacing:1px;}
+.vital-action{pointer-events:auto;background:#111917d9;border:1px solid #878d83;padding:4px 10px;color:#e4e6df;font-size:11px;}
+.vital-action:disabled{opacity:.42;cursor:default;}
+.vital-bars{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:clamp(12px,4vw,48px);}
+.vital-caption{font-size:10px;margin-bottom:5px;gap:4px;}
+.vital-frame{height:13px;position:relative;clip-path:polygon(5% 0,95% 0,100% 50%,95% 100%,5% 100%,0 50%);background:linear-gradient(#e1e4df,#515951 24%,#131917 48%,#7d857b 76%,#c6cbc4);padding:3px 6px;box-shadow:0 0 10px #000;}
+.vital-frame:before{content:"";position:absolute;inset:2px 4px;background:#111710;clip-path:inherit;}
+.vital-fill{position:relative;height:100%;width:100%;transition:width .35s ease;background:linear-gradient(#a6adff,#464fc1 42%,#1d237b);box-shadow:inset 0 0 3px #e6e9ff88;}
+.vital-frame.health .vital-fill{background:linear-gradient(#e0a09b,#a13736 42%,#5f1516);}
+.vital-frame.stamina .vital-fill{background:linear-gradient(#b1dab5,#4f9360 42%,#214d32);}
+#field.magic-light #terrain>img{filter:saturate(.9) brightness(1.13);}
+#atlas #location{bottom:105px;max-height:calc(100% - 220px);}
+.race-dossier{padding:14px;background:linear-gradient(135deg,#242d29,#151a18);border:1px solid #877e63;margin:10px 0;}
+.race-intro{display:grid;grid-template-columns:84px 1fr;gap:14px;align-items:center;}
+.race-intro img{width:100%;border:1px solid #a48f68;}
+.race-intro h3{margin:4px 0;}
+.race-traits{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:12px 0;}
+.race-traits>div{border-left:2px solid #a29c82;padding:6px 9px;background:#101613;}
+.race-traits small{color:#c4b998;}
+.race-bonus-grid{display:grid;grid-template-columns:1fr 1fr;gap:6px;}
+.race-bonus-grid span{display:flex;justify-content:space-between;gap:8px;font-size:12px;border-bottom:1px solid #343c34;padding:4px;}
+.race-bonus-grid b{color:#dfcf9e;}
+.skill-sheet{background:radial-gradient(ellipse at 50% 0,#22323c,#101717 70%);padding:clamp(16px,4vw,45px);}
+.skill-constellations{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:18px;margin-top:24px;}
+.skill-constellation{--skill-color:#a9c5e0;border:1px solid #53616b;padding:18px;background:radial-gradient(ellipse at top,#34465850,transparent 65%),#0e181bb0;}
+.skill-constellation.warrior{--skill-color:#e4b7a4;}.skill-constellation.thief{--skill-color:#a6d8bc;}
+.constellation-emblem{text-align:center;font-size:52px;color:var(--skill-color);text-shadow:0 0 20px var(--skill-color);}
+.skill-constellation h3{text-align:center;letter-spacing:3px;color:var(--skill-color);}
+.skill-entry{display:grid;grid-template-columns:1fr auto;gap:6px;padding:10px 0;}
+.skill-entry b{color:var(--skill-color);}
+.skill-track{grid-column:1/-1;height:3px;background:#344144;}
+.skill-track i{display:block;height:100%;background:var(--skill-color);box-shadow:0 0 8px var(--skill-color);}
+@media(max-width:740px){.skill-constellations{grid-template-columns:1fr;}#vital-hud{width:100%;bottom:4px;padding:4px 10px 9px;}.vital-bars{gap:9px;}.vital-caption{font-size:9px;flex-wrap:wrap;}.vital-top{margin-bottom:5px;}#atlas #location{bottom:120px;}nav button{font-size:11px;} .race-traits{grid-template-columns:1fr;}}
