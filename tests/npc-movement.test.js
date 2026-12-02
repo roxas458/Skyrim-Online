@@ -7,7 +7,7 @@ import {npcMapDialog} from "../public/ui/npc-view.js";
 import {createHero,act} from "../src/game.js";
 const H=60000,DAY=24*H,npc=npcById("whiterun-merchant");
 test("all NPC anchors and motion stay in valid local settlement bounds",()=>{
- for(const n of npcs){
+ for(const n of npcs.filter(n=>!n.travel)){
   const center=location(n.place);
   for(const p of Object.values(npcAnchors(n))){assert.ok(validPoint(p));assert.ok(distance(center,p)<=.65);}
   for(let hour=0;hour<24;hour++)for(const elapsed of [0,500,7000,30000,59999]){
@@ -19,7 +19,7 @@ test("all NPC anchors and motion stay in valid local settlement bounds",()=>{
  }
 });
 test("local path is continuous at hour and midnight boundaries with bounded speed",()=>{
- for(const n of npcs)for(let hour=0;hour<=24;hour++){
+ for(const n of npcs.filter(n=>!n.travel))for(let hour=0;hour<=24;hour++){
   const t=hour*H,before=npcMotion(n,t-1),after=npcMotion(n,t);
   assert.ok(distance(before.position,after.position)<.001);
   const a=npcMotion(n,t+1000),b=npcMotion(n,t+2000);
@@ -35,11 +35,12 @@ test("work commute progresses slowly; sleeping NPC disappears after reaching hom
 });
 test("overview clusters and detailed NPC markers reflect the same world clock",()=>{
  const time=12*H+30000,clusters=npcMapEntries(time,1),details=npcMapEntries(time,NPC_DETAIL_ZOOM);
- assert.equal(clusters.length,18);assert.ok(clusters.every(e=>e.kind==="cluster"));
- assert.equal(clusters.reduce((sum,c)=>sum+c.total,0),npcs.length);
- assert.equal(clusters.reduce((sum,c)=>sum+c.count,0),details.length);
+ const groups=clusters.filter(e=>e.kind==="cluster"),road=clusters.filter(e=>e.travelling);
+ assert.equal(groups.length,18);
+ assert.equal(groups.reduce((sum,c)=>sum+c.total,0)+road.length,npcs.length);
+ assert.equal(groups.reduce((sum,c)=>sum+c.count,0)+road.length,details.length);
  assert.equal(new Set(details.map(d=>d.id)).size,details.length);
- assert.deepEqual(details,npcMapEntries(time+DAY,10));
+ assert.deepEqual(details,npcMapEntries(time+4*DAY,10));
 });
 test("remote map inspection is read only; local conversation is still authoritative",()=>{
  const hero=createHero("Путник",0);let html="";

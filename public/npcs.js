@@ -2,6 +2,7 @@ import {cities,climate,goods} from "./world.js";
 import {courts,merchants} from "./lore.js";
 import {inns} from "./settlements.js";
 import {villageResidents} from "./data/npcs/villages.js";
+import {travellerProfiles} from "./data/npcs/travellers.js";
 // All dialogue and daily schedules are original adaptations; capital names reuse existing lore.
 export const roles={
  jarl:{name:"Ярл",work:"Приём посетителей",bio:"Управляет владением и принимает обращения жителей.",start:9,end:17,topic:"Владению нужны спокойные дороги и надёжные поставки."},
@@ -33,6 +34,7 @@ for(const c of cities){
  add(c.id,"resident",c.npc,"resident","Городские улицы",{bio:"Местный "+c.role+".",rumor:c.rumor,legacy:true});
 }
 for(const [place,list] of Object.entries(villageResidents))for(const [id,name,role,workplace] of list)add(place,id,name,role,workplace);
+for(const travel of travellerProfiles)add(travel.place,"traveller",travel.name,"resident","Окрестности поселения",{travel,bio:"Путешественник из родного поселения. "+travel.purpose+" — часть обычной жизни."});
 export const npcs=Object.freeze(residents);
 export const npcById=id=>npcs.find(n=>n.id===id);
 export const npcsAt=place=>npcs.filter(n=>n.place===place);

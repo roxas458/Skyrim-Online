@@ -9,8 +9,10 @@ export function npcAction(h,action,now){
  if(!["npc-talk","npc-accept","npc-deliver","npc-dialogue"].includes(t))return null;
  const npc=typeof action.npc==="string"&&npcById(action.npc);
  check(npc,"Житель не найден.");
- check(!h.journey&&currentLocation(h)?.id===npc.place,"Сначала доберись до поселения.",409);
- check(npcMotion(npc,now).available,"Житель сейчас отдыхает. Возвращайся позже.",409);
+ const motion=npcMotion(npc,now);
+ check(!motion.travelling,"Житель сейчас в дороге. Встреться с ним после прибытия.",409);
+ check(!h.journey&&currentLocation(h)?.id===motion.place,"Житель сейчас в другом поселении.",409);
+ check(motion.available,"Житель сейчас отдыхает. Возвращайся позже.",409);
  const m={...memoryFor(h,npc.id)};
  if(t==="npc-dialogue"){
   check(typeof action.choice==="string","Неизвестный ответ.");

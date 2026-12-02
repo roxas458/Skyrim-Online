@@ -1,6 +1,7 @@
 // Deterministic local paths shared by server and browser. Not original Skyrim navigation meshes.
 import {location,distance,mapAspect} from "./world.js";
 import {npcs,npcSchedule,npcsAt,roles} from "./npcs.js";
+import {travellerMotion,travellerPlan} from "./npc-travel.js";
 export const NPC_WALK_SPEED=0.045;
 export const NPC_DETAIL_ZOOM=4;
 const HOUR=60000,TAU=2*Math.PI;
@@ -19,7 +20,9 @@ function destination(npc,t){
  if(s.activity===roles[npc.role].work)return a.work;
  return Math.floor(t/HOUR)%2===0?a.leisure0:a.leisure1;
 }
+export function npcTravelPlan(npc){return travellerPlan(npc,npcAnchors(npc)?.home);}
 export function npcMotion(npc,now){
+ if(npc.travel)return travellerMotion(npc,now,npcAnchors(npc).home);
  const hour=Math.floor(now/HOUR)*HOUR,s=npcSchedule(npc,now);
  const from=destination(npc,hour-1),to=destination(npc,hour);
  const duration=Math.ceil(distance(from,to)/NPC_WALK_SPEED*1000);
@@ -27,21 +30,27 @@ export function npcMotion(npc,now){
  const moving=progress<1;
  return {
   position:moving?{x:from.x+(to.x-from.x)*progress,y:from.y+(to.y-from.y)*progress}:{...to},
-  moving,visible:s.available||moving,available:s.available,
+  moving,visible:s.available||moving,available:s.available,place:npc.place,home:npc.place,guest:false,travelling:false,
   activity:moving?(s.available?"Идёт · "+s.location:"Возвращается домой"):s.activity,
   location:s.location,until:s.until,destination:{...to},remainingMs:moving?Math.max(0,hour+duration-now):0
  };
 }
+export function npcsPresent(place,now){return npcs.filter(n=>npcMotion(n,now).place===place);}
 export function npcMapEntries(now,zoom){
- const entries=[];
- for(const [place,group] of groups){
-  const motions=group.map(npc=>({npc,motion:npcMotion(npc,now)}));
-  if(zoom<NPC_DETAIL_ZOOM){
-   const count=motions.filter(x=>x.motion.visible).length;
-   entries.push({kind:"cluster",id:"group:"+place,place,name:location(place).name,position:location(place),count,total:group.length});
-  }else for(const {npc,motion} of motions){
-   if(motion.visible)entries.push({kind:"resident",id:npc.id,place,name:npc.name,role:roles[npc.role].name,...motion});
-  }
+ const entries=[],motions=new Map([...groups.keys()].map(place=>[place,[]])),travelling=[];
+ for(const npc of npcs){
+  const motion=npcMotion(npc,now),entry={npc,motion};
+  if(motion.travelling)travelling.push(entry);
+  else if(motions.has(motion.place))motions.get(motion.place).push(entry);
  }
+ const marker=({npc,motion})=>({kind:"resident",id:npc.id,name:npc.name,role:roles[npc.role].name,...motion});
+ for(const [place,present] of motions){
+  if(zoom<NPC_DETAIL_ZOOM){
+   const count=present.filter(x=>x.motion.visible).length;
+   entries.push({kind:"cluster",id:"group:"+place,place,name:location(place).name,position:location(place),count,total:present.length});
+  }else for(const entry of present)if(entry.motion.visible)entries.push(marker(entry));
+ }
+ // Long-distance travelers remain individually visible at every zoom level.
+ for(const entry of travelling)entries.push(marker(entry));
  return entries;
 }
