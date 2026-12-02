@@ -2,6 +2,7 @@ import {cities,city,worldPosition,walkingSeconds,formatTravel,currentLocation,lo
 import {sites,site,siteTypes} from "../locations.js";
 import {courts} from "../lore.js";
 import {icon} from "../icons.js";
+import {npcsAt} from "../npcs.js";
 export function createMapView({$,h,now,getSelected,getState,esc,btn,note,atCity,syncLocationPanel,tick}){
 function renderMap() {
   const selected=getSelected(),state=getState();
@@ -75,6 +76,8 @@ function renderMap() {
     action +
     "</button></div>";
   if(psite)renderSitePanel(psite,hero);
+  const population=npcsAt(selected).length;
+  if(population)$("#location .locbody").insertAdjacentHTML("beforeend",'<div class="dlg-actions">'+btn("Жители на карте · "+population,"npc-focus:"+selected,"outline","profile")+"</div>");
   $("#location").insertAdjacentHTML("afterbegin",'<button class="panel-close" data-do="close-location" aria-label="Закрыть сведения">×</button>');
   syncLocationPanel();
   const quest = hero?.quest ? city(hero.quest) : c;

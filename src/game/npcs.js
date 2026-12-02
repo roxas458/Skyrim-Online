@@ -1,5 +1,6 @@
 import {currentLocation} from "../../public/world.js";
-import {npcById,npcSchedule,memoryFor,npcTask,topics,worldDay} from "../../public/npcs.js";
+import {npcById,memoryFor,npcTask,topics,worldDay} from "../../public/npcs.js";
+import {npcMotion} from "../../public/npc-movement.js";
 import {availableCount} from "../../public/settlements.js";
 import {check,log} from "./core.js";
 export function npcAction(h,action,now){
@@ -8,7 +9,7 @@ export function npcAction(h,action,now){
  const npc=typeof action.npc==="string"&&npcById(action.npc);
  check(npc,"Житель не найден.");
  check(!h.journey&&currentLocation(h)?.id===npc.place,"Сначала доберись до поселения.",409);
- check(npcSchedule(npc,now).available,"Житель сейчас отдыхает. Возвращайся позже.",409);
+ check(npcMotion(npc,now).available,"Житель сейчас отдыхает. Возвращайся позже.",409);
  const m={...memoryFor(h,npc.id)};
  if(t==="npc-talk"){
   check(typeof action.topic==="string"&&Object.hasOwn(topics,action.topic),"Неизвестная тема разговора.");

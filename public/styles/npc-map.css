@@ -1,0 +1,14 @@
+/* Separate layer; click targets independent of player movement. */
+#npc-layer{position:absolute;inset:0;pointer-events:none;z-index:5}
+#npc-layer button{position:absolute;pointer-events:auto;display:grid;place-items:center;padding:0;line-height:1;min-width:0;min-height:0;border-radius:50%;box-shadow:0 1px 5px #000b;font-family:Arial,sans-serif}
+#npc-layer button i{font-style:normal}
+#npc-layer .npc-map-cluster{transform:translate(-50%,-50%) scale(var(--counter-zoom,1)) translate(25px,-21px);width:22px;height:22px;border:1px solid #c1d3b8;background:#24382cdd;color:#e1ecd9;font-size:10px;font-weight:600}
+#npc-layer .npc-map-cluster.quiet{border-color:#7d8b8d;color:#a8b2b4;background:#222d33d9}
+#npc-layer .npc-map-person{transform:translate(-50%,-50%) scale(var(--counter-zoom,1));width:12px;height:12px;background:#76966b;border:1px solid #e0ebd9;color:#f5fff0;font-size:13px;transition:left .1s linear,top .1s linear}
+#npc-layer .npc-map-person.moving{background:#bdd69e;color:#25382b}
+#npc-layer .npc-map-person.resting{background:#71818a;color:#dce7ec;border-color:#b8c2c6}
+#npc-layer button span{display:none;position:absolute;bottom:calc(100% + 5px);left:50%;transform:translateX(-50%);white-space:nowrap;pointer-events:none;color:#f0f3f1;font-size:11px;font-weight:400;background:#0b141ce8;border:1px solid #687c71;padding:5px 8px;box-shadow:0 2px 6px #0007}
+#npc-layer button:hover,#npc-layer button:focus-visible{z-index:10;outline:1px solid #fff;outline-offset:2px}
+#npc-layer button:hover span,#npc-layer button:focus-visible span{display:block}
+#player-layer{z-index:6}
+@media(prefers-reduced-motion:reduce){#npc-layer .npc-map-person{transition:none}}

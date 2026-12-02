@@ -1,0 +1,40 @@
+import {npcMapEntries} from "../npc-movement.js";
+// Reuse DOM nodes, update at 10 Hz. No NPC-specific network requests.
+export function createNpcMap({layer,terrain,now,enabled}){
+ const nodes=new Map();
+ let previous=-Infinity,lastZoom=0,lastEnabled=null;
+ function render(force=false){
+  const active=!!enabled(),zoom=Number(terrain.dataset.zoom)||1,time=now();
+  if(!force&&active===lastEnabled&&zoom===lastZoom&&Math.abs(time-previous)<100)return;
+  previous=time;lastZoom=zoom;lastEnabled=active;
+  layer.hidden=!active;
+  if(!active)return;
+  const entries=npcMapEntries(time,zoom),wanted=new Set(entries.map(e=>e.id));
+  for(const [id,node] of nodes)if(!wanted.has(id)){node.remove();nodes.delete(id);}
+  for(const entry of entries){
+   let node=nodes.get(entry.id);
+   if(!node){
+    node=document.createElement("button");node.type="button";
+    node.className=entry.kind==="cluster"?"npc-map-cluster":"npc-map-person";
+    node.dataset.do=entry.kind==="cluster"?"npc-focus:"+entry.place:"npc-map:"+entry.id;
+    const mark=document.createElement("i");mark.setAttribute("aria-hidden","true");node.append(mark);
+    const label=document.createElement("span");node.append(label);
+    layer.append(node);nodes.set(entry.id,node);
+   }
+   const [mark,label]=node.children;
+   node.style.left=entry.position.x+"%";node.style.top=entry.position.y+"%";
+   if(entry.kind==="cluster"){
+    mark.textContent=String(entry.count);
+    label.textContent=entry.name+" · "+entry.count+"/"+entry.total;
+    node.classList.toggle("quiet",entry.count===0);
+    node.setAttribute("aria-label",entry.name+": жители "+entry.count+" из "+entry.total+". Приблизить");
+   }else{
+    mark.textContent=entry.moving?"›":"•";
+    label.textContent=entry.name+" · "+entry.activity;
+    node.classList.toggle("moving",entry.moving);node.classList.toggle("resting",!entry.available);
+    node.setAttribute("aria-label",entry.name+", "+entry.role+", "+entry.activity);
+   }
+  }
+ }
+ return {render};
+}

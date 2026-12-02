@@ -1,5 +1,6 @@
 import {createMapView} from "./ui/map-view.js";
-import {npcDialog} from "./ui/npc-view.js";
+import {npcDialog,npcMapDialog} from "./ui/npc-view.js";
+import {createNpcMap} from "./ui/npc-map.js";
 import {renderProfile} from "./ui/profile-view.js";
 import {renderPlayers} from "./ui/player-view.js";
 import {request,createConnection} from "./net/client.js";
@@ -133,6 +134,7 @@ function choose(id) {
   locationOpen=true;
   renderMap();
 }
+const npcMap=createNpcMap({layer:$("#npc-layer"),terrain:$("#terrain"),now,enabled:()=>preferences.npcMarkers});
 const {renderMap,directoryBody}=createMapView({$,h,now,getSelected:()=>selected,getState:()=>state,esc,btn,note,atCity,syncLocationPanel,tick});
 function syncLocationPanel(){
  $("#location").hidden=!locationOpen;
@@ -163,10 +165,11 @@ function applyPreferences(){
  document.documentElement.style.setProperty("--map-brightness",String(preferences.brightness/100));
  $("#show-names").checked=preferences.labels;$("#pins").classList.toggle("nonames",!preferences.labels);
  $("#show-routes").checked=preferences.routes;$("#routes").hidden=!preferences.routes;
+ $("#show-npcs").checked=preferences.npcMarkers;npcMap.render(true);
 }
 function persistPreferences(next){try{preferences=saveSettings(window.localStorage,next);}catch{preferences={...next};}applyPreferences();}
 function settingsDialog(){
- shell("Настройки",'<form id="settings-form" class="title-settings-form"><h3>Изображение</h3><label class="setting-line"><span>Анимация тумана</span><input type="checkbox" name="fog" '+(preferences.fog?"checked":"")+'></label><label class="setting-line"><span>Названия локаций</span><input type="checkbox" name="labels" '+(preferences.labels?"checked":"")+'></label><label class="setting-line"><span>Торговые пути</span><input type="checkbox" name="routes" '+(preferences.routes?"checked":"")+'></label><label>Яркость карты <output id="brightness-value">'+preferences.brightness+'%</output><input name="brightness" type="range" min="70" max="130" step="5" value="'+preferences.brightness+'"></label><div class="dlg-actions"><button class="btn" type="submit">Применить</button><button type="button" class="outline" data-do="title-defaults">По умолчанию</button><button type="button" class="outline" data-do="title-fullscreen">Полный экран</button></div></form><p class="subtle">Настройки сохраняются в этом браузере. Esc — меню, M — карта, F11 — полный экран.</p>',"Skyrim Online · "+GAME_VERSION);
+ shell("Настройки",'<form id="settings-form" class="title-settings-form"><h3>Изображение</h3><label class="setting-line"><span>Анимация тумана</span><input type="checkbox" name="fog" '+(preferences.fog?"checked":"")+'></label><label class="setting-line"><span>Названия локаций</span><input type="checkbox" name="labels" '+(preferences.labels?"checked":"")+'></label><label class="setting-line"><span>Торговые пути</span><input type="checkbox" name="routes" '+(preferences.routes?"checked":"")+'></label><label class="setting-line"><span>Жители на карте</span><input type="checkbox" name="npcMarkers" '+(preferences.npcMarkers?"checked":"")+'></label><label>Яркость карты <output id="brightness-value">'+preferences.brightness+'%</output><input name="brightness" type="range" min="70" max="130" step="5" value="'+preferences.brightness+'"></label><div class="dlg-actions"><button class="btn" type="submit">Применить</button><button type="button" class="outline" data-do="title-defaults">По умолчанию</button><button type="button" class="outline" data-do="title-fullscreen">Полный экран</button></div></form><p class="subtle">Настройки сохраняются в этом браузере. Esc — меню, M — карта, F11 — полный экран.</p>',"Skyrim Online · "+GAME_VERSION);
 }
 function renderHeader() {
   const cl = state.climate;
@@ -314,7 +317,7 @@ function updateRace(id){
  input.value=String(id);$("#race-info").innerHTML=raceDetails(id);
  for(const card of document.querySelectorAll("[data-race]")){const selected=Number(card.dataset.race)===id;card.classList.toggle("chosen",selected);card.setAttribute("aria-pressed",String(selected));}
 }
-function show(key){dialog=key;if(key==="npc-list"||key.startsWith("npc:"))return npcDialog(key,{hero:h(),now,esc,btn,shell,notify,show});return renderDialog(key,{hero:h(),selected,shell,esc,btn,show,notify,now,atCity,chatScope,chatBody,updateChat,raceDetails,raceGallery,directoryBody,activeShop,marketCategory,marketSearch,marketQuantity,marketItems});}
+function show(key){dialog=key;if(key.startsWith("npc-map:"))return npcMapDialog(key.slice(8),{hero:h(),now,esc,btn,shell,notify,show});if(key==="npc-list"||key.startsWith("npc:"))return npcDialog(key,{hero:h(),now,esc,btn,shell,notify,show});return renderDialog(key,{hero:h(),selected,shell,esc,btn,show,notify,now,atCity,chatScope,chatBody,updateChat,raceDetails,raceGallery,directoryBody,activeShop,marketCategory,marketSearch,marketQuantity,marketItems});}
 function updateChat() {
   if (dialog !== "chat") return;
   $("#who").textContent = state.visitors.length
@@ -375,6 +378,8 @@ async function dispatch(key) {
   if(key==="game-menu"){menuOpen=!menuOpen;syncMenu();return;}
   if(menuOpen){menuOpen=false;syncMenu();}
   if(key==="world-directory")return show(key);
+  if(key.startsWith("npc-focus:")){const id=key.slice(10);if(!location(id))return;close();selected=id;go("atlas");focusSelected(10);return;}
+  if(key.startsWith("npc-map:"))return show(key);
   if(key.startsWith("locate:")){const id=key.slice(7);if(!location(id))return;close();selected=id;go("atlas");locationOpen=true;syncLocationPanel();focusSelected(2);return;}
   if(["city","market","contract-board","factions","court","crafting","inn","trainers","housing"].includes(key)&&h()&&!atCity(h()))return notify("Сначала доберись до города.",true);
   if (
@@ -530,7 +535,7 @@ document.addEventListener("submit", (e) => {
       notify("Добро пожаловать, " + h().name);
       if(openChat)show("chat");
     } else if(f.id==="settings-form"){
-      persistPreferences({fog:data.has("fog"),labels:data.has("labels"),routes:data.has("routes"),brightness:Number(data.get("brightness"))});close();notify("Настройки сохранены");
+      persistPreferences({fog:data.has("fog"),labels:data.has("labels"),routes:data.has("routes"),npcMarkers:data.has("npcMarkers"),brightness:Number(data.get("brightness"))});close();notify("Настройки сохранены");
     } else if (f.id === "faction-form") {
       await action("join", { faction: data.get("faction") });
       close();
@@ -557,6 +562,7 @@ $("#layers").onclick = () => {
   el.hidden = !el.hidden;
   $("#layers").setAttribute("aria-expanded", String(!el.hidden));
 };
+$("#show-npcs").onchange=e=>persistPreferences({...preferences,npcMarkers:e.target.checked});
 $("#show-routes").onchange = (e) => persistPreferences({...preferences,routes:e.target.checked});
 $("#site-filter").onchange=()=>renderMap();
 document.addEventListener("input",e=>{if(e.target.id==="market-search"){marketSearch=e.target.value;updateMarketResults();}if(e.target.id==="directory-search")$("#directory-results").innerHTML=directoryBody(e.target.value);if(e.target.name==="brightness"&&$("#brightness-value"))$("#brightness-value").textContent=e.target.value+"%";});
@@ -584,5 +590,5 @@ focusPoint(location(selected));
 refresh().catch(() => {titleReady=true;renderHeader();notify("Связь с миром прервана. Пробуем снова.", true);});
 connect();
 setInterval(tick, 500);
-function frame(){if(!titleOpen)drawPlayers();requestAnimationFrame(frame);}
+function frame(){if(!titleOpen){drawPlayers();if(page==="atlas")npcMap.render();}requestAnimationFrame(frame);}
 requestAnimationFrame(frame);

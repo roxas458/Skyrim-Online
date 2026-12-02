@@ -43,7 +43,7 @@ export const npcSchedule=(npc,now)=>{
  const sleepStart=npc.role==="inn"?1:22,sleepEnd=npc.role==="inn"?8:6;
  const sleeping=sleepStart<sleepEnd?hour>=sleepStart&&hour<sleepEnd:hour>=sleepStart||hour<sleepEnd;
  if(sleeping)return {activity:"Отдыхает",location:"Личные покои / дом",available:false,until:sleepEnd};
- return {activity:"Свободное время",location:npc.role==="jarl"||npc.role==="steward"?"Двор":"Окрестности поселения",available:true,until:hour<r.start?r.start:sleepStart};
+ return {activity:"Свободное время",location:npc.role==="jarl"||npc.role==="steward"?"Двор":"Окрестности поселения",available:true,until:hour<r.start?(npc.role==="inn"&&hour<sleepStart?sleepStart:r.start):sleepStart};
 };
 export const memoryFor=(hero,id)=>hero?.npcMemory?.[id]||{meetings:0,trust:0,lastDay:null,lastTopic:null,task:null};
 export const trustName=n=>n>=10?"Друг":n>=5?"Союзник":n>=1?"Знакомый":"Незнакомец";
