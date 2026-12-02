@@ -1,0 +1,38 @@
+import {climate,tradeQuote,location} from "./world.js";
+import {shops,shopAllows} from "./settlements.js";
+import {npcsAt} from "./npcs.js";
+import {npcMotion} from "./npc-movement.js";
+import {economyProfiles} from "./data/settlement-economy.js";
+export const economyDay=now=>Math.floor(now/1440000);
+export const categories={food:"Пища",ingredients:"Ингредиенты",materials:"Материалы",equipment:"Броня и одежда",weapons:"Оружие",potions:"Зелья",books:"Книги",misc:"Прочее"};
+const hash=s=>[...s].reduce((n,c)=>(Math.imul(n,31)+c.charCodeAt(0))>>>0,0);
+export function shopHours(shop,now){
+ const hour=climate(now).hour,open=shop.id==="inn"?10:8,close=shop.id==="inn"?23:18;
+ return {open,close,available:hour>=open&&hour<close};
+}
+export function stockBase(place,shop,item,now){
+ if(!shopAllows(shop,item))return 0;
+ const profile=economyProfiles[place],day=economyDay(now);
+ const abundant=profile?.[1]===item.category,needed=profile?.[2]===item.category;
+ const rarity=item.base>=500?3:item.base>=150?6:14;
+ return Math.max(2,rarity+(hash(place+":"+shop.id+":"+item.id+":"+day)%5)+(abundant?8:0)-(needed?2:0));
+}
+export function stockState(place,shop,item,now,delta=0){
+ const base=stockBase(place,shop,item,now);
+ return {base,count:Math.max(0,base+delta),capacity:base*2+20};
+}
+export function economyQuote(item,place,shop,now,hero,delta=0){
+ const base=tradeQuote(item,place,now,hero),stock=stockState(place,shop,item,now,delta);
+ const ratio=stock.base?stock.count/stock.base:1;
+ const factor=ratio<.35?1.25:ratio<.7?1.10:ratio>1.5?.85:ratio>1.2?.95:1;
+ const buy=Math.max(2,Math.round(base.buy*factor));
+ return {buy,sell:Math.min(buy-1,Math.max(1,Math.round(base.sell*factor)))};
+}
+export const stockKey=(shop,item)=>shop+":"+item;
+export function settlementSummary(place,now){
+ const p=location(place),profile=economyProfiles[place];
+ if(!p||!profile)return null;
+ const residents=npcsAt(place).map(n=>({npc:n,motion:npcMotion(n,now)}));
+ const working=residents.filter(({npc,motion})=>motion.available&&!motion.moving&&motion.location===npc.workplace).length;
+ return {name:p.name,industry:profile[0],production:categories[profile[1]],demand:categories[profile[2]],day:economyDay(now),hour:climate(now).hour,total:residents.length,working,moving:residents.filter(x=>x.motion.moving).length,resting:residents.filter(x=>!x.motion.available&&!x.motion.moving).length,shops:shops(place).map(s=>({...s,...shopHours(s,now)}))};
+}

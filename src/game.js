@@ -15,7 +15,7 @@ export {GameError,check} from "./game/core.js";
 export {createHero} from "./game/hero.js";
 export {arrive} from "./game/travel.js";
 const cityActions=[servicesAction,questsAction,courtAction,commerceAction,factionsAction];
-export function act(h,action,now){
+export function act(h,action,now,context={}){
  arrive(h,now);
  h.vitals=vitalsAt(h,now);
  h.skills={...createSkills(h.race),...h.skills};
@@ -24,7 +24,7 @@ export function act(h,action,now){
  if(npcAction(h,action,now)||explorationAction(h,action,now))return h;
  const c=nearbyCity(basePosition(h));
  check(c,"Для этого действия нужно прибыть в город.",409);
- for(const handler of cityActions)if(handler(h,action,now,c))return h;
+ for(const handler of cityActions)if(handler(h,action,now,c,context))return h;
  throw new GameError("Неизвестное действие.");
 }
 export function publicHero(h, now) {

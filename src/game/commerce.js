@@ -4,7 +4,8 @@ import {improveSkill} from "../../public/character.js";
 
 import {availableCount, shops, shopAllows} from "../../public/settlements.js";
 import {check,log} from "./core.js";
-export function commerceAction(h,action,now,c){
+import {economyDay,shopHours,stockState,economyQuote,stockKey} from "../../public/economy.js";
+export function commerceAction(h,action,now,c,context={}){
  const t=action.type;
  if(!["craft","buy","sell"].includes(t))return null;
   if (t === "craft") {
@@ -22,9 +23,15 @@ export function commerceAction(h,action,now,c){
     check(item && shopAllows(shop,item),"Этот товар недоступен у выбранного торговца.");
     const quantity=action.quantity??1;
     check(Number.isSafeInteger(quantity)&&quantity>=1&&quantity<=20,"Количество от 1 до 20.");
-    const quote=tradeQuote(item,c.id,now,h),count=h.inventory[item.id]||0;
+    check(shopHours(shop,now).available,"Магазин закрыт. Проверь часы работы.",409);
+    const day=economyDay(now),market=context.market;
+    const delta=market?.place===c.id&&market.day===day?(market.deltas[stockKey(shop.id,item.id)]||0):0;
+    const stock=stockState(c.id,shop,item,now,delta);
+    check(t==="buy"?stock.count>=quantity:stock.count+quantity<=stock.capacity,t==="buy"?"На складе недостаточно товара.":"Склад торговца переполнен.",409);
+    const quote=economyQuote(item,c.id,shop,now,h,delta),count=h.inventory[item.id]||0;
     if(t==="buy"){check(h.gold>=quote.buy*quantity,"Недостаточно септимов.");h.gold-=quote.buy*quantity;h.inventory[item.id]=count+quantity;}
     else{check(availableCount(h,item.id)>=quantity,"В сумке недостаточно свободного товара.");h.gold+=quote.sell*quantity;h.inventory[item.id]=count-quantity;}
+    context.trade={place:c.id,shop:shop.id,item:item.id,day,delta,nextDelta:delta+(t==="buy"?-quantity:quantity)};
     improveSkill(h,"speech");
     log(h,now,(t==="buy"?"Куплено: ":"Продано: ")+item.name+" × "+quantity);
   }

@@ -8,6 +8,7 @@ import {
 } from "./game.js";
 import { messages, climate } from "../public/world.js";
 import {createSkills,initialVitals} from "../public/character.js";
+import {readMarket,saveTrade} from "./game/market-store.js";
 const encode = new TextEncoder();
 const hex = (bytes) =>
   Array.from(new Uint8Array(bytes), (b) =>
@@ -110,7 +111,7 @@ export async function snapshot(req, db, touch = true) {
       "SELECT id,name,place,message,time FROM chat ORDER BY id DESC LIMIT 24",
     ).all()
   ).results.reverse();
-  return { hero, visitors, chat, now, climate: climate(now) };
+  return { hero, visitors, chat, now, climate: climate(now), market:await readMarket(db,hero,now) };
 }
 export async function api(req, db) {
   try {
@@ -210,7 +211,10 @@ export async function api(req, db) {
       return json({ ok: true }, 200, { "set-cookie": cookie(req, "", 0) });
     }
     if (url.pathname === "/api/action") {
-      const hero = act(JSON.parse(row.state), b, now);
+      const hero=JSON.parse(row.state),context={};
+      if(b.type==="buy"||b.type==="sell"){arrive(hero,now);context.market=await readMarket(db,hero,now);}
+      act(hero,b,now,context);
+      if(context.trade){check(await saveTrade(db,row,hero,context.trade,now),"Склад или состояние героя изменились. Повтори действие.",409);return json({hero});}
       const save = await q(
         db,
         "UPDATE users SET state=?,version=version+1,seen=? WHERE id=? AND version=?",
