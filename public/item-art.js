@@ -1,3 +1,4 @@
+import {extraGoods} from "./catalog.js";
 // Original vector item illustrations for browser RPG preview, not Bethesda models.
 export function itemArt(id){
  const palette={healingPotion:"#a43837",magickaPotion:"#375dbe",staminaPotion:"#458d53"};
@@ -24,8 +25,28 @@ export function itemArt(id){
  supply:'<path d="M104 117Q104 90 140 86H210Q246 90 246 117L265 246H85Z" fill="url(#leather)" stroke="#483222" stroke-width="4"/><path d="M121 100V241M229 100V241M94 150H256" stroke="#bf9c73" stroke-width="8"/><rect x="150" y="146" width="50" height="35" rx="3" fill="#88764f" stroke="#dac18b" stroke-width="4"/>',
  stew:'<ellipse cx="175" cy="158" rx="100" ry="35" fill="#b6a486" stroke="#5d5140" stroke-width="4"/><path d="M75 158Q86 248 175 248Q264 248 275 158Q175 211 75 158" fill="url(#leather)" stroke="#493324" stroke-width="4"/><ellipse cx="175" cy="158" rx="86" ry="25" fill="#95643c"/><g fill="#d8a85f"><circle cx="137" cy="151" r="12"/><circle cx="184" cy="168" r="10"/><circle cx="219" cy="150" r="11"/></g>'
  };
+ const data=extraGoods.find(g=>g.id===id);
  let shape=shapes[id];
  if(potion)shape='<path d="M151 62H199V116Q258 158 251 222Q245 264 175 264Q105 264 99 222Q92 158 151 116Z" fill="url(#glass)" stroke="#b1b9be" stroke-width="4"/><path d="M110 183Q175 166 240 183L237 222Q230 251 175 251Q120 251 113 222Z" fill="'+potion+'" opacity=".95"/><rect x="144" y="48" width="62" height="38" rx="5" fill="url(#leather)" stroke="#564634" stroke-width="3"/><path d="M131 150Q114 172 118 210" fill="none" stroke="#fff" stroke-opacity=".45" stroke-width="8" stroke-linecap="round"/>';
+ if(!shape&&data){
+  const c=data.color||"#aab4b4",kind=data.art;
+  const variants={
+   sword:'<path d="M171 36 190 68 190 211 160 211 160 68Z" fill="COLOR" stroke="#313b40" stroke-width="3"/><path d="M175 66V207" stroke="#e0e5e3" stroke-opacity=".6" stroke-width="3"/><path d="M128 211H222L210 229H140Z" fill="#796650" stroke="#c1b19b" stroke-width="3"/><rect x="168" y="229" width="14" height="51" rx="3" fill="#63503b"/><circle cx="175" cy="280" r="12" fill="COLOR"/>',
+   dagger:'<path d="m175 83 21 41-13 84h-16l-13-84Z" fill="COLOR" stroke="#424c50" stroke-width="3"/><path d="M141 207H209L199 221H151Z" fill="#7d6e52"/><rect x="169" y="221" width="12" height="45" fill="#5b4635"/><circle cx="175" cy="268" r="10" fill="COLOR"/>',
+   bow:'<path d="M114 53Q238 63 221 159Q237 252 114 269Q163 243 168 201Q179 161 168 119Q164 77 114 53Z" fill="COLOR" stroke="#51483f" stroke-width="4"/><path d="M114 53 114 269" stroke="#d3d2c7" stroke-width="1.5"/><path d="M168 134 181 134 181 185 168 185" fill="#866d52"/>',
+   axe:'<path d="M174 70H187V279H174Z" fill="#8d7256"/><path d="M177 73Q128 59 99 97L94 160Q140 178 180 134L214 136 222 80Z" fill="COLOR" stroke="#42484b" stroke-width="4"/>',
+   mace:'<path d="M168 99H183V279H168Z" fill="#82684e"/><path d="M175 42 204 60 214 95 194 123 155 123 136 95 146 60Z" fill="COLOR" stroke="#42494b" stroke-width="4"/>',
+   shield:'<path d="M175 60 265 90 256 193Q230 249 175 273Q120 249 94 193L85 90Z" fill="COLOR" stroke="#31393d" stroke-width="5"/><path d="M175 78 244 101 235 185Q216 230 175 250Q134 230 115 185L106 101Z" fill="none" stroke="#c5c4b8" stroke-opacity=".7" stroke-width="4"/><circle cx="175" cy="159" r="28" fill="url(#metal)" stroke="#30373d" stroke-width="3"/>',
+   ring:'<ellipse cx="175" cy="177" rx="67" ry="48" stroke="COLOR" stroke-width="19" fill="none"/><path d="m151 117 24-28 25 28-25 24Z" fill="COLOR" stroke="#e0e1d4" stroke-width="3"/>',
+   gem:'<path d="m175 78 78 53-19 99-59 40-59-40-19-99Z" fill="COLOR" stroke="#4c5158" stroke-width="3"/><path d="m175 78 0 192M97 131 175 166 253 131" stroke="#e6e9e9" stroke-opacity=".65" fill="none" stroke-width="3"/>',
+   potion:'<path d="M151 62H199V116Q258 158 251 222Q245 264 175 264Q105 264 99 222Q92 158 151 116Z" fill="url(#glass)" stroke="#b1b9be" stroke-width="4"/><path d="M110 183Q175 166 240 183L237 222Q230 251 175 251Q120 251 113 222Z" fill="COLOR"/><rect x="144" y="48" width="62" height="38" rx="5" fill="#967b57"/>',
+   produce:'<ellipse cx="175" cy="180" rx="75" ry="66" fill="COLOR" stroke="#555d40" stroke-width="4"/><path d="M175 124Q145 72 117 99Q144 139 175 124Q199 75 235 97Q211 136 175 124Z" fill="#708855"/>',
+   food:'<ellipse cx="175" cy="218" rx="109" ry="37" fill="#6a6255" stroke="#b0a694" stroke-width="4"/><ellipse cx="175" cy="191" rx="79" ry="40" fill="COLOR" stroke="#65503d" stroke-width="3"/><path d="M116 185Q174 160 228 184" fill="none" stroke="#dfc5a1" stroke-width="5" stroke-opacity=".7"/>'
+  };
+  const key={greatsword:"sword",battleaxe:"axe",warhammer:"mace"}[kind]||kind;
+  const source=variants[key]||shapes[{body:"ironArmor",head:"ironHelmet",feet:"leatherBoots",hands:"leatherBracers",neck:"amulet"}[key]||key]||shapes.supply;
+  shape=source.replaceAll("COLOR",c).replaceAll('fill="url(#metal)"','fill="'+c+'"').replaceAll('fill="url(#leather)"','fill="'+c+'"').replaceAll('fill="url(#apple)"','fill="'+c+'"').replaceAll('fill="url(#fabric)"','fill="'+c+'"').replaceAll('fill="#a5a4de"','fill="'+c+'"');
+ }
  if(!shape)shape=shapes.supply;
  return '<svg class="item-art" viewBox="0 0 350 320" role="img" aria-label="Иллюстрация предмета"><defs><linearGradient id="metal" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#b9c2c8"/><stop offset=".45" stop-color="#6f777d"/><stop offset="1" stop-color="#353c43"/></linearGradient><linearGradient id="leather" x1="0" x2="1" y1="0" y2="1"><stop stop-color="#c5a17b"/><stop offset=".5" stop-color="#835c3b"/><stop offset="1" stop-color="#453020"/></linearGradient><linearGradient id="fabric"><stop stop-color="#a8afb1"/><stop offset="1" stop-color="#485968"/></linearGradient><linearGradient id="bread" x1="0" x2="1" y1="0" y2="1"><stop stop-color="#e6c58e"/><stop offset="1" stop-color="#8f5228"/></linearGradient><radialGradient id="apple"><stop stop-color="#dd8070"/><stop offset="1" stop-color="#8f2827"/></radialGradient><linearGradient id="glass"><stop stop-color="#d8e6e9" stop-opacity=".85"/><stop offset=".45" stop-color="#6f909f" stop-opacity=".45"/><stop offset="1" stop-color="#c1d9e2" stop-opacity=".8"/></linearGradient></defs>'+shape+'</svg>';
 }

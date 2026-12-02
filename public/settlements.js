@@ -1,4 +1,5 @@
 import {goods,level} from "./world.js";
+import {extraEquipment,extraConsumables} from "./catalog.js";
 import {merchants} from "./lore.js";
 import {skillValue,skillName,allSkills} from "./character.js";
 export const inns={
@@ -12,13 +13,13 @@ export const homes={
  whiterun:{name:"Дом тёплых ветров",price:5000},solitude:{name:"Высокий шпиль",price:25000},
  markarth:{name:"Влиндрел-холл",price:8000},windhelm:{name:"Хьерим",price:12000},riften:{name:"Медовик",price:8000}
 };
-export const slots={body:"Тело",feet:"Ноги",head:"Голова",hands:"Руки",neck:"Амулет"};
+export const slots={body:"Тело",feet:"Ноги",head:"Голова",hands:"Руки",neck:"Амулет",ring:"Кольцо",weapon:"Оружие",shield:"Щит"};
 export const equipment={
  cloth:{slot:"body",armor:0},leatherArmor:{slot:"body",armor:20},ironArmor:{slot:"body",armor:25},
  leatherBoots:{slot:"feet",armor:7},ironHelmet:{slot:"head",armor:12},leatherBracers:{slot:"hands",armor:5},
- amulet:{slot:"neck",armor:0}
+ amulet:{slot:"neck",armor:0},...extraEquipment
 };
-export const consumables={bread:{health:5},cheese:{health:10},apple:{health:3},stew:{health:15,stamina:10},healingPotion:{health:35},magickaPotion:{magicka:35},staminaPotion:{stamina:35}};
+export const consumables={bread:{health:5},cheese:{health:10},apple:{health:3},stew:{health:15,stamina:10},healingPotion:{health:35},magickaPotion:{magicka:35},staminaPotion:{stamina:35},...extraConsumables};
 export const trainers={
  whiterun:["oneHanded","smithing","alchemy"],solitude:["speech","lightArmor"],
  markarth:["heavyArmor","enchanting"],morthal:["conjuration","restoration"],
@@ -29,6 +30,7 @@ export const trainingPrice=(hero,id)=>20+skillValue(hero,id)*2;
 export const availableTraining=hero=>Math.max(0,5-(hero.training?.[level(hero.xp)]||0));
 export const levelPoints=hero=>Math.max(0,level(hero.xp)-1-(hero.attributePointsUsed||0));
 export const armorRating=hero=>Object.values(hero.equipped||{}).reduce((sum,id)=>sum+(equipment[id]?.armor||0),0);
+export const weaponRating=hero=>equipment[hero.equipped?.weapon]?.damage||0;
 export const itemName=id=>goods.find(g=>g.id===id)?.name||id;
 export const availableCount=(hero,id)=>Math.max(0,(hero.inventory[id]||0)-Object.values(hero.equipped||{}).filter(x=>x===id).length);
 export function shops(place){
@@ -41,5 +43,5 @@ export function shops(place){
 }
 export const shopAllows=(shop,item)=>!!shop&&(
  shop.type==="general"||shop.type==="alchemy"&&["ingredients","potions"].includes(item.category)||
- shop.type==="smith"&&["materials","equipment"].includes(item.category)||shop.type==="food"&&item.category==="food");
+ shop.type==="smith"&&["materials","equipment","weapons"].includes(item.category)||shop.type==="food"&&item.category==="food");
 export const validSkill=id=>allSkills.some(([key])=>key===id);

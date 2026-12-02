@@ -269,7 +269,7 @@ export function act(h, action, now) {
   } else if (t === "craft") {
     const recipe=recipes.find(r=>r.id===action.item);
     check(recipe,"Неизвестный рецепт.");
-    check(Object.entries(recipe.requires).every(([id,n])=>(h.inventory[id]||0)>=n),"Не хватает материалов.",409);
+    check(Object.entries(recipe.requires).every(([id,n])=>availableCount(h,id)>=n),"Не хватает материалов.",409);
     for(const [id,n] of Object.entries(recipe.requires))h.inventory[id]-=n;
     h.inventory[recipe.id]=(h.inventory[recipe.id]||0)+1;
     h.crafted=(h.crafted||0)+1; h.xp+=3;

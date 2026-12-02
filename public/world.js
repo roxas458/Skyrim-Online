@@ -181,6 +181,7 @@ export const factions = [
   "Седобородые",
   "Изгои",
 ];
+import {extraGoods} from "./catalog.js";
 export const goods = [
   { id: "herb", name: "Горный цветок", base: 6, icon: "flower", category:"ingredients" },
   { id: "iron", name: "Железная руда", base: 10, icon: "gem", category:"materials" },
@@ -205,6 +206,7 @@ export const goods = [
   {id:"healingPotion",name:"Зелье лечения",base:28,icon:"flower",category:"potions"},
   {id:"magickaPotion",name:"Зелье магии",base:28,icon:"flower",category:"potions"},
   {id:"staminaPotion",name:"Зелье выносливости",base:28,icon:"flower",category:"potions"},
+  ...extraGoods,
 ];
 export const level = (xp) => 1 + Math.floor(xp / 50);
 export const messages = [
