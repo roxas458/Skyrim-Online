@@ -21,7 +21,7 @@ export function stockBase(place,shop,item,now){
 export function stockState(place,shop,item,now,delta=0){
  const base=stockBase(place,shop,item,now);
  const delivered=base?deliveryStock(place,shop.id,item.id,now):0;
- return {base,delivered,count:Math.max(0,base+delivered+delta),capacity:base*2+20+delivered};
+ return {base,delivered,count:Math.max(0,base+delivered+delta),capacity:Math.max(base*2+20+delivered,base+delivered+delta)};
 }
 export function economyQuote(item,place,shop,now,hero,delta=0){
  const base=tradeQuote(item,place,now,hero),stock=stockState(place,shop,item,now,delta);

@@ -37,10 +37,10 @@ test("shared stock persists and stale trade cannot update either hero or market"
  assert.equal(JSON.parse((await db.prepare("SELECT state FROM users WHERE id=?").bind(rowB.id).first()).state).inventory.bread,undefined);
  assert.equal((await readMarket(db,b,noon)).deltas["market:bread"],-1);
  db.close();db=openDB(file);assert.equal((await readMarket(db,b,noon)).deltas["market:bread"],-1);
- assert.deepEqual((await readMarket(db,b,noon+day)).deltas,{});
+ const nextMarket=await readMarket(db,b,noon+day);assert.ok(nextMarket.revision>ca.market.revision);assert.ok(nextMarket.flow.produced>0);
  const fresh=JSON.parse(rowB.state),context={market:await readMarket(db,fresh,noon+day)};
  act(fresh,{type:"buy",item:"bread"},noon+day,context);
  assert.equal(await saveTrade(db,rowB,fresh,context.trade,noon+day),true);
- assert.equal((await readMarket(db,fresh,noon+day)).deltas["market:bread"],-1);
+ assert.equal((await readMarket(db,fresh,noon+day)).deltas["market:bread"],context.market.deltas["market:bread"]-1);
  }finally{db.close();await rm(dir,{recursive:true,force:true});}
 });

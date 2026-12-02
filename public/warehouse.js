@@ -1,0 +1,61 @@
+import {goods} from "./world.js";
+import {shops,shopAllows} from "./settlements.js";
+import {npcsAt} from "./npcs.js";
+import {economyProfiles} from "./data/settlement-economy.js";
+import {productionChains} from "./data/production.js";
+import {stockBase,stockKey,economyDay} from "./economy.js";
+import {deliveryStock,CARAVAN_DAY} from "./caravans.js";
+const hash=s=>[...s].reduce((n,c)=>(Math.imul(n,31)+c.charCodeAt(0))>>>0,0);
+const goodsById=new Map(goods.map(g=>[g.id,g]));
+const products=new Set(productionChains.map(c=>c.output));
+const entriesCache=new Map();
+function entries(place){
+ if(!entriesCache.has(place))entriesCache.set(place,shops(place).flatMap(shop=>goods.filter(g=>shopAllows(shop,g)).map(item=>({shop,item,key:stockKey(shop.id,item.id)}))));
+ return entriesCache.get(place);
+}
+export const MAX_CATCHUP_DAYS=30;
+export function seedWarehouse(place,day){
+ return {counts:Object.fromEntries(entries(place).map(({shop,item,key})=>[key,stockBase(place,shop,item,day*CARAVAN_DAY)])),flow:{produced:0,consumed:0,delivered:0,processed:0,shortages:0}};
+}
+// counts exclude deliveries occurring during the current day; these are added at read time.
+// A negative stored count can represent purchases against that day's arriving cargo.
+export function warehouseDeltas(place,warehouse,day){
+ return Object.fromEntries(entries(place).map(({shop,item,key})=>[key,warehouse.counts[key]-stockBase(place,shop,item,day*CARAVAN_DAY)]));
+}
+export function dailyWarehouse(place,warehouse,day){
+ const now=day*CARAVAN_DAY,prevEnd=now-1,profile=economyProfiles[place],population=npcsAt(place).length;
+ const counts={...warehouse.counts},flow={produced:0,consumed:0,delivered:0,processed:0,shortages:0};
+ for(const {shop,item,key} of entries(place)){
+  const delivery=deliveryStock(place,shop.id,item.id,prevEnd);
+  let count=Math.max(0,(counts[key]??stockBase(place,shop,item,prevEnd))+delivery);
+  flow.delivered+=delivery;
+  const target=stockBase(place,shop,item,now),capacity=target*2+20;
+  // Daily purchases by the simulated residents. Deterministic, bounded and stock-limited.
+  const roll=hash(place+":"+key+":"+day)%8;
+  const demand=(item.category==="food"?2:item.category==="ingredients"||item.category==="materials"?1:0)+(profile?.[2]===item.category?1:0)+(roll<Math.min(4,Math.ceil(population/3))?1:0);
+  const consumed=Math.min(count,demand);count-=consumed;flow.consumed+=consumed;
+  if(consumed<demand)flow.shortages++;
+  // Raw local production and small background supplier lots; processed market goods use real inputs below.
+  const supply=shop.id==="market"&&products.has(item.id)?0:Math.min(Math.max(0,capacity-count),(profile?.[1]===item.category?3:1)+(roll===0?1:0));
+  counts[key]=count+supply;flow.produced+=supply;
+ }
+ for(const chain of productionChains){
+  const key=stockKey("market",chain.output),item=goodsById.get(chain.output),shop=shops(place)[0];
+  if(!Object.hasOwn(counts,key)||!item||!shop)continue;
+  const capacity=stockBase(place,shop,item,now)*2+20;
+  const batches=Math.max(0,Math.min(chain.limit,Math.floor((capacity-counts[key])/chain.quantity),...Object.entries(chain.input).map(([id,n])=>Math.floor((counts[stockKey("market",id)]||0)/n))));
+  for(const [id,n] of Object.entries(chain.input))counts[stockKey("market",id)]-=batches*n;
+  counts[key]+=batches*chain.quantity;flow.processed+=batches*chain.quantity;
+ }
+ return {counts,flow};
+}
+export function advanceWarehouse(place,state,fromDay,toDay){
+ let next=state;
+ // Long-offline catch-up is deliberately bounded, preserving the previous inventory as starting stock.
+ for(let day=Math.max(fromDay+1,toDay-MAX_CATCHUP_DAYS+1);day<=toDay;day++)next=dailyWarehouse(place,next,day);
+ return next;
+}
+export function warehouseOverview(place,state,day){
+ const stocks=entries(place).filter(e=>e.shop.id==="market").map(({item,key})=>({id:item.id,name:item.name,count:Math.max(0,state.counts[key]+deliveryStock(place,"market",item.id,(day+1)*CARAVAN_DAY-1))}));
+ return {flow:state.flow,tracked:stocks.length};
+}

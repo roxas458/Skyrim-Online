@@ -2,7 +2,7 @@
 import {location,distance,mapAspect} from "./world.js";
 import {npcs,npcSchedule,npcsAt,roles} from "./npcs.js";
 import {travellerMotion,travellerPlan} from "./npc-travel.js";
-export const NPC_WALK_SPEED=0.045;
+export const NPC_WALK_SPEED=0.025;
 export const NPC_DETAIL_ZOOM=4;
 const HOUR=60000,TAU=2*Math.PI;
 const anchors=new Map(),groups=new Map();

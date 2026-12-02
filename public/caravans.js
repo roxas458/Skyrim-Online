@@ -2,7 +2,7 @@ import {caravans} from "./data/caravans.js";
 import {location,pointOf,distance,goods} from "./world.js";
 import {pointAlong} from "./npc-travel.js";
 export {caravans};
-export const CARAVAN_DAY=1440000,CARAVAN_CYCLE=3*CARAVAN_DAY,CARAVAN_SPEED=.055;
+export const CARAVAN_DAY=1440000,CARAVAN_CYCLE=5*CARAVAN_DAY,CARAVAN_SPEED=.035;
 const mod=(n,m)=>((n%m)+m)%m;
 function makePath(points){
  let length=0;const segments=[];
@@ -16,7 +16,7 @@ const plans=new Map(caravans.map(c=>{
  const points=c.route.map(id=>pointOf(location(id))),outbound=makePath(points),inbound=makePath([...points].reverse());
  const duration=Math.ceil(outbound.length/CARAVAN_SPEED*1000),depart=6*60000,arrive=depart+duration,returnAt=arrive+6*60000,homeAt=returnAt+duration;
  if(homeAt>=CARAVAN_CYCLE)throw Error("Caravan cycle too short: "+c.id);
- return [c.id,{outbound,inbound,duration,depart,arrive,returnAt,homeAt,offset:(c.index%3)*CARAVAN_DAY+(c.index%5)*60000}];
+ return [c.id,{outbound,inbound,duration,depart,arrive,returnAt,homeAt,offset:(c.index%5)*CARAVAN_DAY+(c.index%5)*60000}];
 }));
 export const caravanById=id=>caravans.find(c=>c.id===id);
 export const caravanPlan=c=>plans.get(c.id);

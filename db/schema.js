@@ -26,3 +26,7 @@ export const chat = sqliteTable("chat", {
 export const marketStock = sqliteTable("market_stock", {
  place:text("place").notNull(), shop:text("shop").notNull(), item:text("item").notNull(), day:integer("day").notNull(), delta:integer("delta").notNull().default(0)
 }, t=>[primaryKey({columns:[t.place,t.shop,t.item]})]);
+
+export const marketWarehouse = sqliteTable("market_warehouse", {
+ place:text("place").primaryKey(),day:integer("day").notNull(),revision:integer("revision").notNull().default(0),state:text("state").notNull()
+});

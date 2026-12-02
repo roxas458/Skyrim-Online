@@ -31,7 +31,7 @@ export function commerceAction(h,action,now,c,context={}){
     const quote=economyQuote(item,c.id,shop,now,h,delta),count=h.inventory[item.id]||0;
     if(t==="buy"){check(h.gold>=quote.buy*quantity,"Недостаточно септимов.");h.gold-=quote.buy*quantity;h.inventory[item.id]=count+quantity;}
     else{check(availableCount(h,item.id)>=quantity,"В сумке недостаточно свободного товара.");h.gold+=quote.sell*quantity;h.inventory[item.id]=count-quantity;}
-    context.trade={place:c.id,shop:shop.id,item:item.id,day,delta,nextDelta:delta+(t==="buy"?-quantity:quantity)};
+    context.trade={place:c.id,shop:shop.id,item:item.id,day,revision:market?.revision,delta,nextDelta:delta+(t==="buy"?-quantity:quantity)};
     improveSkill(h,"speech");
     log(h,now,(t==="buy"?"Куплено: ":"Продано: ")+item.name+" × "+quantity);
   }

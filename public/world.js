@@ -286,7 +286,7 @@ export function worldPosition(h, now) {
   return {x:from.x+(to.x-from.x)*f,y:from.y+(to.y-from.y)*f};
 }
 export function nearbyCity(p) {return cities.find(c=>distance(c,p)<=0.75)||null;}
-export const WALK_SPEED=0.10;
+export const WALK_SPEED=0.05;
 export const SPRINT_MULTIPLIER=1.5;
 export function walkingSeconds(from,to,race) {
  return Math.max(1,Math.ceil(distance(from,to)/(WALK_SPEED*([0,3,9].includes(race)?1.2:1))));

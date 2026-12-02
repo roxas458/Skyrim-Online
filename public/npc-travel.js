@@ -2,8 +2,8 @@ import {location,pointOf,distance,mapAspect,climate} from "./world.js";
 import {inns} from "./settlements.js";
 export const TRAVEL_HOUR=60000;
 export const TRAVEL_DAY=24*TRAVEL_HOUR;
-export const TRAVEL_CYCLE=4*TRAVEL_DAY;
-export const TRAVEL_SPEED=.045;
+export const TRAVEL_CYCLE=7*TRAVEL_DAY;
+export const TRAVEL_SPEED=.030;
 const plans=new Map();
 const mod=(n,m)=>((n%m)+m)%m;
 const guestAnchor=(place,index)=>{
@@ -34,8 +34,8 @@ export function travellerPlan(npc,home){
  const points=[{...home},...route.slice(1,-1).map(id=>pointOf(location(id))),guest];
  const outbound=makePath(points),inbound=makePath([...points].reverse());
  const duration=Math.ceil(outbound.length/TRAVEL_SPEED*1000);
- // Stagger by four days and six hours. At least one complete day at the destination.
- const offset=(index%4)*TRAVEL_DAY+(index%6)*TRAVEL_HOUR;
+ // Stagger by seven days and six hours. At least one complete day at the destination.
+ const offset=(index%7)*TRAVEL_DAY+(index%6)*TRAVEL_HOUR;
  const depart=8*TRAVEL_HOUR,arrive=depart+duration,returnAt=arrive+TRAVEL_DAY,homeAt=returnAt+duration;
  if(homeAt>=TRAVEL_CYCLE)throw new Error("NPC route exceeds its travel cycle: "+npc.id);
  const plan={from:npc.place,to,route,purpose,home:{...home},guest,outbound,inbound,duration,offset,depart,arrive,returnAt,homeAt};

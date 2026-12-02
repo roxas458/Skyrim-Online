@@ -27,7 +27,7 @@ test("local path is continuous at hour and midnight boundaries with bounded spee
  }
 });
 test("work commute progresses slowly; sleeping NPC disappears after reaching home",()=>{
- const start=npcMotion(npc,8*H),later=npcMotion(npc,8*H+3000),end=npcMotion(npc,8*H+40000);
+ const start=npcMotion(npc,8*H),later=npcMotion(npc,8*H+3000),end=npcMotion(npc,8*H+59000);
  assert.equal(start.moving,true);assert.ok(distance(start.position,later.position)>0);
  assert.equal(end.moving,false);assert.deepEqual(end.position,npcAnchors(npc).work);
  const home=npcMotion(npc,22*H);
@@ -40,7 +40,7 @@ test("overview clusters and detailed NPC markers reflect the same world clock",(
  assert.equal(groups.reduce((sum,c)=>sum+c.total,0)+road.length,npcs.length);
  assert.equal(groups.reduce((sum,c)=>sum+c.count,0)+road.length,details.length);
  assert.equal(new Set(details.map(d=>d.id)).size,details.length);
- assert.deepEqual(details,npcMapEntries(time+4*DAY,10));
+ assert.deepEqual(details,npcMapEntries(time+7*DAY,10));
 });
 test("remote map inspection is read only; local conversation is still authoritative",()=>{
  const hero=createHero("Путник",0);let html="";
