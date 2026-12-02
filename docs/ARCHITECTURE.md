@@ -33,3 +33,7 @@ Networking is isolated in public/net/client.js; map zoom, pan and pointer input 
 ## Stage 3
 
 Map markers and atlas views, live player rendering and profile/journal presentation are separate modules. Title-screen list selection uses querySelectorAll. The previous CI run passed; re-run checks after this change. Client entry point remains responsible for application state, event dispatch and startup.
+
+## Living NPC (0.8.0)
+
+Shared NPC rules in public/npcs.js; village residents in public/data/npcs/villages.js; authoritative actions in src/game/npcs.js; NPC dialogs and journal in public/ui/npc-view.js; styles in public/styles/npc.css. No database migration. Tests cover data, schedules, presence, memory, reward validation and rendering.

@@ -1,0 +1,34 @@
+import {currentLocation} from "../../public/world.js";
+import {npcById,npcSchedule,memoryFor,npcTask,topics,worldDay} from "../../public/npcs.js";
+import {availableCount} from "../../public/settlements.js";
+import {check,log} from "./core.js";
+export function npcAction(h,action,now){
+ const t=action.type;
+ if(!["npc-talk","npc-accept","npc-deliver"].includes(t))return null;
+ const npc=typeof action.npc==="string"&&npcById(action.npc);
+ check(npc,"Житель не найден.");
+ check(!h.journey&&currentLocation(h)?.id===npc.place,"Сначала доберись до поселения.",409);
+ check(npcSchedule(npc,now).available,"Житель сейчас отдыхает. Возвращайся позже.",409);
+ const m={...memoryFor(h,npc.id)};
+ if(t==="npc-talk"){
+  check(typeof action.topic==="string"&&Object.hasOwn(topics,action.topic),"Неизвестная тема разговора.");
+  const day=worldDay(now);
+  if(m.lastDay!==day){m.meetings++;m.trust=Math.min(20,m.trust+1);m.lastDay=day;}
+  m.lastTopic=action.topic;
+ }else{
+  const task=npcTask(npc);check(task,"У жителя нет поручения.");
+  check(m.meetings>0,"Сначала познакомься с жителем.",409);
+  if(t==="npc-accept"){
+   check(!m.task,"Поручение уже принято или выполнено.",409);
+   m.task="active";log(h,now,"Принята просьба: "+npc.name);
+  }else{
+   check(m.task==="active","Нет активного поручения.",409);
+   check(availableCount(h,task.item)>=task.quantity,"Не хватает припасов.",409);
+   h.inventory[task.item]-=task.quantity;h.gold+=task.gold;h.xp+=task.xp;
+   m.task="done";m.trust=Math.min(20,m.trust+5);m.lastTopic="work";
+   log(h,now,"Выполнена просьба: "+npc.name);
+  }
+ }
+ h.npcMemory||={};h.npcMemory[npc.id]=m;
+ return h;
+}

@@ -32,6 +32,6 @@ export function createHero(name, race) {
     vitals: initialVitals(race),
     equipped:{}, properties:{}, training:{}, attributePointsUsed:0,
     discovered:[], surveyed:[], siteWork:{}, guardian:null, guardianProgress:0,
-    favorites:[],
+    favorites:[], npcMemory:{},
   };
 }

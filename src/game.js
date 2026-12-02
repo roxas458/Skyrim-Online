@@ -10,6 +10,7 @@ import {questsAction} from "./game/quests.js";
 import {courtAction} from "./game/court.js";
 import {commerceAction} from "./game/commerce.js";
 import {factionsAction} from "./game/factions.js";
+import {npcAction} from "./game/npcs.js";
 export {GameError,check} from "./game/core.js";
 export {createHero} from "./game/hero.js";
 export {arrive} from "./game/travel.js";
@@ -20,7 +21,7 @@ export function act(h,action,now){
  h.skills={...createSkills(h.race),...h.skills};
  if(personalAction(h,action,now)||travelAction(h,action,now))return h;
  check(!h.journey,"Дождись окончания путешествия.",409);
- if(explorationAction(h,action,now))return h;
+ if(npcAction(h,action,now)||explorationAction(h,action,now))return h;
  const c=nearbyCity(basePosition(h));
  check(c,"Для этого действия нужно прибыть в город.",409);
  for(const handler of cityActions)if(handler(h,action,now,c))return h;

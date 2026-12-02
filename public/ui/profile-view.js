@@ -2,6 +2,7 @@ import {city,cities,races,goods,level,holdReputation,reputationTitle} from "../w
 import {site,sites} from "../locations.js";
 import {portraitPath} from "../lore.js";
 import {icon} from "../icons.js";
+import {npcJournal} from "./npc-view.js";
 export function renderProfile({hero,page,$,esc,btn,qname,skillsView,inventoryView}) {
   const el = $("#other");
   if (!hero) {
@@ -46,6 +47,7 @@ export function renderProfile({hero,page,$,esc,btn,qname,skillsView,inventoryVie
             .join("") +
           "</ul>"
         : "<p>Первая награда ещё впереди.</p>") +
+      npcJournal(hero,esc,btn) +
       "<h3>Открытые места · "+(hero.discovered||[]).length+" / "+sites.length+"</h3>"+(hero.discovered||[]).map(id=>site(id)).filter(Boolean).map(p=>btn(p.name,"locate:"+p.id)).join("")+"<div class=\"dlg-actions\">"+btn("Открыть атлас","world-directory")+"</div></div><div><h3>Хроника путешествий</h3>" +
       (hero.history.length
         ? hero.history
