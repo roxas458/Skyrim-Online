@@ -49,3 +49,7 @@ public/data/npcs/dialogue.js holds content, public/dialogue.js defines pure grap
 ## Living Settlements (0.8.3)
 
 public/data/settlement-economy.js defines profiles; public/economy.js is shared pricing, daily stock and service rules; src/game/market-store.js persists market changes using an optimistic version check and atomic batch. Local SQLite implements the D1-compatible batch interface. New migration adds only market_stock. Existing hero state remains compatible. UI uses local settlement stock from world snapshots, not client-supplied prices.
+
+## Travelling NPC (0.8.4)
+
+public/data/npcs/travellers.js contains original resident profiles and map waypoint routes. public/npc-travel.js computes continuous segment interpolation, visit periods and a deterministic four-day round trip. npc-movement.js combines stationary and travelling residents; npcsAt remains the permanent home roster, npcsPresent is the current settlement roster. NPC actions use current presence, not the home id. Economy dashboards count guests and absences. Journal and map use shared server clock and stable NPC ids. No database migration or per-NPC writes.

@@ -29,8 +29,9 @@ export function createNpcMap({layer,terrain,now,enabled}){
     node.classList.toggle("quiet",entry.count===0);
     node.setAttribute("aria-label",entry.name+": жители "+entry.count+" из "+entry.total+". Приблизить");
    }else{
-    mark.textContent=entry.moving?"›":"•";
-    label.textContent=entry.name+" · "+entry.activity;
+    mark.textContent=entry.travelling?"◇":entry.moving?"›":"•";
+    node.classList.toggle("travelling",!!entry.travelling);node.classList.toggle("guest",!!entry.guest);
+    label.textContent=entry.name+" · "+(entry.travelling?entry.location:entry.activity);
     node.classList.toggle("moving",entry.moving);node.classList.toggle("resting",!entry.available);
     node.setAttribute("aria-label",entry.name+", "+entry.role+", "+entry.activity);
    }

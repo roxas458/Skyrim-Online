@@ -2,6 +2,8 @@ import {createMapView} from "./ui/map-view.js";
 import {npcDialog,npcMapDialog} from "./ui/npc-view.js";
 import {settlementDialog} from "./ui/settlement-view.js";
 import {createNpcMap} from "./ui/npc-map.js";
+import {npcById} from "./npcs.js";
+import {npcMotion} from "./npc-movement.js";
 import {renderProfile} from "./ui/profile-view.js";
 import {renderPlayers} from "./ui/player-view.js";
 import {request,createConnection} from "./net/client.js";
@@ -222,7 +224,7 @@ function inventoryKey(e){
  else if(key==="r"||key==="к"){e.preventDefault();run(()=>dispatch("discard:"+inventorySelected));}
  else if(key==="enter"&&!e.target.closest?.("button")){const action=inventoryAction(h(),inventorySelected);if(action){e.preventDefault();run(()=>dispatch(action[1]+"-"+inventorySelected));}}
 }
-function other(){return renderProfile({hero:h(),page,$,esc,btn,qname,skillsView,inventoryView});}
+function other(){return renderProfile({hero:h(),page,$,esc,btn,qname,skillsView,inventoryView,now});}
 function go(next) {
   page = next;
   menuOpen=false;syncMenu();
@@ -381,6 +383,7 @@ async function dispatch(key) {
   if(key==="game-menu"){menuOpen=!menuOpen;syncMenu();return;}
   if(menuOpen){menuOpen=false;syncMenu();}
   if(key==="world-directory")return show(key);
+  if(key.startsWith("npc-locate:")){const npc=npcById(key.slice(11));if(!npc)return;close();go("atlas");focusPoint(npcMotion(npc,now()).position);return;}
   if(key.startsWith("npc-focus:")){const id=key.slice(10);if(!location(id))return;close();selected=id;go("atlas");focusSelected(10);return;}
   if(key.startsWith("npc-map:")||key.startsWith("settlement:"))return show(key);
   if(key.startsWith("locate:")){const id=key.slice(7);if(!location(id))return;close();selected=id;go("atlas");locationOpen=true;syncLocationPanel();focusSelected(2);return;}

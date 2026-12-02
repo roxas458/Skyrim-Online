@@ -12,3 +12,6 @@
 #npc-layer button:hover span,#npc-layer button:focus-visible span{display:block}
 #player-layer{z-index:6}
 @media(prefers-reduced-motion:reduce){#npc-layer .npc-map-person{transition:none}}
+
+#npc-layer .npc-map-person.travelling{width:18px;height:18px;background:#a88e52;color:#fff4d3;border-color:#e2c98b;font-size:13px;box-shadow:0 0 7px #bda56b55,0 1px 5px #000b}
+#npc-layer .npc-map-person.guest:not(.travelling){background:#738eab;border-color:#d0dfed;color:#f3f7ff}
