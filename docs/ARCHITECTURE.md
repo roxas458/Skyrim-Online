@@ -29,3 +29,7 @@ Remaining stages: extract map and networking controllers from app.js, split dial
 ## Stage 2
 
 Networking is isolated in public/net/client.js; map zoom, pan and pointer input in public/ui/map-controller.js; dialog rendering in public/ui/dialogs.js. The first CI run caught missing handler returns and invalid null prices in 12 previously added armor items. These are corrected, and title keyboard navigation uses the multi-element DOM selector. No changes to database format. The main branch remains untouched until validation.
+
+## Stage 3
+
+Map markers and atlas views, live player rendering and profile/journal presentation are separate modules. Title-screen list selection uses querySelectorAll. The previous CI run passed; re-run checks after this change. Client entry point remains responsible for application state, event dispatch and startup.
