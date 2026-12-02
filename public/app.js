@@ -15,9 +15,10 @@ import {
   holdReputation,
   reputationTitle,
   tradeQuote,
-  mapSource,mapAspect,worldPosition,basePosition,nearbyCity,walkingSeconds,
+  mapSource,mapAspect,worldPosition,basePosition,nearbyCity,walkingSeconds,location,currentLocation,
 } from "./world.js";
 import { icon, emblem } from "./icons.js";
+import {sites,site,siteTypes,guardianNames,siteCooldown} from "./locations.js";
 import {courts, merchants, raceOrigins, portraitPath, recipes, thaneThreshold} from "./lore.js";
 import {skillGroups,skillName,raceProfiles,skillValue,vitalsAt} from "./character.js";
 import {inns,homes,slots,equipment,consumables,trainers,trainingPrice,availableTraining,levelPoints,armorRating,availableCount,shops,shopAllows,itemName} from "./settlements.js";
@@ -53,7 +54,7 @@ let state = {
   chatScope = "global";
 const now = () => Date.now() + delta;
 const atCity=hero=>hero&&!hero.journey?nearbyCity(basePosition(hero)):null;
-const journeyName=j=>city(j?.to)?.name||"выбранную точку";
+const journeyName=j=>location(j?.to)?.name||"выбранную точку";
 const terrainImage=$("#terrain > img");
 terrainImage.referrerPolicy="no-referrer";
 terrainImage.addEventListener("error",()=>{terrainImage.hidden=true;$("#map-warning").hidden=false;});
@@ -115,7 +116,8 @@ function choose(id) {
   if (zoom > 1) focusPin();
 }
 function renderMap() {
-  const c = city(selected),
+  const psite=site(selected);
+  const c = city(selected)||city(psite?.hold)||city("whiterun"),
     hero = h();
   $("#pins").innerHTML = cities
     .map((p) => {
@@ -144,7 +146,7 @@ function renderMap() {
         "</button>"
       );
     })
-    .join("");
+    .join("") + sitePins(hero);
   const current = atCity(hero)?.id === c.id,
     trip = hero?.journey;
   const action = !hero
@@ -183,6 +185,7 @@ function renderMap() {
     icon(!hero ? "profile" : current ? "compass" : "boot", 18) +
     action +
     "</button></div>";
+  if(psite)renderSitePanel(psite,hero);
   const quest = hero?.quest ? city(hero.quest) : c;
   $("#notes-list").innerHTML =
     note(
@@ -194,9 +197,26 @@ function renderMap() {
       "feather",
     ) +
     note("Городские контракты", (hero ? city(hero.place).name : "Вайтран") + " · Ежедневные поставки", "contract-board", "coin") +
+    note("Атлас открытий", (hero?.discovered||[]).length+" / "+sites.length+" новых мест", "world-directory", "compass") +
     note("Городские слухи", c.name + " · " + c.npc, "rumor", "book") +
     note("У походного костра", "Путешественники и разговоры", "chat", "chat");
   tick();
+}
+function sitePins(hero){
+ const filter=$("#site-filter").value;
+ return sites.filter(p=>filter==="all"||p.id===selected||p.type===filter||(filter==="discovered"&&(hero?.discovered||[]).includes(p.id))).map(p=>{
+ const known=(hero?.discovered||[]).includes(p.id);
+ return '<button class="site-pin '+p.type+(known?' known':'')+(selected===p.id?' active':'')+'" style="left:'+p.x+'%;top:'+p.y+'%" data-city="'+p.id+'" aria-label="'+esc(p.name)+'" title="'+esc(p.name)+'"><i aria-hidden="true">'+siteTypes[p.type].symbol+'</i><span>'+esc(p.name)+'</span></button>';
+ }).join("");
+}
+function renderSitePanel(p,hero){
+ const at=currentLocation(hero)?.id===p.id,known=(hero?.discovered||[]).includes(p.id);
+ $("#location").innerHTML='<div class="site-scene '+p.type+'"><span>'+siteTypes[p.type].symbol+'</span><small>'+esc(siteTypes[p.type].name)+'</small></div><div class="locbody"><div class="kicker">'+(known?"Открыто":"Место для исследования")+'</div><h2>'+esc(p.name)+'</h2><p class="desc">'+esc(p.desc)+'</p><div class="datarow"><span>Владение</span><b>'+esc(city(p.hold).hold)+'</b></div><div class="datarow"><span>Путь</span><b>'+(hero?at?"На месте":walkingSeconds(worldPosition(hero,now()),p,hero.race)+" сек.":"—")+'</b></div><div class="dlg-actions">'+btn(!hero?"Создать персонажа":at?"Исследовать локацию":"Отправиться в путь","enter","btn","compass")+'</div></div>';
+}
+function directoryBody(query=""){
+ const hero=h(),q=query.trim().toLocaleLowerCase("ru");
+ const matches=[...cities.map(c=>({...c,type:"capital"})),...sites].filter(p=>p.name.toLocaleLowerCase("ru").includes(q));
+ return matches.length?matches.map(p=>'<button class="directory-row" data-do="locate:'+p.id+'"><i>'+(p.type==="capital"?"♜":siteTypes[p.type].symbol)+'</i><span><b>'+esc(p.name)+'</b><small>'+esc(p.type==="capital"?"Столица владения":siteTypes[p.type].name)+'</small></span><small>'+((p.type==="capital"?hero?.visited:hero?.discovered)?.includes(p.id)?"Открыто":"")+'</small></button>').join(""):"<p>Ничего не найдено.</p>";
 }
 function renderHeader() {
   const cl = state.climate;
@@ -269,7 +289,7 @@ function other() {
             .join("") +
           "</ul>"
         : "<p>Первая награда ещё впереди.</p>") +
-      "</div><div><h3>Хроника путешествий</h3>" +
+      "<h3>Открытые места · "+(hero.discovered||[]).length+" / "+sites.length+"</h3>"+(hero.discovered||[]).map(id=>site(id)).filter(Boolean).map(p=>btn(p.name,"locate:"+p.id)).join("")+"<div class=\"dlg-actions\">"+btn("Открыть атлас","world-directory")+"</div></div><div><h3>Хроника путешествий</h3>" +
       (hero.history.length
         ? hero.history
             .map((x) => '<div class="row">' + esc(x.text) + "</div>")
@@ -387,9 +407,9 @@ function drawPlayers(){
   const p=worldPosition(player,now());node.style.left=p.x+"%";node.style.top=p.y+"%";
  }
  const route=$("#active-route"),j=hero?.journey;
- if(j){const p=worldPosition(hero,now()),target=j.target||city(j.to);route.setAttribute("x1",p.x);route.setAttribute("y1",p.y);route.setAttribute("x2",target.x);route.setAttribute("y2",target.y);route.style.display="";}
+ if(j){const p=worldPosition(hero,now()),target=j.target||location(j.to);route.setAttribute("x1",p.x);route.setAttribute("y1",p.y);route.setAttribute("x2",target.x);route.setAttribute("y2",target.y);route.style.display="";}
  else route.style.display="none";
- $("#world-status").textContent=hero?(j?"В пути · "+Math.max(0,Math.ceil((j.end-now())/1000))+" сек.":atCity(hero)?.name||"Дикая местность"):"Создай персонажа";
+ $("#world-status").textContent=hero?(j?"В пути · "+Math.max(0,Math.ceil((j.end-now())/1000))+" сек.":currentLocation(hero)?.name||"Дикая местность"):"Создай персонажа";
  $("#stop-world").disabled=!j;
 }
 function chatBody() {
@@ -416,7 +436,7 @@ function raceDetails(id){
  return '<article class="race-dossier"><div class="race-intro"><img src="'+portraitPath(id)+'" alt=""><div><div class="kicker">'+esc(raceOrigins[id])+'</div><h3>'+esc(races[id][0])+'</h3><p>'+esc(r.description)+'</p></div></div><div class="race-traits"><div><small>Особенность в Skyrim</small><p>'+esc(r.passive)+'</p></div><div><small>Расовая сила</small><b>'+esc(r.power)+'</b><p>'+esc(r.powerDesc)+'</p></div></div><h4>Стартовые навыки</h4><div class="race-bonus-grid">'+Object.entries(r.bonuses).map(([id,n])=>'<span>'+esc(skillName(id))+' <b>+'+n+'</b></span>').join("")+'</div><p class="subtle">Способности, зависящие от боевой системы и окружения, пока описаны для справки. Действующий бонус проекта: '+esc(races[id][2])+'</p></article>';
 }
 function skillsView(hero){
- return '<div class="sheet skill-sheet"><div class="kicker">Созвездия Тамриэля</div><h2>Навыки персонажа</h2>'+levelView(hero)+'<p>18 навыков · тренируйся у наставников или развивай способности игровыми действиями.</p><div class="skill-constellations">'+skillGroups.map(group=>'<section class="skill-constellation '+group.id+'"><div class="constellation-emblem" aria-hidden="true">✧</div><h3>'+esc(group.name)+'</h3>'+group.skills.map(([id,name])=>{const val=skillValue(hero,id);return '<div class="skill-entry"><span>'+esc(name)+'</span><b>'+val+'</b><div class="skill-track"><i style="width:'+val+'%"></i></div></div>';}).join("")+'</section>').join("")+'</div></div>';
+ return '<div class="sheet skill-sheet"><div class="kicker">Созвездия Тамриэля</div><h2>Навыки персонажа</h2><p>Благословение: '+esc(guardianNames[hero.guardian]||"Не выбрано")+'</p>'+levelView(hero)+'<p>18 навыков · тренируйся у наставников или развивай способности игровыми действиями.</p><div class="skill-constellations">'+skillGroups.map(group=>'<section class="skill-constellation '+group.id+'"><div class="constellation-emblem" aria-hidden="true">✧</div><h3>'+esc(group.name)+'</h3>'+group.skills.map(([id,name])=>{const val=skillValue(hero,id);return '<div class="skill-entry"><span>'+esc(name)+'</span><b>'+val+'</b><div class="skill-track"><i style="width:'+val+'%"></i></div></div>';}).join("")+'</section>').join("")+'</div></div>';
 }
 function renderVitals(){
  const hero=h(),hud=$("#vital-hud");hud.hidden=!hero||page!=="atlas";
@@ -445,8 +465,8 @@ function updateRace(id){
 function show(key) {
   dialog = key;
   const hero = h(),
-    c = city(selected),
-    local = city(hero?.place || selected),
+    c = city(selected)||city(site(selected)?.hold)||city("whiterun"),
+    local = city(hero?.place)||c,
     quest = city(hero?.quest);
   if (key === "register" || key === "login") {
     const register = key === "register";
@@ -478,6 +498,15 @@ function show(key) {
         "</div>",
       "Персонаж",
     );
+  } else if(key==="world-directory"){
+    shell("Атлас Скайрима",'<p>Открыто новых мест: '+(hero?.discovered||[]).length+' / '+sites.length+'</p><label>Поиск локации<input id="directory-search" type="search" placeholder="Например, Ривервуд"></label><div id="directory-results">'+directoryBody()+'</div>',"Исследование мира");
+  } else if(key==="world-site"){
+    const p=site(currentLocation(hero)?.id);if(!p)return notify("Сначала доберись до локации.",true);
+    let body='<p>'+esc(p.desc)+'</p>';
+    if(p.type==="stone")body+='<h3>Благословение</h3><p>Один активный камень. Каждые пять повышений навыков выбранной группы дают одно дополнительное повышение в браузерной версии.</p><div class="dlg-actions">'+Object.entries(guardianNames).map(([id,name])=>btn(name+(hero.guardian===id?" · активен":""),"guardian:"+id,hero.guardian===id?"btn":"outline")).join("")+'</div>';
+    else if(p.resource){const elapsed=now()-(hero.siteWork?.[p.id]??-Infinity);body+='<div class="row"><span>Ресурс</span><b>'+esc(itemName(p.resource))+'</b></div><p>Расход 10 выносливости · повторный сбор через 60 сек.</p><div class="dlg-actions">'+(elapsed>=siteCooldown?btn(siteTypes[p.type].action,"site-work","btn"):"<p>Ресурс восстанавливается. Открой окно позже.</p>")+'</div>';}
+    else body+='<p>На этом этапе исследуется внешний участок локации; подземелья и противники пока не реализованы.</p><div class="dlg-actions">'+((hero.surveyed||[]).includes(p.id)?"<p>Место уже исследовано.</p>":btn(siteTypes[p.type].action,"site-survey","btn"))+'</div>';
+    shell(p.name,body,siteTypes[p.type].name);
   } else if (key === "city") {
     shell(
       local.name,
@@ -678,12 +707,12 @@ function apply(next) {
   const arrived =
     prev?.journey &&
     !next.hero?.journey &&
-    next.hero && (!prev.journey.to || next.hero.place === prev.journey.to);
+    next.hero && (!prev.journey.to || currentLocation(next.hero)?.id === prev.journey.to);
   state = next;
   delta = next.now - Date.now();
   connected = true;
   if (arrived) {
-    const destination=atCity(h());
+    const destination=currentLocation(h());
     if(destination)selected=destination.id;
     notify(destination?"Прибытие в "+destination.name:"Путь завершён");
   }
@@ -732,6 +761,8 @@ async function action(type, extra = {}) {
 }
 async function dispatch(key) {
   if (key === "close") return close();
+  if(key==="world-directory")return show(key);
+  if(key.startsWith("locate:")){const id=key.slice(7);if(!location(id))return;close();selected=id;go("atlas");zoom=Math.max(2,zoom);focusPin();return;}
   if(["city","market","contract-board","factions","court","crafting","inn","trainers","housing"].includes(key)&&h()&&!atCity(h()))return notify("Сначала доберись до города.",true);
   if (
     [
@@ -758,6 +789,7 @@ async function dispatch(key) {
   }
   const hero = h();
   if (!hero) return show("register");
+  if(key==="site-work"||key==="site-survey"||key.startsWith("guardian:")){const p=site(currentLocation(hero)?.id);if(!p)return notify("Сначала доберись до места.",true);await action(key==="site-work"?"site-work":key==="site-survey"?"survey":"guardian",{site:p.id,guardian:key.split(":")[1]});show("world-site");notify("Действие выполнено");return;}
   if(key.startsWith("shop-")){if(!atCity(hero))return notify("Сначала доберись до города.",true);activeShop=key.slice(5);return show("market");}
   if(key==="rest-inn"||key==="rest-home"){await action("rest",{home:key==="rest-home"});show(key==="rest-home"?"housing":"inn");notify("Силы восстановлены");return;}
   if(key==="house-buy"){await action("house-buy");show("housing");notify("Дом приобретён");return;}
@@ -769,7 +801,7 @@ async function dispatch(key) {
   if(key==="light-world"){await action("light-spell");notify("Магический свет");return;}
   if(key==="stop-walk"){if(hero.journey)await action("stop");return;}
   if (key === "enter") {
-    if (selected === atCity(hero)?.id) return show("city");
+    if(selected===currentLocation(hero)?.id)return show(site(selected)?"world-site":"city");
     await action("travel", { to: selected });
     return notify("Путешествие началось");
   }
@@ -785,7 +817,7 @@ async function dispatch(key) {
       key === "goal" && hero.quest
         ? city(hero.quest).to
         : key === "home"
-          ? hero.place
+          ? currentLocation(hero)?.id||hero.place
           : selected;
     go("atlas");
     focusPin();
@@ -861,7 +893,7 @@ document.addEventListener("submit", (e) => {
       close();
       await refresh();
       connect();
-      selected = h().place;
+      selected = currentLocation(h())?.id||h().place;
       go("atlas");
       notify("Добро пожаловать, " + h().name);
     } else if (f.id === "faction-form") {
@@ -889,6 +921,8 @@ $("#layers").onclick = () => {
   $("#layers").setAttribute("aria-expanded", String(!el.hidden));
 };
 $("#show-routes").onchange = (e) => ($("#routes").hidden = !e.target.checked);
+$("#site-filter").onchange=()=>renderMap();
+document.addEventListener("input",e=>{if(e.target.id==="directory-search")$("#directory-results").innerHTML=directoryBody(e.target.value);});
 $("#show-names").onchange = (e) =>
   $("#pins").classList.toggle("nonames", !e.target.checked);
 function mapSize(){const f=$("#field"),width=Math.min(f.clientWidth,f.clientHeight*mapAspect);return {width,height:width/mapAspect};}
@@ -901,11 +935,11 @@ function transform(){
  $("#zoom-in").disabled=zoom>=6;$("#zoom-out").disabled=zoom<=1;
 }
 function focusPoint(c){const size=mapSize();pan={x:(0.5-c.x/100)*size.width*zoom,y:(0.5-c.y/100)*size.height*zoom};transform();}
-function focusPin(){focusPoint(city(selected));}
+function focusPin(){focusPoint(location(selected)||city("whiterun"));}
 function zoomBy(mult){zoom=Math.max(1,Math.min(6,zoom*mult));transform();}
 $("#zoom-in").onclick=()=>zoomBy(1.35);
 $("#zoom-out").onclick=()=>zoomBy(1/1.35);
-$("#center").onclick=()=>{zoom=h()?Math.max(zoom,2):1;focusPoint(h()?worldPosition(h(),now()):city(selected));};
+$("#center").onclick=()=>{zoom=h()?Math.max(zoom,2):1;focusPoint(h()?worldPosition(h(),now()):location(selected));};
 $("#field").addEventListener("wheel",e=>{if(e.target.closest("button,label,input"))return;e.preventDefault();zoomBy(e.deltaY<0?1.15:1/1.15);},{passive:false});
 $("#field").addEventListener("pointerdown",e=>{if(e.button!==0||e.target.closest("button,label,input,a")||drag)return;drag={id:e.pointerId,x:e.clientX,y:e.clientY,panX:pan.x,panY:pan.y,moved:false};$("#field").setPointerCapture(e.pointerId);});
 $("#field").addEventListener("pointermove",e=>{if(!drag||drag.id!==e.pointerId)return;const dx=e.clientX-drag.x,dy=e.clientY-drag.y;if(Math.hypot(dx,dy)>7)drag.moved=true;if(drag.moved){pan={x:drag.panX+dx,y:drag.panY+dy};transform();}});

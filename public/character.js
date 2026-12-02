@@ -28,4 +28,6 @@ export function vitalsAt(hero,now){
  v.updatedAt=now;return v;
 }
 export function skillValue(hero,id){return hero.skills?.[id]??(15+(raceProfiles[hero.race]?.bonuses[id]||0));}
-export function improveSkill(hero,id,amount=1){hero.skills||=createSkills(hero.race);hero.skills[id]=Math.min(100,skillValue(hero,id)+amount);}
+export function improveSkill(hero,id,amount=1){hero.skills||=createSkills(hero.race);const group=skillGroups.find(g=>g.id===hero.guardian&&g.skills.some(([key])=>key===id));
+ let bonus=0;if(group){hero.guardianProgress=(hero.guardianProgress||0)+amount;bonus=Math.floor(hero.guardianProgress/5);hero.guardianProgress%=5;}
+ hero.skills[id]=Math.min(100,skillValue(hero,id)+amount+bonus);}

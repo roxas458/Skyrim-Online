@@ -51,7 +51,7 @@
           <section class="atlas-card" aria-label="Интерактивная карта">
             <div class="maphead">
               <h2><i data-icon="compass"></i>Карта Скайрима</h2>
-              <button id="layers" class="quiet" aria-expanded="false">
+              <button class="quiet" data-do="world-directory">Атлас</button><button id="layers" class="quiet" aria-expanded="false">
                 <i data-icon="layers"></i>Слои
               </button>
             </div>
@@ -90,7 +90,7 @@
                 </button>
               </div>
               <div id="vital-hud" hidden><div class="vital-top"><button id="light-world" data-do="light-world" class="vital-action" title="20 магии">✧ Свет</button><span id="vital-level"></span><button id="heal-world" class="vital-action" data-do="heal-world" title="20 магии">✚ Лечение</button><button id="sprint-world" data-do="sprint-world" class="vital-action" title="25 выносливости">➤ Бег</button></div><div class="vital-bars"><div class="vital-item"><div class="vital-caption"><span>Магия</span><span class="vital-value">100 / 100</span></div><div id="vital-magicka" class="vital-frame magicka" role="progressbar" aria-label="Магия" aria-valuemin="0" aria-valuemax="100" aria-valuenow="100"><div class="vital-fill"></div></div></div><div class="vital-item"><div class="vital-caption"><span>Здоровье</span><span class="vital-value">100 / 100</span></div><div id="vital-health" class="vital-frame health" role="progressbar" aria-label="Здоровье" aria-valuemin="0" aria-valuemax="100" aria-valuenow="100"><div class="vital-fill"></div></div></div><div class="vital-item"><div class="vital-caption"><span>Выносливость</span><span class="vital-value">100 / 100</span></div><div id="vital-stamina" class="vital-frame stamina" role="progressbar" aria-label="Выносливость" aria-valuemin="0" aria-valuemax="100" aria-valuenow="100"><div class="vital-fill"></div></div></div></div></div>
-              <div id="layer-menu" hidden>
+              <div id="layer-menu" hidden><label>Локации<select id="site-filter"><option value="all">Все места</option><option value="village">Поселения</option><option value="fort">Крепости</option><option value="ruin">Руины</option><option value="mine">Шахты</option><option value="cave">Пещеры</option><option value="landmark">Достопримечательности</option><option value="stone">Камни-хранители</option><option value="discovered">Открытые</option><option value="none">Только столицы</option></select></label>
                 <label
                   ><input id="show-routes" type="checkbox" checked />Торговые
                   пути</label

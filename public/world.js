@@ -1,3 +1,4 @@
+import {sites,site} from "./locations.js";
 export const cities = [
   {
     id: "whiterun",
@@ -277,7 +278,7 @@ export function basePosition(h) {
 export function worldPosition(h, now) {
   const origin=basePosition(h), j=h?.journey;
   if (!j) return origin;
-  const from=validPoint(j.from)?j.from:origin, to=validPoint(j.target)?j.target:city(j.to);
+  const from=validPoint(j.from)?j.from:origin, to=validPoint(j.target)?j.target:location(j.to);
   if (!to) return origin;
   const f=Math.max(0,Math.min(1,(now-j.start)/Math.max(1,j.end-j.start)));
   return {x:from.x+(to.x-from.x)*f,y:from.y+(to.y-from.y)*f};
@@ -288,4 +289,14 @@ export function walkingSeconds(from,to,race) {return Math.max(1,Math.ceil(distan
 export function tradeQuote(g,place,now,hero) {
  const base=price(g,place,now), discount=Math.min(2,Math.floor(holdReputation(hero,place)/10));
  return {buy:Math.max(1,base-discount),sell:Math.max(1,base-3)};
+}
+
+export const location=id=>city(id)||site(id);
+export function nearbySite(point){
+ if(nearbyCity(point))return null;
+ return sites.filter(p=>distance(p,point)<=0.75).sort((a,b)=>distance(a,point)-distance(b,point))[0]||null;
+}
+export const nearbyLocation=p=>nearbyCity(p)||nearbySite(p);
+export function currentLocation(hero){
+ return hero&&!hero.journey?nearbyLocation(basePosition(hero)):null;
 }

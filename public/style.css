@@ -1102,3 +1102,22 @@ main:has(#atlas:not([hidden])) .heading{display:none;}
 .attribute-grid>div:nth-child(2){border-top:2px solid #6f86d0;}
 .attribute-grid>div:nth-child(3){border-top:2px solid #72a27e;}
 @media(max-width:740px){.inventory-grid{grid-template-columns:1fr;gap:12px;}nav{gap:4px;overflow-x:auto;}nav button{white-space:nowrap;}.vital-top{gap:3px;}.vital-action{padding:4px;}}
+
+/* World expansion map layers */
+.site-pin{position:absolute;transform:translate(-50%,-50%);pointer-events:auto;background:#18231ee0;color:#d9cfb2;border:1px solid #8e967c;border-radius:50%;width:19px;height:19px;padding:0;display:grid;place-items:center;z-index:2;box-shadow:0 2px 6px #000a;cursor:pointer}
+.site-pin i{font-style:normal;font-size:12px;line-height:1}
+.site-pin span{display:none;position:absolute;top:21px;left:50%;transform:translateX(-50%);white-space:nowrap;font-size:11px;color:#f2f0df;text-shadow:0 1px 3px #000,0 0 4px #000}
+.site-pin:hover,.site-pin:focus-visible,.site-pin.active{z-index:5;border-color:#e4d3a7;background:#535044}
+.site-pin.active span,.site-pin:hover span,.site-pin:focus-visible span{display:block}
+.site-pin.known{color:#c4e7b5;border-color:#b0d49c}
+.site-pin.mine{color:#d8b27d}.site-pin.stone{color:#a7d8f6}.site-pin.ruin{color:#c7bddb}
+#pins.nonames .site-pin span{display:none}
+.site-scene{height:92px;display:grid;place-content:center;text-align:center;background:radial-gradient(ellipse at center,#45564b,#15221e);border-bottom:1px solid #646f5f;color:#e2d6b3}
+.site-scene span{font-size:38px;line-height:1}.site-scene small{font-size:10px;letter-spacing:1.4px;margin-top:8px}
+.site-scene.stone{background:radial-gradient(ellipse at center,#405b73,#16212c)}
+.directory-row{display:flex;width:100%;text-align:left;gap:12px;align-items:center;padding:11px 6px;border-bottom:1px solid #3d4a43;background:none;color:#eee}
+.directory-row:hover,.directory-row:focus-visible{background:#283b33}
+.directory-row i{width:26px;text-align:center;font-style:normal;color:#e3cf9b;font-size:21px}
+.directory-row span{flex:1;display:grid;gap:4px}.directory-row small{color:#b3beb2;font-size:11px}
+#layer-menu select{max-width:180px}.maphead{gap:7px}
+@media(max-width:740px){.site-pin{width:16px;height:16px}.site-pin i{font-size:10px}.maphead .quiet{font-size:11px}}
