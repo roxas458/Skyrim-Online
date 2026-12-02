@@ -1,0 +1,27 @@
+# Modular architecture (0.7.5 candidate)
+
+The public entry points `src/game.js`, `public/app.js`, `public/catalog.js` and `public/style.css` remain stable. No database or save format changes.
+
+- `src/game/core.js`: errors and journal.
+- `src/game/hero.js`: character creation.
+- `src/game/travel.js`: movement and arrival.
+- `src/game/personal.js`: personal actions, inventory, resources and spells.
+- `src/game/exploration.js`: location actions.
+- `src/game/services.js`: housing, rest, training.
+- `src/game/quests.js`: quests, contracts, gathering.
+- `src/game/court.js`: thane reputation.
+- `src/game/commerce.js`: trade and crafting.
+- `src/game/factions.js`: faction membership.
+- `public/data/items/`: item catalog by category.
+- `public/ui/`: inventory, shop, and character renderers; no DOM state in renderer modules.
+- `public/styles/`: styles in original cascade order.
+
+## Release procedure
+
+1. Branch from main. Do not mix feature changes with structural moves.
+2. Run `npm ci`, `npm run check`, `npm test`, `npm run build`.
+3. Start locally with a copy of the database; check registration/login, map and movement, inventory, trade, settings, and two browser sessions.
+4. Review the diff, merge only when checks pass, then bump version for the release.
+5. Keep the existing save file and public API contracts. Back up the database before any future schema migration.
+
+Remaining stages: extract map and networking controllers from app.js, split dialog rendering, then split shared world rules. Do not change all systems at once.

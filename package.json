@@ -11,6 +11,7 @@
     "start": "node src/server.js",
     "build": "node scripts/build.mjs",
     "test": "node --test tests/*.test.js",
+    "check": "node scripts/check.mjs",
     "db:generate": "drizzle-kit generate"
   },
   "dependencies": {

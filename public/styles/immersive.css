@@ -1,0 +1,81 @@
+/* 0.7.1 — Immersive Interface */
+:root{--bg:#0b0e13;--panel:#111820;--deep:#0c1118;--line:#53606d;--faint:#b5c0ca;--ink:#e7edf3;--gold:#e5e9ef;--accent:#d9e3ed}
+html,body{width:100%;height:100%;margin:0;overflow:hidden;background:#0b0f15;color:var(--ink)}
+[hidden]{display:none!important}
+main,main:has(#atlas:not([hidden])){position:fixed;inset:0;width:100%;height:100%;max-width:none;padding:0;margin:0}
+#atlas,#atlas .layout,#atlas .atlas-card,#atlas .field{position:absolute;inset:0;width:100%;height:100%;min-height:0;max-height:none;min-width:0;margin:0;padding:0;border:0;aspect-ratio:auto}
+#atlas .field{background:#121b24;overflow:hidden;touch-action:none;cursor:crosshair}
+#terrain{background-color:#1b2731}
+#terrain>img{filter:saturate(.38) brightness(.84) contrast(1.12)}
+#terrain:after{background:linear-gradient(180deg,#0b14252b,transparent 35%,transparent 65%,#0b111c3b);box-shadow:none}
+#field:after{content:"";position:absolute;inset:0;z-index:6;pointer-events:none;box-shadow:inset 0 0 110px #03070b65}
+#field.magic-light #terrain>img{filter:saturate(.44) brightness(1.05) contrast(1.1)}
+.map-compass{position:absolute;z-index:8;top:24px;left:50%;transform:translateX(-50%);width:min(380px,34vw);height:32px;border-top:1px solid #dfe5eb;border-bottom:1px solid #dfe5eb;display:flex;align-items:center;justify-content:space-around;color:#fff;text-shadow:0 2px 6px #000;background:linear-gradient(90deg,transparent,#080c12c9,transparent);pointer-events:none;font:15px Georgia,serif}
+.map-compass i{width:4px;height:4px;transform:rotate(45deg);background:#dce1e5}
+.world-tools{position:absolute;z-index:12;top:20px;right:22px;display:flex;gap:8px;align-items:center}
+.world-tools button,.zoom button{background:#0b0f16ba;border:1px solid #828b95;border-radius:0;color:#e8edf2;padding:8px 11px;min-height:36px}
+.world-tools button:hover,.zoom button:hover{background:#3e4853c9}
+.world-tools button svg{width:18px;height:18px}
+#atlas .world-hud{top:20px;left:22px;display:flex;flex-direction:column;align-items:flex-start;max-width:245px;background:linear-gradient(90deg,#090e16da,transparent);border:0;border-left:1px solid #bec8d2;padding:9px 14px;gap:5px;color:#e4e9ef;z-index:9}
+.world-hud strong{font:18px Georgia,serif;text-shadow:0 2px 6px #000}
+.world-hud small{color:#c1cbd4;font-size:11px;letter-spacing:1.5px}
+.world-weather{display:flex;align-items:center;flex-wrap:wrap;gap:5px;font-size:11px;color:#c1cbd4}
+.world-weather svg{width:17px;height:17px}
+.world-hud button:disabled{display:none}
+#online{position:absolute;right:22px;top:65px;z-index:9;background:#0b1119ac;padding:5px 10px;font-size:11px;color:#cbd6e1}
+#account-controls{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);display:flex;gap:10px;padding:12px;background:#0b1119dd;border:1px solid #8e98a4;z-index:12}
+#atlas .zoom{position:absolute;top:auto;bottom:115px;right:22px;z-index:9;display:grid;gap:6px;border:0;background:transparent}
+#atlas #location{position:absolute;top:100px;right:22px;bottom:auto;max-height:calc(100% - 230px);width:min(330px,90vw);border:1px solid #98a1ac;background:#0c1118ed;box-shadow:0 18px 45px #0008;z-index:15;overflow:auto;backdrop-filter:blur(12px)}
+#atlas #location .scene{height:125px}
+#location .scene img{filter:saturate(.5)}
+.panel-close{position:absolute;right:7px;top:7px;width:32px;height:32px;background:#0b0f17dd;color:#e5e9ec;border:1px solid #8e98a4;font-size:22px;z-index:2}
+#location .locbody{padding:18px}
+#location .desc{color:#c2c9cf}
+#atlas #layer-menu{position:absolute;top:65px;right:22px;left:auto;z-index:16;background:#0b1018f0;border:1px solid #919ca8;padding:15px;color:#e2e8ee}
+#layer-menu label{display:flex;align-items:center;gap:10px;margin:6px 0}
+#pins .pin{background:transparent;color:#fff;border:0;border-radius:0;box-shadow:none;filter:drop-shadow(0 2px 2px #000) drop-shadow(0 0 3px #000);transform:translate(-50%,-50%) scale(var(--counter-zoom,1))}
+#pins .pin:before{display:none}
+#pins .pin svg{width:26px;height:26px}
+#pins .pin span{font-size:11px;color:#eef3f6;text-shadow:0 2px 4px #000,0 0 4px #000}
+#pins .pin.active{color:#fff;filter:drop-shadow(0 0 6px #eef5ff)}
+#pins .site-pin{background:transparent;border:0;box-shadow:none;color:#b8c5d0;transform:translate(-50%,-50%) scale(var(--counter-zoom,1));filter:drop-shadow(0 1px 2px #000)}
+#pins .site-pin i{font-size:16px}
+#pins .site-pin.known{color:#fff}
+#pins .site-pin.active{color:#fff;background:#1a293aaa}
+.world-player{z-index:7;border:1px solid #f1f3f5;background:#9eaed1}
+.world-player.self{width:13px;height:13px;background:#f3f5fa;border:2px solid #1c232d;box-shadow:0 0 0 1px #fff,0 0 9px #fff9;border-radius:50%}
+.world-player.self span{background:none;color:#fff;text-shadow:0 2px 4px #000}
+#vital-hud{bottom:max(28px,env(safe-area-inset-bottom));width:min(850px,83vw);background:none;padding:0 12px;z-index:10}
+.vital-bars{gap:clamp(12px,4vw,70px)}
+.vital-frame{height:14px;background:linear-gradient(#e9eef3,#616b78 24%,#181d24 48%,#89939f 76%,#e0e6ea)}
+.vital-caption{font-size:11px;color:#e1e5e8}
+.vital-top{font-size:12px;color:#f0f3f5}
+.vital-action{background:#0b1119ba;border-color:#788592;border-radius:0}
+.game-help{position:fixed;bottom:7px;left:50%;transform:translateX(-50%);z-index:10;color:#d0d5da;font-size:10px;text-shadow:0 2px 5px #000;white-space:nowrap;pointer-events:none}
+.map-credit{position:fixed;bottom:7px;left:10px;z-index:10;font-size:9px;color:#c9d1da;text-shadow:0 1px 3px #000}
+#game-menu{position:fixed;inset:0;z-index:30;background:linear-gradient(90deg,#070b10ed 0%,#080d15cb 38%,#080d1566 100%);backdrop-filter:blur(5px);display:flex;align-items:center;padding:clamp(20px,7vw,100px)}
+.game-menu-inner{width:min(390px,100%);max-height:92dvh;overflow:auto;border-left:1px solid #858e99;padding:18px 30px}
+.menu-kicker,.menu-subtitle{letter-spacing:3px;text-transform:uppercase;font-size:10px;color:#adb7c1}
+.game-menu-inner h1{font:clamp(48px,7vw,88px)/1 Georgia,serif;letter-spacing:5px;margin:14px 0 4px;color:#eef1f3}
+.game-menu-inner nav{height:auto;display:flex;flex-direction:column;gap:0;margin:28px 0 18px}
+.game-menu-inner nav button{padding:11px 6px;border:0;border-bottom:1px solid #7e89902d;border-radius:0;font:19px Georgia,serif;color:#dce2e7}
+.game-menu-inner nav button:hover,.game-menu-inner nav button:focus-visible{background:linear-gradient(90deg,#aebac42e,transparent);color:white}
+.game-menu-inner nav button:after{display:none}
+.game-menu-inner small{color:#aab4be}
+#other{position:fixed;inset:0;z-index:20;overflow:auto;background:linear-gradient(110deg,#090d15f5,#111b29e8);backdrop-filter:blur(7px);padding:75px clamp(14px,5vw,70px) 30px;color:#e6e9ed}
+#return-map{position:fixed;top:16px;left:clamp(14px,5vw,70px);z-index:21;padding:10px 15px;border:1px solid #8d98a4;background:#0c121ce0;color:#e7edf3}
+#return-map kbd{margin-left:10px;color:#a8b1bd}
+.menu-page .game-help,.menu-page .map-credit{display:none}
+.sheet,.inventory-sheet,.skill-sheet{background:#111821cc;border:1px solid #65707d;border-radius:0}
+dialog{background:linear-gradient(145deg,#161f2a,#0d1219);border:1px solid #b1bac4;color:#e0e5e9;box-shadow:0 12px 60px #000b;border-radius:0;max-height:92dvh;overflow:auto}
+dialog::backdrop{background:#080c14a6;backdrop-filter:blur(3px)}
+.kicker,.eyebrow,.race-origin{color:#b4c4d2}
+.btn,.outline,.quiet,.mini{border:1px solid #778493;border-radius:0;background:#111a23;color:#e4eaf0}
+.btn{background:linear-gradient(120deg,#354252,#1d2732)}
+.btn:hover,.outline:hover{background:#485768;color:#fff}
+.race-dossier,.race-card,.race-traits>div,.skill-constellation,.level-panel,.attribute-grid>div{background-color:#101822;border-color:#61707d}
+.race-card.chosen{border-color:#e4ebf2;box-shadow:0 0 0 1px #e4ebf2;background:#304052}
+input,select{background:#0b121b;color:#e0e5eb;border-color:#697787}
+.toast{z-index:40}
+@media(max-width:740px){.map-compass{top:100px;width:44vw}.world-tools{top:12px;right:10px;gap:4px}.world-tools button{padding:6px 8px;min-height:32px}.world-tools button span{display:none}#atlas .world-hud{left:10px;top:12px;max-width:44vw;padding:6px 8px}.world-hud strong{font-size:14px}#atlas .zoom{right:10px;bottom:115px}#atlas #location{right:10px;top:142px;max-height:calc(100% - 270px)}#vital-hud{width:96vw;bottom:25px}.vital-bars{gap:9px}.game-help{display:none}.vital-caption{font-size:9px}.game-menu-inner{padding:12px 20px}.game-menu-inner nav button{font-size:17px}#online{right:10px;top:55px}.map-credit{font-size:8px}#account-controls{width:max-content;max-width:94vw;flex-wrap:wrap;justify-content:center}}
+
