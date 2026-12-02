@@ -1,0 +1,16 @@
+/* Cart markers use the shared atlas transform but retain a fixed screen size. */
+#caravan-layer{position:absolute;inset:0;pointer-events:none;z-index:5}
+#caravan-layer .caravan-marker{position:absolute;transform:translate(-50%,-50%) scale(var(--counter-zoom,1));pointer-events:auto;display:grid;place-items:center;min-width:0;min-height:0;width:23px;height:20px;padding:0;border:1px solid #e8c994;border-radius:4px;background:#755534;color:#ffedc8;font-size:15px;line-height:1;box-shadow:0 2px 6px #000b;transition:left .1s linear,top .1s linear}
+#caravan-layer .caravan-marker.empty{background:#46515a;border-color:#acb8bd;color:#d4dde2}
+#caravan-layer .caravan-marker i{font-style:normal}
+#caravan-layer .caravan-marker span{display:none;position:absolute;bottom:calc(100% + 6px);left:50%;transform:translateX(-50%);white-space:nowrap;pointer-events:none;padding:6px 9px;border:1px solid #9a8868;background:#11171eef;color:#f2e7d3;font-size:11px;box-shadow:0 2px 8px #0009}
+#caravan-layer .caravan-marker:hover,#caravan-layer .caravan-marker:focus-visible{z-index:10;outline:1px solid #fff;outline-offset:2px}
+#caravan-layer .caravan-marker:hover span,#caravan-layer .caravan-marker:focus-visible span{display:block}
+#caravan-layer .caravan-marker[hidden]{display:none}
+.caravan-row{display:flex;gap:12px;align-items:center;justify-content:space-between;padding:10px 0;border-bottom:1px solid #58616a}
+.caravan-row>div{display:grid;gap:5px;flex:1}
+.caravan-row small{font-size:11px;color:#b9c3ca}.caravan-row b{color:#e2d3b9}
+.caravan-detail{margin:12px 0;padding:16px;border:1px solid #8b785c;background:linear-gradient(130deg,#30291e,#121b22)}
+.caravan-detail h3{margin:8px 0;color:#ead6b0}.caravan-detail p{font-size:12px;color:#bbc6cd}
+.caravan-delivery{color:#d5bb89!important}
+@media(prefers-reduced-motion:reduce){#caravan-layer .caravan-marker{transition:none}}

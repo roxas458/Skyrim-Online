@@ -53,3 +53,7 @@ public/data/settlement-economy.js defines profiles; public/economy.js is shared 
 ## Travelling NPC (0.8.4)
 
 public/data/npcs/travellers.js contains original resident profiles and map waypoint routes. public/npc-travel.js computes continuous segment interpolation, visit periods and a deterministic four-day round trip. npc-movement.js combines stationary and travelling residents; npcsAt remains the permanent home roster, npcsPresent is the current settlement roster. NPC actions use current presence, not the home id. Economy dashboards count guests and absences. Journal and map use shared server clock and stable NPC ids. No database migration or per-NPC writes.
+
+## Trade Caravans (0.8.5)
+
+public/data/caravans.js defines routes and manifests. public/caravans.js computes path interpolation and an immutable arrival time per cycle; deliveryStock only includes arrivals on the current game day. economy.js adds these deliveries to the baseline before the persisted player-trade delta; market-store includes a delivery revision so open market views refresh. No separate delivery write, no duplicated arrivals, no new migration. public/ui/caravan-map.js owns its marker layer; caravan-view.js renders route details, directory and settlement supply summaries. The simulation treats production reserves and retail stocks as separate; carryover and finite wholesale inventory are future work.

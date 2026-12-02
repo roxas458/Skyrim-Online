@@ -42,17 +42,18 @@ test("delivery reduces price pressure and keeps player purchases in the same del
  assert.equal(stockState(c.to,shop,item,t,delta-1).count,stockState(c.to,shop,item,t,delta).count-1);
 });
 test("server buy consumes delivered stock without creating extra shipment",()=>{
- const t=at(c,p.arrive),h=createHero("Путник",0),id="dwarvenIngot",item=goods.find(g=>g.id===id),shop=shops(c.to)[0];
- let open=t;while(Math.floor(open/60000)%24<8||Math.floor(open/60000)%24>=18)open+=60000;
- // Select the most recent cycle that delivers during business hours, or verify its next open period if delivery is still valid.
+ const c=caravans.find(c=>c.id==="quarry"),p=caravanPlan(c),open=at(c,p.arrive)+1000,h=createHero("Путник",0),id="goldIngot",item=goods.find(g=>g.id===id),shop=shops(c.to)[0];
  const day=economyDay(open),delivered=deliveryStock(c.to,"market",id,open);
- if(delivered>0){
-  h.position={...location(c.to)};h.gold=10000;
-  const delta=-stockBase(c.to,shop,item,open),ctx={market:{place:c.to,day,deltas:{["market:"+id]:delta}}};
-  act(h,{type:"buy",item:id},open,ctx);assert.equal(ctx.trade.nextDelta,delta-1);assert.equal(h.inventory[id],1);
-  assert.equal(stockState(c.to,shop,item,open,ctx.trade.nextDelta).count,delivered-1);
- }else{
-  assert.equal(deliveredToday(c,open),false);
-  assert.equal(stockState(c.to,shop,item,open).delivered,0);
- }
+ assert.ok(delivered>0);h.position={...location(c.to)};h.gold=10000;
+ const delta=-stockBase(c.to,shop,item,open),ctx={market:{place:c.to,day,deltas:{["market:"+id]:delta}}};
+ act(h,{type:"buy",item:id},open,ctx);assert.equal(ctx.trade.nextDelta,delta-1);assert.equal(h.inventory[id],1);
+ assert.equal(stockState(c.to,shop,item,open,ctx.trade.nextDelta).count,delivered-1);
+});
+
+test("caravan directory, destination panels and cargo render read-only details",async()=>{
+ const {caravanDialog,settlementTradeRows}=await import("../public/ui/caravan-view.js");
+ let html="";const btn=(label,key)=>label+":"+key,ctx={now:()=>at(c,p.arrive),esc:String,btn,shell:(title,body)=>{html=title+body;},notify:()=>{throw Error("unexpected notification")}};
+ caravanDialog("caravan-directory",ctx);for(const route of caravans)assert.ok(html.includes(route.name));
+ caravanDialog("caravan:"+c.id,ctx);assert.ok(html.includes("caravan-locate:"+c.id));assert.ok(html.includes("Двемерский слиток"));
+ assert.ok(settlementTradeRows(c.to,ctx.now(),String,btn).includes(c.name));
 });
