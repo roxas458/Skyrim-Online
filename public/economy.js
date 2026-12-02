@@ -3,6 +3,7 @@ import {shops,shopAllows} from "./settlements.js";
 import {npcsAt} from "./npcs.js";
 import {npcMotion,npcsPresent} from "./npc-movement.js";
 import {economyProfiles} from "./data/settlement-economy.js";
+import {deliveryStock} from "./caravans.js";
 export const economyDay=now=>Math.floor(now/1440000);
 export const categories={food:"Пища",ingredients:"Ингредиенты",materials:"Материалы",equipment:"Броня и одежда",weapons:"Оружие",potions:"Зелья",books:"Книги",misc:"Прочее"};
 const hash=s=>[...s].reduce((n,c)=>(Math.imul(n,31)+c.charCodeAt(0))>>>0,0);
@@ -19,7 +20,8 @@ export function stockBase(place,shop,item,now){
 }
 export function stockState(place,shop,item,now,delta=0){
  const base=stockBase(place,shop,item,now);
- return {base,count:Math.max(0,base+delta),capacity:base*2+20};
+ const delivered=base?deliveryStock(place,shop.id,item.id,now):0;
+ return {base,delivered,count:Math.max(0,base+delivered+delta),capacity:base*2+20+delivered};
 }
 export function economyQuote(item,place,shop,now,hero,delta=0){
  const base=tradeQuote(item,place,now,hero),stock=stockState(place,shop,item,now,delta);

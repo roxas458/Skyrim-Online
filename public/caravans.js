@@ -1,0 +1,51 @@
+import {caravans} from "./data/caravans.js";
+import {location,pointOf,distance,goods} from "./world.js";
+import {pointAlong} from "./npc-travel.js";
+export {caravans};
+export const CARAVAN_DAY=1440000,CARAVAN_CYCLE=3*CARAVAN_DAY,CARAVAN_SPEED=.055;
+const mod=(n,m)=>((n%m)+m)%m;
+function makePath(points){
+ let length=0;const segments=[];
+ for(let i=1;i<points.length;i++){
+  const from=points[i-1],to=points[i],size=distance(from,to);
+  if(size>0){segments.push({from,to,start:length,end:length+size,size});length+=size;}
+ }
+ return {points,segments,length};
+}
+const plans=new Map(caravans.map(c=>{
+ const points=c.route.map(id=>pointOf(location(id))),outbound=makePath(points),inbound=makePath([...points].reverse());
+ const duration=Math.ceil(outbound.length/CARAVAN_SPEED*1000),depart=6*60000,arrive=depart+duration,returnAt=arrive+6*60000,homeAt=returnAt+duration;
+ if(homeAt>=CARAVAN_CYCLE)throw Error("Caravan cycle too short: "+c.id);
+ return [c.id,{outbound,inbound,duration,depart,arrive,returnAt,homeAt,offset:(c.index%3)*CARAVAN_DAY+(c.index%5)*60000}];
+}));
+export const caravanById=id=>caravans.find(c=>c.id===id);
+export const caravanPlan=c=>plans.get(c.id);
+export function caravanMotion(c,now){
+ const p=caravanPlan(c),phase=mod(now+p.offset,CARAVAN_CYCLE);
+ const stage=phase<p.depart||phase>=p.homeAt?"home":phase<p.arrive?"outbound":phase<p.returnAt?"unloading":"return";
+ const nextIn=stage==="home"?(phase<p.depart?p.depart-phase:CARAVAN_CYCLE-phase+p.depart):stage==="outbound"?p.arrive-phase:stage==="unloading"?p.returnAt-phase:p.homeAt-phase;
+ const moving=stage==="outbound"||stage==="return";
+ const position=stage==="outbound"?pointAlong(p.outbound,(phase-p.depart)/p.duration):stage==="return"?pointAlong(p.inbound,(phase-p.returnAt)/p.duration):stage==="unloading"?{...p.outbound.points.at(-1)}:{...p.outbound.points[0]};
+ return {id:c.id,stage,moving,position,nextIn,from:stage==="return"?c.to:c.from,to:stage==="return"?c.from:c.to,loaded:stage==="home"||stage==="outbound",cargo:stage==="home"||stage==="outbound"?c.cargo:{},activity:{home:"Подготовка груза",outbound:"Доставка товаров",unloading:"Груз доставлен",return:"Возвращается без груза"}[stage]};
+}
+// Arrival is a pure event derived from the shared clock, never an increment on read.
+// Only deliveries in the current game day are included in the daily market stock.
+export function arrivalAtOrBefore(c,now){
+ const p=caravanPlan(c),epoch=p.arrive-p.offset;
+ return epoch+Math.floor((now-epoch)/CARAVAN_CYCLE)*CARAVAN_CYCLE;
+}
+export function deliveredToday(c,now){
+ return arrivalAtOrBefore(c,now)>=Math.floor(now/CARAVAN_DAY)*CARAVAN_DAY;
+}
+const inboundByPlace=new Map();
+for(const c of caravans){if(!inboundByPlace.has(c.to))inboundByPlace.set(c.to,[]);inboundByPlace.get(c.to).push(c);}
+export function deliveryStock(place,shop,item,now){
+ return (inboundByPlace.get(place)||[]).reduce((sum,c)=>sum+(c.shop===shop&&deliveredToday(c,now)?c.cargo[item]||0:0),0);
+}
+export function deliveryRevision(place,now){
+ return (inboundByPlace.get(place)||[]).filter(c=>deliveredToday(c,now)).map(c=>c.id+":"+arrivalAtOrBefore(c,now)).join("|");
+}
+export function settlementCaravans(place,now){
+ return caravans.filter(c=>c.from===place||c.to===place).map(c=>({caravan:c,motion:caravanMotion(c,now),incoming:c.to===place,delivered:c.to===place&&deliveredToday(c,now)}));
+}
+export function cargoManifest(c){return Object.entries(c.cargo).map(([id,quantity])=>({id,quantity,name:goods.find(g=>g.id===id)?.name||id}));}

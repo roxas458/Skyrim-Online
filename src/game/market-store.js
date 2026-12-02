@@ -1,11 +1,12 @@
 import {economyDay,stockKey} from "../../public/economy.js";
 import {currentLocation,city} from "../../public/world.js";
+import {deliveryRevision} from "../../public/caravans.js";
 const q=(db,sql,...args)=>db.prepare(sql).bind(...args);
 export async function readMarket(db,hero,now){
  const place=currentLocation(hero)?.id,day=economyDay(now);
  if(!city(place))return {place:null,day,deltas:{}};
  const rows=(await q(db,"SELECT shop,item,delta FROM market_stock WHERE place=? AND day=?",place,day).all()).results;
- return {place,day,deltas:Object.fromEntries(rows.map(r=>[stockKey(r.shop,r.item),r.delta]))};
+ return {place,day,deliveryRevision:deliveryRevision(place,now),deltas:Object.fromEntries(rows.map(r=>[stockKey(r.shop,r.item),r.delta]))};
 }
 export async function saveTrade(db,row,hero,trade,now){
  const {place,shop,item,day,delta,nextDelta}=trade;
