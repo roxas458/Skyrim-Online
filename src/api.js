@@ -1,0 +1,256 @@
+import {
+  GameError,
+  check,
+  createHero,
+  act,
+  arrive,
+  publicHero,
+} from "./game.js";
+import { messages, climate } from "../public/world.js";
+const encode = new TextEncoder();
+const hex = (bytes) =>
+  Array.from(new Uint8Array(bytes), (b) =>
+    b.toString(16).padStart(2, "0"),
+  ).join("");
+const random = (n) => hex(crypto.getRandomValues(new Uint8Array(n)));
+async function digest(text) {
+  return hex(await crypto.subtle.digest("SHA-256", encode.encode(text)));
+}
+async function passwordHash(secret, salt) {
+  const key = await crypto.subtle.importKey(
+    "raw",
+    encode.encode(secret),
+    "PBKDF2",
+    false,
+    ["deriveBits"],
+  );
+  return hex(
+    await crypto.subtle.deriveBits(
+      {
+        name: "PBKDF2",
+        salt: encode.encode(salt),
+        iterations: 100000,
+        hash: "SHA-256",
+      },
+      key,
+      256,
+    ),
+  );
+}
+function equalHash(a, b) {
+  let d = a.length ^ b.length;
+  for (let i = 0; i < a.length; i++) d |= a.charCodeAt(i) ^ b.charCodeAt(i);
+  return d === 0;
+}
+export function json(data, status = 200, extra = {}) {
+  return new Response(JSON.stringify(data), {
+    status,
+    headers: {
+      "content-type": "application/json; charset=utf-8",
+      "cache-control": "no-store",
+      ...extra,
+    },
+  });
+}
+const q = (db, sql, ...args) => db.prepare(sql).bind(...args);
+function cookie(req, value, age) {
+  return (
+    "skyrim_session=" +
+    value +
+    "; Path=/; HttpOnly; SameSite=Lax; Max-Age=" +
+    age +
+    (new URL(req.url).protocol === "https:" ? "; Secure" : "")
+  );
+}
+async function account(req, db, now) {
+  const key = (req.headers.get("cookie") || "").match(
+    /(?:^|;\s*)skyrim_session=([a-f0-9]{64})(?=;|$)/,
+  )?.[1];
+  if (!key) return null;
+  return q(
+    db,
+    "SELECT u.id,u.state,u.version,u.seen FROM users u JOIN sessions s ON u.id=s.user WHERE s.key=? AND s.expires>?",
+    await digest(key),
+    now,
+  ).first();
+}
+export async function snapshot(req, db, touch = true) {
+  const now = Date.now(),
+    row = await account(req, db, now);
+  let hero = null;
+  if (row) {
+    hero = JSON.parse(row.state);
+    if (arrive(hero, now)) {
+      const save = await q(
+        db,
+        "UPDATE users SET state=?,version=version+1,seen=? WHERE id=? AND version=?",
+        JSON.stringify(hero),
+        now,
+        row.id,
+        row.version,
+      ).run();
+      if (!save.meta.changes) return snapshot(req, db, touch);
+    } else if (touch && now - row.seen > 12000) {
+      await q(db, "UPDATE users SET seen=? WHERE id=?", now, row.id).run();
+    }
+  }
+  const visitors = (
+    await q(
+      db,
+      "SELECT state FROM users WHERE seen>? ORDER BY seen DESC LIMIT 100",
+      now - 45000,
+    ).all()
+  ).results.map((u) => publicHero(JSON.parse(u.state), now));
+  const chat = (
+    await q(
+      db,
+      "SELECT id,name,place,message,time FROM chat ORDER BY id DESC LIMIT 24",
+    ).all()
+  ).results.reverse();
+  return { hero, visitors, chat, now, climate: climate(now) };
+}
+export async function api(req, db) {
+  try {
+    const url = new URL(req.url),
+      now = Date.now();
+    if (req.method === "GET" && url.pathname === "/api/world")
+      return json(await snapshot(req, db));
+    check(req.method === "POST", "Метод недоступен.", 405);
+    check(
+      !req.headers.get("origin") || req.headers.get("origin") === url.origin,
+      "Источник запроса не совпадает.",
+      403,
+    );
+    check(
+      req.headers.get("content-type")?.startsWith("application/json"),
+      "Требуется JSON.",
+      415,
+    );
+    const raw = await req.text();
+    check(raw.length < 4096, "Слишком большой запрос.", 413);
+    let b;
+    try {
+      b = JSON.parse(raw);
+    } catch {
+      throw new GameError("Ошибка в данных запроса.");
+    }
+    check(b && typeof b === "object" && !Array.isArray(b), "Требуется объект.");
+    if (["/api/register", "/api/login"].includes(url.pathname)) {
+      const handle =
+        typeof b.name === "string"
+          ? b.name.trim().normalize("NFC").toLowerCase()
+          : "";
+      check(
+        handle.length >= 2 &&
+          handle.length <= 24 &&
+          typeof b.password === "string" &&
+          b.password.length >= 10 &&
+          b.password.length <= 128,
+        "Укажи имя героя и пароль длиной от 10 до 128 символов.",
+      );
+      let user;
+      if (url.pathname === "/api/register") {
+        const h = createHero(b.name.normalize("NFC"), b.race),
+          salt = random(16),
+          hash = await passwordHash(b.password, salt);
+        const insert = await q(
+          db,
+          "INSERT INTO users (handle,salt,password,state,seen) VALUES (?,?,?,?,?) ON CONFLICT(handle) DO NOTHING RETURNING id",
+          handle,
+          salt,
+          hash,
+          JSON.stringify(h),
+          now,
+        ).first();
+        check(insert, "Имя уже занято.", 409);
+        user = insert.id;
+      } else {
+        const row = await q(
+          db,
+          "SELECT id,salt,password FROM users WHERE handle=?",
+          handle,
+        ).first();
+        const hash = await passwordHash(
+          b.password,
+          row?.salt || "d985c0eea6238725b002618a573a3843",
+        );
+        check(
+          row && equalHash(hash, row.password),
+          "Проверь имя и пароль.",
+          401,
+        );
+        user = row.id;
+      }
+      const token = random(32);
+      await q(
+        db,
+        "INSERT INTO sessions (key,user,expires) VALUES (?,?,?)",
+        await digest(token),
+        user,
+        now + 2592000000,
+      ).run();
+      return json({ ok: true }, 200, {
+        "set-cookie": cookie(req, token, 2592000),
+      });
+    }
+    const row = await account(req, db, now);
+    check(row, "Сначала войди в игру.", 401);
+    if (url.pathname === "/api/logout") {
+      const token = req.headers
+        .get("cookie")
+        .match(/(?:^|;\s*)skyrim_session=([a-f0-9]{64})/)[1];
+      await q(
+        db,
+        "DELETE FROM sessions WHERE key=?",
+        await digest(token),
+      ).run();
+      return json({ ok: true }, 200, { "set-cookie": cookie(req, "", 0) });
+    }
+    if (url.pathname === "/api/action") {
+      const hero = act(JSON.parse(row.state), b, now);
+      const save = await q(
+        db,
+        "UPDATE users SET state=?,version=version+1,seen=? WHERE id=? AND version=?",
+        JSON.stringify(hero),
+        now,
+        row.id,
+        row.version,
+      ).run();
+      check(save.meta.changes, "Состояние изменилось. Повтори действие.", 409);
+      return json({ hero });
+    }
+    if (url.pathname === "/api/chat") {
+      check(Number.isInteger(b.phrase) && messages[b.phrase], "Выбери фразу.");
+      const h = JSON.parse(row.state);
+      arrive(h, now);
+      const saved = await q(
+        db,
+        "INSERT INTO chat (name,place,message,time) SELECT ?,?,?,? WHERE NOT EXISTS (SELECT 1 FROM chat WHERE name=? AND time>?)",
+        h.name,
+        h.place,
+        messages[b.phrase],
+        now,
+        h.name,
+        now - 2000,
+      ).run();
+      check(
+        saved.meta.changes,
+        "Подожди пару секунд перед новой репликой.",
+        429,
+      );
+      return json({ ok: true });
+    }
+    throw new GameError("Страница не найдена.", 404);
+  } catch (e) {
+    if (!(e instanceof GameError)) console.error("World API:", e.message);
+    return json(
+      {
+        error:
+          e instanceof GameError
+            ? e.message
+            : "Сервер не смог обработать запрос.",
+      },
+      e.status || 500,
+    );
+  }
+}

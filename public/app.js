@@ -1,0 +1,823 @@
+import {
+  cities,
+  city,
+  races,
+  factions,
+  goods,
+  level,
+  messages,
+  travelTime,
+  climate,
+  price,
+  reward,
+} from "./world.js";
+import { icon, emblem } from "./icons.js";
+const $ = (s) => document.querySelector(s),
+  $$ = (s) => [...document.querySelectorAll(s)];
+const escapeHTML = (v) =>
+  String(v ?? "").replace(
+    /[&<>"']/g,
+    (c) =>
+      ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[
+        c
+      ],
+  );
+const esc = escapeHTML;
+let state = {
+    hero: null,
+    visitors: [],
+    chat: [],
+    now: Date.now(),
+    climate: climate(),
+  },
+  selected = "whiterun",
+  page = "atlas",
+  dialog = "",
+  socket,
+  connected = false,
+  delta = 0,
+  zoom = 1,
+  pan = { x: 0, y: 0 },
+  drag = null,
+  toastTimer,
+  waiting = false,
+  chatScope = "global";
+const now = () => Date.now() + delta;
+const h = () => state.hero;
+const btn = (label, action, style = "outline", symbol = "") =>
+  '<button class="' +
+  style +
+  '" data-do="' +
+  action +
+  '">' +
+  (symbol ? icon(symbol, 17) : "") +
+  esc(label) +
+  "</button>";
+const note = (title, desc, action, symbol) =>
+  '<button class="note" data-do="' +
+  action +
+  '"><span class="symbol">' +
+  icon(symbol, 21) +
+  "</span><span><strong>" +
+  esc(title) +
+  "</strong><small>" +
+  esc(desc) +
+  "</small></span></button>";
+const qname = (q) => (q ? city(q).quest : "");
+$("#emblem").innerHTML = emblem;
+$$("[data-icon]").forEach((i) => (i.innerHTML = icon(i.dataset.icon)));
+const paths = [
+  "markarth falkreath whiterun",
+  "markarth morthal solitude",
+  "morthal whiterun windhelm riften",
+  "morthal dawnstar winterhold windhelm",
+  "falkreath riften",
+];
+$("#routes").innerHTML =
+  '<svg viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">' +
+  paths
+    .map(
+      (path) =>
+        '<polyline points="' +
+        path
+          .split(" ")
+          .map((id) => city(id).x + "," + city(id).y)
+          .join(" ") +
+        '" fill="none" stroke="#dac49d" stroke-width="1.5" stroke-dasharray="3 5" vector-effect="non-scaling-stroke" opacity=".54"/>',
+    )
+    .join("") +
+  "</svg>";
+function notify(msg, bad = false) {
+  const t = $("#toast");
+  t.textContent = msg;
+  t.className = "toast visible" + (bad ? " bad" : "");
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => (t.className = "toast"), 3400);
+}
+function choose(id) {
+  selected = id;
+  renderMap();
+  if (zoom > 1) focusPin();
+}
+function renderMap() {
+  const c = city(selected),
+    hero = h();
+  $("#pins").innerHTML = cities
+    .map((p) => {
+      const n = state.visitors.filter(
+        (v) => v.place === p.id && !v.journey,
+      ).length;
+      return (
+        '<button class="pin ' +
+        (p.id === selected ? "active" : "") +
+        '" style="left:' +
+        p.x +
+        "%;top:" +
+        p.y +
+        '%" aria-pressed="' +
+        (p.id === selected) +
+        '" aria-label="' +
+        esc(p.name) +
+        '" data-city="' +
+        p.id +
+        '">' +
+        icon(p.sigil) +
+        "<span>" +
+        p.name +
+        "</span>" +
+        (n ? "<em>" + n + "</em>" : "") +
+        "</button>"
+      );
+    })
+    .join("");
+  const current = hero?.place === c.id,
+    trip = hero?.journey;
+  const action = !hero
+    ? "Создать персонажа"
+    : trip
+      ? "В пути"
+      : current
+        ? "Исследовать город"
+        : "Отправиться в путь";
+  $("#location").innerHTML =
+    '<div class="scene"><img src="/art/' +
+    c.id +
+    '.webp" alt="Пейзаж города ' +
+    c.name +
+    '"><span class="scene-label">' +
+    icon("pin", 14) +
+    ' Выбранная локация</span></div><div class="locbody"><div class="kicker">' +
+    esc(c.kind) +
+    "</div><h2>" +
+    esc(c.name) +
+    '</h2><p class="desc">' +
+    esc(c.desc) +
+    '</p><div class="metalrule"></div><div class="datarow"><span>Владение</span><b>' +
+    esc(c.hold.replace("Владение ", "")) +
+    '</b></div><div class="datarow"><span>' +
+    (hero && !current ? "Время пути" : "Житель города") +
+    "</span><b>" +
+    (hero && !current
+      ? travelTime(hero.place, c.id, hero.race) + " сек."
+      : esc(c.npc) + " · " + esc(c.role)) +
+    "</b></div>" +
+    (trip ? '<p class="route-status" data-timer></p>' : "") +
+    '<button class="btn" data-do="enter" ' +
+    (trip ? "disabled" : "") +
+    ">" +
+    icon(!hero ? "profile" : current ? "compass" : "boot", 18) +
+    action +
+    "</button></div>";
+  const quest = hero?.quest ? city(hero.quest) : c;
+  $("#notes-list").innerHTML =
+    note(
+      quest.quest,
+      hero?.quest
+        ? "Цель · " + city(quest.to).name
+        : "Поручение · " + quest.name,
+      "quest",
+      "feather",
+    ) +
+    note("Городские слухи", c.name + " · " + c.npc, "rumor", "book") +
+    note("У походного костра", "Путешественники и разговоры", "chat", "chat");
+  tick();
+}
+function renderHeader() {
+  const cl = state.climate;
+  $("#skytime").textContent =
+    cl.phase + " · " + String(cl.hour).padStart(2, "0") + ":00";
+  $("#skyweather").textContent = cl.weather;
+  $("#skyicon").innerHTML = icon(cl.phase === "Ночь" ? "moon" : "sun", 27);
+  $("#online").classList.toggle("connected", connected);
+  $("#online span:last-child").textContent = connected
+    ? "В мире · " + state.visitors.length
+    : "Связь с миром…";
+  document.querySelectorAll("nav button").forEach((b) => {
+    b.classList.toggle("current", b.dataset.nav === page);
+    if (b.dataset.nav === page) b.setAttribute("aria-current", "page");
+    else b.removeAttribute("aria-current");
+  });
+}
+function other() {
+  const hero = h();
+  const el = $("#other");
+  if (!hero) {
+    el.innerHTML =
+      '<div class="sheet"><h2>' +
+      (page === "journal" ? "Журнал путешественника" : "Твой персонаж") +
+      "</h2><p>" +
+      (page === "journal"
+        ? "Здесь сохраняются поручения, награды и история посещённых городов."
+        : "Выбери один из десяти народов Тамриэля и начни путешествие в Вайтране.") +
+      "</p>" +
+      btn("Создать персонажа", "register", "btn", "profile") +
+      " " +
+      btn("Войти", "login") +
+      "</div>";
+    return;
+  }
+  if (page === "journal") {
+    const active = city(hero.quest);
+    el.innerHTML =
+      '<div class="sheet sheet-grid"><div><div class="kicker">Поручения</div><h2>Путевой журнал</h2><h3>Текущее задание</h3>' +
+      (active
+        ? "<p><b>" +
+          esc(active.quest) +
+          "</b><br>Доставь " +
+          esc(active.cargo.toLowerCase()) +
+          " в город " +
+          city(active.to).name +
+          ".</p>" +
+          btn("Показать цель на карте", "goal")
+        : "<p>Поговори с жителем города, чтобы взять поручение.</p>" +
+          btn("К своему городу", "home")) +
+      "<h3>Выполнено · " +
+      hero.completed.length +
+      " из 9</h3>" +
+      (hero.completed.length
+        ? '<ul class="list">' +
+          hero.completed
+            .map((id) => "<li>" + esc(qname(id)) + "</li>")
+            .join("") +
+          "</ul>"
+        : "<p>Первая награда ещё впереди.</p>") +
+      "</div><div><h3>Хроника путешествий</h3>" +
+      (hero.history.length
+        ? hero.history
+            .map((x) => '<div class="row">' + esc(x.text) + "</div>")
+            .join("")
+        : "<p>Путешествие началось в Вайтране.</p>") +
+      "</div></div>";
+  } else {
+    el.innerHTML =
+      '<div class="sheet sheet-grid"><div><div class="kicker">' +
+      esc(races[hero.race][0]) +
+      " · Уровень " +
+      level(hero.xp) +
+      "</div><h2>" +
+      esc(hero.name) +
+      "</h2><p>" +
+      esc(races[hero.race][1]) +
+      ". " +
+      esc(races[hero.race][2]) +
+      '</p><div class="row"><span>Опыт до нового уровня</span><b>' +
+      (hero.xp % 50) +
+      ' / 50</b></div><div class="row"><span>Септимы</span><b>' +
+      hero.gold +
+      '</b></div><div class="row"><span>Посещено владений</span><b>' +
+      hero.visited.length +
+      ' / 9</b></div><div class="row"><span>Фракция</span><b>' +
+      esc(hero.faction || "Вольный странник") +
+      '</b></div><div class="dlg-actions">' +
+      (!hero.faction ? btn("Выбрать фракцию", "factions") : "") +
+      btn("Выйти из аккаунта", "logout") +
+      "</div></div><div><h3>Дорожная сумка</h3>" +
+      goods
+        .map(
+          (g) =>
+            '<div class="row"><span>' +
+            icon(g.icon, 16) +
+            " " +
+            esc(g.name) +
+            "</span><b>" +
+            Number(hero.inventory[g.id] || 0) +
+            "</b></div>",
+        )
+        .join("") +
+      (hero.quest
+        ? '<div class="row"><span>' +
+          esc(city(hero.quest).cargo) +
+          "</span><small>Поручение</small></div>"
+        : "") +
+      '<div class="dlg-actions">' +
+      btn("Посетить рынок", "market", "outline", "coin") +
+      "</div></div></div>";
+  }
+}
+function go(next) {
+  page = next;
+  $("#page-title").textContent = {
+    atlas: "Атлас мира",
+    journal: "Журнал",
+    profile: "Персонаж",
+  }[page];
+  $("#atlas").hidden = page !== "atlas";
+  $("#other").hidden = page === "atlas";
+  renderHeader();
+  if (page !== "atlas") other();
+  else renderMap();
+}
+function shell(title, body, kicker = "Скайрим Онлайн") {
+  $("#dialog-content").innerHTML =
+    '<div class="kicker">' +
+    esc(kicker) +
+    '</div><div class="dlg-title"><h2>' +
+    esc(title) +
+    '</h2><button class="close" data-do="close" aria-label="Закрыть">' +
+    icon("x") +
+    "</button></div>" +
+    body +
+    '<p class="error" id="form-error" role="alert"></p>';
+  if (!$("#modal").open) $("#modal").showModal();
+}
+function close() {
+  dialog = "";
+  $("#modal").close();
+}
+function tick() {
+  const j = h()?.journey;
+  if (j)
+    $$("[data-timer]").forEach(
+      (el) =>
+        (el.textContent =
+          "Путь в " +
+          city(j.to).name +
+          " · " +
+          Math.max(0, Math.ceil((j.end - now()) / 1000)) +
+          " сек."),
+    );
+}
+function chatBody() {
+  const entries = state.chat.filter(
+    (e) => chatScope === "global" || e.place === h()?.place,
+  );
+  return entries.length
+    ? entries
+        .map(
+          (e) =>
+            "<p><b>" +
+            esc(e.name) +
+            '</b> <span class="subtle">· ' +
+            esc(city(e.place).name) +
+            "</span><br>" +
+            esc(e.message) +
+            "</p>",
+        )
+        .join("")
+    : "<p>У костра пока тихо.</p>";
+}
+function show(key) {
+  dialog = key;
+  const hero = h(),
+    c = city(selected),
+    local = city(hero?.place || selected),
+    quest = city(hero?.quest);
+  if (key === "register" || key === "login") {
+    const register = key === "register";
+    shell(
+      register ? "Создание персонажа" : "Возвращение в Скайрим",
+      '<form id="account-form"><label>Имя героя<input name="name" autocomplete="username" required minlength="2" maxlength="24" placeholder="Например, Рунар"></label>' +
+        (register
+          ? '<label>Народ<select name="race">' +
+            races
+              .map(
+                (r, i) =>
+                  '<option value="' + i + '">' + esc(r[0]) + "</option>",
+              )
+              .join("") +
+            '</select></label><p class="subtle" id="race-info">' +
+            esc(races[0][2]) +
+            "</p>"
+          : "") +
+        '<label>Пароль<input type="password" name="password" minlength="10" maxlength="128" required autocomplete="' +
+        (register ? "new-password" : "current-password") +
+        '" placeholder="От 10 символов"></label><button class="btn">' +
+        (register ? "Начать путешествие" : "Войти в игру") +
+        '</button></form><div class="dlg-actions">' +
+        btn(
+          register ? "Уже есть герой? Войти" : "Создать нового героя",
+          register ? "login" : "register",
+          "link",
+        ) +
+        "</div>",
+      "Персонаж",
+    );
+  } else if (key === "city") {
+    shell(
+      local.name,
+      "<p>" +
+        esc(local.desc) +
+        '</p><div class="dlg-actions">' +
+        btn("Поговорить · " + local.npc, "talk", "btn", "chat") +
+        btn("Рынок", "market", "outline", "coin") +
+        btn("Собрать ресурс", "gather", "outline", "flower") +
+        "</div>",
+      local.kind,
+    );
+  } else if (key === "talk" || key === "first-talk" || key === "rumor") {
+    const p = key === "rumor" ? c : local;
+    const met = hero?.talked.includes(p.id);
+    shell(
+      p.npc,
+      "<p>«" +
+        esc(
+          key === "rumor"
+            ? p.rumor
+            : quest?.to === p.id
+              ? "Вижу печать на свёртке. Это мне?"
+              : met && key !== "first-talk"
+                ? "И снова здравствуй, путник. Что привело тебя сегодня?"
+                : p.line,
+        ) +
+        '»</p><div class="dlg-actions">' +
+        (key !== "rumor"
+          ? btn(
+              quest?.to === p.id ? "Передать посылку" : "Есть ли работа?",
+              quest?.to === p.id ? "deliver" : "quest",
+              "btn",
+            ) + btn("Что слышно в городе?", "rumor")
+          : hero?.place === p.id && !hero.journey
+            ? btn("Спросить о поручении", "quest")
+            : btn("Закрыть", "close")) +
+        "</div>",
+      p.name + " · " + p.role,
+    );
+  } else if (key === "quest") {
+    const p = quest || c,
+      there = hero?.place === p.id && !hero?.journey,
+      atGoal = quest && hero.place === p.to && !hero.journey;
+    shell(
+      p.quest,
+      "<p>«" +
+        esc(p.line) +
+        '»</p><div class="row"><span>Адресат</span><b>' +
+        esc(city(p.to).npc) +
+        " · " +
+        esc(city(p.to).name) +
+        '</b></div><div class="row"><span>Награда</span><b>' +
+        (25 + reward(hero?.race, "gold")) +
+        " септ. · " +
+        (25 + reward(hero?.race, "xp")) +
+        ' опыта</b></div><div class="dlg-actions">' +
+        (!hero
+          ? btn("Создать персонажа", "register", "btn")
+          : hero.completed.includes(p.id)
+            ? "<span>Поручение выполнено.</span>"
+            : atGoal
+              ? btn("Передать посылку", "deliver", "btn")
+              : quest
+                ? btn("Показать цель", "goal", "btn")
+                : there
+                  ? btn("Принять поручение", "accept", "btn")
+                  : btn("Показать город", "questplace", "btn")) +
+        "</div>",
+      p.name + " · " + p.npc,
+    );
+  } else if (key === "market") {
+    if (!hero) return show("register");
+    shell(
+      "Городской рынок",
+      "<p>" +
+        esc(local.name) +
+        " · В кошельке " +
+        hero.gold +
+        " септимов</p>" +
+        goods
+          .map(
+            (g) =>
+              '<div class="row"><b>' +
+              esc(g.name) +
+              "</b><small>В сумке " +
+              (hero.inventory[g.id] || 0) +
+              '</small></div><div class="dlg-actions">' +
+              btn("Купить · " + price(g, local.id, now()), "buy-" + g.id) +
+              btn(
+                "Продать · " + (price(g, local.id, now()) - 3),
+                "sell-" + g.id,
+              ) +
+              "</div>",
+          )
+          .join(""),
+      "Торговля",
+    );
+  } else if (key === "factions") {
+    shell(
+      "Вступить во фракцию",
+      '<form id="faction-form"><label>Организация<select name="faction">' +
+        factions.map((f) => "<option>" + esc(f) + "</option>").join("") +
+        '</select></label><p class="subtle">Выбранная принадлежность сохранится в профиле героя.</p><button class="btn">Принести присягу</button></form>',
+      "Фракции",
+    );
+  } else if (key === "chat") {
+    shell(
+      "У походного костра",
+      '<p class="subtle" id="who"></p><div class="tabs">' +
+        btn(
+          "Весь мир",
+          "global",
+          "outline " + (chatScope === "global" ? "chosen" : ""),
+        ) +
+        (hero
+          ? btn(
+              "Мой город",
+              "local",
+              "outline " + (chatScope === "local" ? "chosen" : ""),
+            )
+          : "") +
+        '</div><div class="chat-log">' +
+        chatBody() +
+        "</div>" +
+        (hero
+          ? '<form id="chat-form"><label>Реплика<select name="phrase">' +
+            messages
+              .map(
+                (m, i) => '<option value="' + i + '">' + esc(m) + "</option>",
+              )
+              .join("") +
+            '</select></label><button class="btn">Сказать</button></form>'
+          : btn("Создать персонажа", "register", "btn")),
+      "Общение",
+    );
+    updateChat();
+  }
+}
+function updateChat() {
+  if (dialog !== "chat") return;
+  $("#who").textContent = state.visitors.length
+    ? "Сейчас в мире: " +
+      state.visitors
+        .map((v) => v.name + " (" + city(v.place).name + ")")
+        .join(", ")
+    : "Сейчас в мире нет путешественников.";
+  $(".chat-log").innerHTML = chatBody();
+}
+async function request(path, data) {
+  const res = await fetch(
+    "/api/" + path,
+    data
+      ? {
+          method: "POST",
+          headers: { "content-type": "application/json" },
+          body: JSON.stringify(data),
+        }
+      : { cache: "no-store" },
+  );
+  const body = await res.json();
+  if (!res.ok) throw Error(body.error || "Ошибка сервера.");
+  return body;
+}
+function apply(next) {
+  const prev = h(),
+    changed = JSON.stringify(prev) !== JSON.stringify(next.hero),
+    peers = JSON.stringify(state.visitors) !== JSON.stringify(next.visitors);
+  const arrived =
+    prev?.journey &&
+    !next.hero?.journey &&
+    next.hero?.place === prev.journey.to;
+  state = next;
+  delta = next.now - Date.now();
+  connected = true;
+  if (arrived) {
+    selected = h().place;
+    notify("Прибытие в " + city(selected).name);
+  }
+  renderHeader();
+  if (changed || peers || arrived) {
+    renderMap();
+    if (page !== "atlas") other();
+  }
+  updateChat();
+}
+async function refresh() {
+  apply(await request("world"));
+}
+function connect() {
+  if (socket) {
+    socket.onclose = null;
+    socket.onmessage = null;
+    socket.close();
+  }
+  const ws = new WebSocket(
+    (location.protocol === "https:" ? "wss:" : "ws:") +
+      "//" +
+      location.host +
+      "/api/live",
+  );
+  socket = ws;
+  ws.onmessage = (e) => {
+    if (socket === ws) {
+      try {
+        apply(JSON.parse(e.data));
+      } catch {}
+    }
+  };
+  ws.onclose = () => {
+    if (socket === ws)
+      setTimeout(() => {
+        if (socket === ws) connect();
+      }, 6500);
+  };
+}
+async function action(type, extra = {}) {
+  await request("action", { type, ...extra });
+  await refresh();
+}
+async function dispatch(key) {
+  if (key === "close") return close();
+  if (
+    [
+      "login",
+      "register",
+      "city",
+      "market",
+      "factions",
+      "quest",
+      "rumor",
+      "chat",
+    ].includes(key)
+  )
+    return show(key);
+  if (key === "global" || key === "local") {
+    chatScope = key;
+    return show("chat");
+  }
+  const hero = h();
+  if (!hero) return show("register");
+  if (key === "enter") {
+    if (hero.journey) return;
+    if (selected === hero.place) return show("city");
+    await action("travel", { to: selected });
+    return notify("Путешествие началось");
+  }
+  if (key === "talk") {
+    const first = !hero.talked.includes(hero.place);
+    selected = hero.place;
+    await action("talk");
+    return show(first ? "first-talk" : "talk");
+  }
+  if (key === "goal" || key === "questplace" || key === "home") {
+    if ($("#modal").open) close();
+    selected =
+      key === "goal" && hero.quest
+        ? city(hero.quest).to
+        : key === "home"
+          ? hero.place
+          : selected;
+    go("atlas");
+    focusPin();
+    return;
+  }
+  if (["accept", "deliver", "gather"].includes(key)) {
+    await action(key);
+    close();
+    notify(
+      {
+        accept: "Поручение записано в журнал",
+        deliver: "Посылка доставлена. Награда получена!",
+        gather: "Ресурс добавлен в дорожную сумку",
+      }[key],
+    );
+    return;
+  }
+  if (key.startsWith("buy-") || key.startsWith("sell-")) {
+    const [type, item] = key.split("-");
+    await action(type, { item });
+    show("market");
+    return;
+  }
+  if (key === "logout") {
+    await request("logout", {});
+    chatScope = "global";
+    await refresh();
+    connect();
+    go("atlas");
+    notify("Выход выполнен");
+  }
+}
+async function run(fn) {
+  if (waiting) return;
+  waiting = true;
+  try {
+    await fn();
+  } catch (e) {
+    if ($("#modal").open && $("#form-error"))
+      $("#form-error").textContent = e.message;
+    else notify(e.message, true);
+  } finally {
+    waiting = false;
+  }
+}
+document.addEventListener("click", (e) => {
+  const b = e.target.closest("button");
+  if (!b) return;
+  if (b.dataset.city) return choose(b.dataset.city);
+  if (b.dataset.nav) return go(b.dataset.nav);
+  if (b.dataset.do) run(() => dispatch(b.dataset.do));
+});
+document.addEventListener("submit", (e) => {
+  e.preventDefault();
+  const f = e.target,
+    data = new FormData(f);
+  run(async () => {
+    if (f.id === "account-form") {
+      await request(dialog === "register" ? "register" : "login", {
+        name: data.get("name"),
+        password: data.get("password"),
+        race: Number(data.get("race")),
+      });
+      close();
+      await refresh();
+      connect();
+      selected = h().place;
+      go("atlas");
+      notify("Добро пожаловать, " + h().name);
+    } else if (f.id === "faction-form") {
+      await action("join", { faction: data.get("faction") });
+      close();
+      other();
+      notify("Присяга принята");
+    } else if (f.id === "chat-form") {
+      await request("chat", { phrase: Number(data.get("phrase")) });
+      await refresh();
+      $("#form-error").textContent = "";
+    }
+  });
+});
+document.addEventListener("change", (e) => {
+  if (e.target.name === "race")
+    $("#race-info").textContent = races[Number(e.target.value)][2];
+});
+$("#modal").addEventListener("close", () => (dialog = ""));
+$("#modal").addEventListener("click", (e) => {
+  if (e.target === $("#modal")) close();
+});
+$("#layers").onclick = () => {
+  const el = $("#layer-menu");
+  el.hidden = !el.hidden;
+  $("#layers").setAttribute("aria-expanded", String(!el.hidden));
+};
+$("#show-routes").onchange = (e) => ($("#routes").hidden = !e.target.checked);
+$("#show-names").onchange = (e) =>
+  $("#pins").classList.toggle("nonames", !e.target.checked);
+function transform() {
+  const f = $("#field"),
+    mx = ((zoom - 1) * f.clientWidth) / 2,
+    my = ((zoom - 1) * f.clientHeight) / 2;
+  pan.x = Math.min(mx, Math.max(-mx, pan.x));
+  pan.y = Math.min(my, Math.max(-my, pan.y));
+  $("#terrain").style.transform =
+    "translate(" + pan.x + "px," + pan.y + "px) scale(" + zoom + ")";
+  f.classList.toggle("enlarged", zoom > 1);
+  $("#zoom-in").disabled = zoom >= 2;
+  $("#zoom-out").disabled = zoom <= 1;
+}
+function focusPin() {
+  const c = city(selected);
+  pan = {
+    x: (0.5 - c.x / 100) * $("#field").clientWidth * zoom,
+    y: (0.5 - c.y / 100) * $("#field").clientHeight * zoom,
+  };
+  transform();
+}
+$("#zoom-in").onclick = () => {
+  zoom = Math.min(2, zoom + 0.5);
+  focusPin();
+};
+$("#zoom-out").onclick = () => {
+  zoom = Math.max(1, zoom - 0.5);
+  focusPin();
+};
+$("#center").onclick = () => {
+  zoom = 1;
+  pan = { x: 0, y: 0 };
+  transform();
+};
+$("#field").addEventListener("pointerdown", (e) => {
+  if (zoom <= 1 || e.target.closest("button,label,input")) return;
+  drag = { x: e.clientX - pan.x, y: e.clientY - pan.y };
+  $("#field").setPointerCapture(e.pointerId);
+});
+$("#field").addEventListener("pointermove", (e) => {
+  if (!drag) return;
+  pan = { x: e.clientX - drag.x, y: e.clientY - drag.y };
+  transform();
+});
+["pointerup", "pointercancel"].forEach((ev) =>
+  $("#field").addEventListener(ev, () => (drag = null)),
+);
+$("#expand").onclick = async () => {
+  try {
+    if (document.fullscreenElement) await document.exitFullscreen();
+    else await $(".atlas-card").requestFullscreen();
+  } catch {
+    notify("Полный экран недоступен в этом браузере", true);
+  }
+};
+$("#online").onclick = () => show("chat");
+window.addEventListener("resize", transform);
+renderMap();
+renderHeader();
+transform();
+refresh().catch(() => notify("Связь с миром прервана. Пробуем снова.", true));
+connect();
+setInterval(() => {
+  if (socket?.readyState === WebSocket.OPEN) socket.send("sync");
+}, 12000);
+setInterval(tick, 500);
+setInterval(() => {
+  if (!socket || socket.readyState !== WebSocket.OPEN)
+    refresh().catch(() => {
+      connected = false;
+      renderHeader();
+    });
+}, 5000);

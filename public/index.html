@@ -1,0 +1,131 @@
+<!doctype html>
+<html lang="ru">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="theme-color" content="#111717" />
+    <title>Скайрим Онлайн · Атлас мира</title>
+    <link rel="icon" href="/favicon.svg" />
+    <link rel="stylesheet" href="/style.css" />
+  </head>
+  <body>
+    <header>
+      <div class="top">
+        <button
+          class="brand"
+          data-nav="atlas"
+          aria-label="Скайрим Онлайн, карта"
+        >
+          <span id="emblem"></span><span>SKYRIM<small>O N L I N E</small></span>
+        </button>
+        <nav aria-label="Разделы">
+          <button data-nav="atlas"><i data-icon="map"></i>Атлас</button
+          ><button data-nav="journal"><i data-icon="book"></i>Журнал</button
+          ><button data-nav="profile">
+            <i data-icon="profile"></i>Персонаж
+          </button>
+        </nav>
+        <button id="online" title="Путешественники в мире">
+          <span class="dot"></span><span>Связь с миром</span>
+        </button>
+      </div>
+    </header>
+    <main>
+      <div class="heading">
+        <div>
+          <div class="eyebrow">
+            <span class="fine"></span> Провинция Тамриэля
+          </div>
+          <h1 id="page-title">Атлас мира</h1>
+        </div>
+        <div class="weather">
+          <span id="skyicon"></span>
+          <div>
+            <b id="skytime">Скайрим</b
+            ><small id="skyweather">Девять владений</small>
+          </div>
+        </div>
+      </div>
+      <div id="atlas">
+        <div class="layout">
+          <section class="atlas-card" aria-label="Интерактивная карта">
+            <div class="maphead">
+              <h2><i data-icon="compass"></i>Карта Скайрима</h2>
+              <button id="layers" class="quiet" aria-expanded="false">
+                <i data-icon="layers"></i>Слои
+              </button>
+            </div>
+            <div class="field" id="field">
+              <div id="terrain">
+                <img src="/art/map.webp" alt="" draggable="false" />
+                <div id="routes"></div>
+                <div id="pins"></div>
+                <div class="sea">Море Призраков</div>
+              </div>
+              <div class="compassrose" aria-hidden="true">
+                <span>С</span
+                ><svg viewBox="0 0 50 56">
+                  <path
+                    fill="#d2bd8c"
+                    d="m25 0 5 22 17 6-17 4-5 22-5-22-17-4 17-6z"
+                  />
+                  <path
+                    fill="#526164"
+                    d="m25 0 0 28 5-6zm0 28 0 26-5-22zm0 0 22 0-17 4zm0 0H3l17-6z"
+                  />
+                </svg>
+              </div>
+              <div class="zoom">
+                <button id="zoom-in" aria-label="Увеличить карту">
+                  <i data-icon="plus"></i></button
+                ><button id="zoom-out" aria-label="Уменьшить карту">
+                  <i data-icon="minus"></i></button
+                ><button
+                  id="center"
+                  aria-label="Сбросить масштаб и центр карты"
+                >
+                  <i data-icon="target"></i>
+                </button>
+              </div>
+              <div id="layer-menu" hidden>
+                <label
+                  ><input id="show-routes" type="checkbox" checked />Торговые
+                  пути</label
+                ><label
+                  ><input id="show-names" type="checkbox" checked />Названия
+                  городов</label
+                >
+              </div>
+            </div>
+            <div class="mapfoot">
+              <span><i class="minipin"></i>Столица владения</span
+              ><span><i class="goldpin"></i>Выбранная локация</span
+              ><button
+                id="expand"
+                title="Полноэкранная карта"
+                aria-label="Полноэкранная карта"
+              >
+                <i data-icon="expand"></i>
+              </button>
+            </div>
+          </section>
+          <aside id="location" aria-label="Выбранная локация"></aside>
+        </div>
+        <section class="notes">
+          <div class="ruled">
+            <h2>Путевые заметки</h2>
+            <span></span><i>◆</i>
+          </div>
+          <div id="notes-list"></div>
+        </section>
+      </div>
+      <section id="other" hidden></section>
+    </main>
+    <footer>
+      <span>SKYRIM ONLINE</span><span>◆</span><span>Хроники Тамриэля</span>
+    </footer>
+    <dialog id="modal"><div id="dialog-content"></div></dialog>
+    <div class="toast" id="toast" role="status"></div>
+    <script type="module" src="/app.js"></script>
+  </body>
+</html>

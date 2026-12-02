@@ -1,0 +1,121 @@
+import { createServer } from "node:http";
+import { readFile, stat } from "node:fs/promises";
+import { mkdirSync } from "node:fs";
+import { join, resolve, extname, dirname, sep } from "node:path";
+import { fileURLToPath } from "node:url";
+import { WebSocketServer, WebSocket } from "ws";
+import { openDB } from "./sqlite.js";
+import { api, snapshot } from "./api.js";
+const root = fileURLToPath(new URL("../", import.meta.url));
+const dbFile = process.env.GAME_DB || join(root, "data", "world.sqlite");
+mkdirSync(dirname(dbFile), { recursive: true });
+const db = openDB(dbFile);
+const types = {
+  ".html": "text/html; charset=utf-8",
+  ".css": "text/css",
+  ".js": "text/javascript",
+  ".webp": "image/webp",
+  ".svg": "image/svg+xml",
+  ".woff2": "font/woff2",
+};
+const socketServer = new WebSocketServer({ noServer: true, maxPayload: 512 });
+function makeURL(r) {
+  const u = new URL(process.env.GAME_ORIGIN || "http://" + r.headers.host);
+  const input = new URL(r.url, u);
+  if (input.origin !== u.origin) throw Error("Invalid origin");
+  return input;
+}
+function asRequest(r) {
+  return new Request(makeURL(r), { headers: r.headers });
+}
+async function notify(socket) {
+  if (socket.readyState !== WebSocket.OPEN || socket.busy) return;
+  socket.busy = true;
+  try {
+    socket.send(JSON.stringify(await snapshot(socket.request, db)));
+  } catch {
+    socket.close(1011);
+  } finally {
+    socket.busy = false;
+  }
+}
+const server = createServer(async (r, res) => {
+  try {
+    const u = makeURL(r);
+    let reply;
+    if (u.pathname.startsWith("/api/")) {
+      const chunks = [];
+      let size = 0;
+      for await (const chunk of r) {
+        size += chunk.length;
+        if (size > 8192) {
+          res.writeHead(413);
+          res.end();
+          return;
+        }
+        chunks.push(chunk);
+      }
+      const request = new Request(u, {
+        method: r.method,
+        headers: r.headers,
+        body: chunks.length ? Buffer.concat(chunks) : undefined,
+      });
+      reply = await api(request, db);
+      if (r.method === "POST" && reply.ok)
+        for (const peer of socketServer.clients) notify(peer);
+    } else {
+      const dir = join(root, "public");
+      const file = resolve(
+        dir,
+        "." +
+          (u.pathname === "/" ? "/index.html" : decodeURIComponent(u.pathname)),
+      );
+      if (
+        !file.startsWith(dir + sep) ||
+        !(await stat(file).catch(() => null))?.isFile()
+      ) {
+        reply = new Response("Not found", { status: 404 });
+      } else {
+        reply = new Response(await readFile(file), {
+          headers: {
+            "Content-Type": types[extname(file)] || "application/octet-stream",
+          },
+        });
+      }
+    }
+    res.writeHead(reply.status, Object.fromEntries(reply.headers));
+    res.end(Buffer.from(await reply.arrayBuffer()));
+  } catch {
+    if (!res.headersSent) res.writeHead(500);
+    res.end();
+  }
+});
+server.on("upgrade", (r, s, head) => {
+  const u = makeURL(r);
+  if (
+    u.pathname !== "/api/live" ||
+    (r.headers.origin && r.headers.origin !== u.origin)
+  ) {
+    s.destroy();
+    return;
+  }
+  socketServer.handleUpgrade(r, s, head, (ws) => {
+    ws.request = asRequest(r);
+    ws.on("error", () => {});
+    ws.on("message", (message) => {
+      if (message.toString() !== "sync") ws.close(1008);
+    });
+    notify(ws);
+  });
+});
+setInterval(() => {
+  for (const socket of socketServer.clients) notify(socket);
+}, 2500).unref();
+const args = process.argv.slice(2);
+const option = (flag, fallback) =>
+  args.includes(flag) ? args[args.indexOf(flag) + 1] : fallback;
+const port = Number(option("--port", process.env.PORT || 3000)),
+  host = option("--host", process.env.HOST || "127.0.0.1");
+server.listen(port, host, () =>
+  console.log("Skyrim Online · http://" + host + ":" + server.address().port),
+);
