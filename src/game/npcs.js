@@ -2,16 +2,25 @@ import {currentLocation} from "../../public/world.js";
 import {npcById,memoryFor,npcTask,topics,worldDay} from "../../public/npcs.js";
 import {npcMotion} from "../../public/npc-movement.js";
 import {availableCount} from "../../public/settlements.js";
+import {dialogueTransition} from "../../public/dialogue.js";
 import {check,log} from "./core.js";
 export function npcAction(h,action,now){
  const t=action.type;
- if(!["npc-talk","npc-accept","npc-deliver"].includes(t))return null;
+ if(!["npc-talk","npc-accept","npc-deliver","npc-dialogue"].includes(t))return null;
  const npc=typeof action.npc==="string"&&npcById(action.npc);
  check(npc,"Житель не найден.");
  check(!h.journey&&currentLocation(h)?.id===npc.place,"Сначала доберись до поселения.",409);
  check(npcMotion(npc,now).available,"Житель сейчас отдыхает. Возвращайся позже.",409);
  const m={...memoryFor(h,npc.id)};
- if(t==="npc-talk"){
+ if(t==="npc-dialogue"){
+  check(typeof action.choice==="string","Неизвестный ответ.");
+  const result=dialogueTransition(h,npc,action.choice);
+  check(result,"Этот ответ сейчас недоступен. Вернись к темам разговора.",409);
+  const day=worldDay(now);
+  if(m.lastDay!==day){m.meetings++;m.trust=Math.min(20,m.trust+1);m.lastDay=day;}
+  m.dialogue=result.next;m.trust=Math.min(20,m.trust+result.bonus);
+  if(result.next.clue!==memoryFor(h,npc.id).dialogue?.clue&&result.next.clue)log(h,now,"Получена наводка от "+npc.name);
+ }else if(t==="npc-talk"){
   check(typeof action.topic==="string"&&Object.hasOwn(topics,action.topic),"Неизвестная тема разговора.");
   const day=worldDay(now);
   if(m.lastDay!==day){m.meetings++;m.trust=Math.min(20,m.trust+1);m.lastDay=day;}

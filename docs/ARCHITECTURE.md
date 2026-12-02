@@ -41,3 +41,7 @@ Shared NPC rules in public/npcs.js; village residents in public/data/npcs/villag
 ## NPC Movement (0.8.1)
 
 public/npc-movement.js computes deterministic local anchors and continuous paths from shared server time. src/game/npcs.js validates availability using this same function. public/ui/npc-map.js owns its marker nodes and refreshes at 10 Hz; no per-NPC requests or database writes. The layer is separate from pins/player-layer; cluster and detail selection reuse existing dispatch and dialog boundaries. Tests cover continuity, speed, world-time synchronization, bounds, marker groups and interaction checks.
+
+## Advanced Dialogue (0.8.2)
+
+public/data/npcs/dialogue.js holds content, public/dialogue.js defines pure graph transitions and gates, src/game/npcs.js validates and persists decisions; public/ui/dialogue-view.js renders options and journal clues. Old saves default to root. No schema migration.
