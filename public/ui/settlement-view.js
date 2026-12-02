@@ -1,0 +1,9 @@
+import {settlementSummary} from "../economy.js";
+import {currentLocation} from "../world.js";
+export const hoursText=s=>String(s.open).padStart(2,"0")+":00–"+String(s.close).padStart(2,"0")+":00";
+export function settlementDialog(id,{hero,now,esc,btn,shell,notify}){
+ const s=settlementSummary(id,now());if(!s)return notify("Нет сведений о поселении.",true);
+ const there=currentLocation(hero)?.id===id;
+ const rows=s.shops.map(shop=>'<div class="settlement-service"><div><b>'+esc(shop.name)+'</b><small>'+esc(hoursText(shop))+'</small></div><span class="'+(shop.available?"service-open":"service-closed")+'">'+(shop.available?"Открыто":"Закрыто")+'</span>'+(there&&shop.available?btn("Посетить","shop-"+shop.id):"")+'</div>').join("");
+ shell(s.name,'<div class="settlement-clock"><span>Местное время</span><strong>'+String(s.hour).padStart(2,"0")+':00</strong></div><h3>'+esc(s.industry)+'</h3><div class="settlement-metrics"><div><small>Жители</small><b>'+s.total+'</b></div><div><small>На работе</small><b>'+s.working+'</b></div><div><small>В пути</small><b>'+s.moving+'</b></div><div><small>Отдыхают дома</small><b>'+s.resting+'</b></div></div><div class="row"><span>Местное производство</span><b>'+esc(s.production)+'</b></div><div class="row"><span>Повышенный спрос</span><b>'+esc(s.demand)+'</b></div><h3>Заведения</h3>'+(rows||'<p>Местные жители заняты хозяйством. Торговые услуги доступны в столицах.</p>')+'<p class="subtle">Запасы обновляются каждый игровой день. Покупки и продажи влияют на остаток и цены.</p><div class="dlg-actions">'+(there?btn("Жители","npc-list","btn"):"")+btn("Обновить","settlement:"+id)+btn("На карте","locate:"+id)+'</div>',"Жизнь поселения");
+}

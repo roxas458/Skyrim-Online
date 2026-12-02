@@ -1,5 +1,6 @@
 import {createMapView} from "./ui/map-view.js";
 import {npcDialog,npcMapDialog} from "./ui/npc-view.js";
+import {settlementDialog} from "./ui/settlement-view.js";
 import {createNpcMap} from "./ui/npc-map.js";
 import {renderProfile} from "./ui/profile-view.js";
 import {renderPlayers} from "./ui/player-view.js";
@@ -190,7 +191,7 @@ function renderHeader() {
   });
 }
 let activeShop="market",marketCategory="all",marketSearch="",marketQuantity=1;
-function marketItems(hero,merchant,place){return renderMarketItems(hero,merchant,place,{marketSearch,marketCategory,now,esc,btn});}
+function marketItems(hero,merchant,place){return renderMarketItems(hero,merchant,place,{marketSearch,marketCategory,now,esc,btn,market:state.market});}
 function updateMarketResults(){const hero=h(),local=atCity(hero);if(local&&$("#market-results"))$("#market-results").innerHTML=marketItems(hero,shops(local.id).find(x=>x.id===activeShop)||shops(local.id)[0],local.id);}
 
 const attrNames={health:"Здоровье",magicka:"Магия",stamina:"Выносливость"};
@@ -317,7 +318,7 @@ function updateRace(id){
  input.value=String(id);$("#race-info").innerHTML=raceDetails(id);
  for(const card of document.querySelectorAll("[data-race]")){const selected=Number(card.dataset.race)===id;card.classList.toggle("chosen",selected);card.setAttribute("aria-pressed",String(selected));}
 }
-function show(key){dialog=key;if(key.startsWith("npc-map:"))return npcMapDialog(key.slice(8),{hero:h(),now,esc,btn,shell,notify,show});if(key==="npc-list"||key.startsWith("npc:"))return npcDialog(key,{hero:h(),now,esc,btn,shell,notify,show});return renderDialog(key,{hero:h(),selected,shell,esc,btn,show,notify,now,atCity,chatScope,chatBody,updateChat,raceDetails,raceGallery,directoryBody,activeShop,marketCategory,marketSearch,marketQuantity,marketItems});}
+function show(key){dialog=key;if(key.startsWith("settlement:"))return settlementDialog(key.slice(11),{hero:h(),now,esc,btn,shell,notify});if(key.startsWith("npc-map:"))return npcMapDialog(key.slice(8),{hero:h(),now,esc,btn,shell,notify,show});if(key==="npc-list"||key.startsWith("npc:"))return npcDialog(key,{hero:h(),now,esc,btn,shell,notify,show});return renderDialog(key,{hero:h(),selected,shell,esc,btn,show,notify,now,atCity,chatScope,chatBody,updateChat,raceDetails,raceGallery,directoryBody,activeShop,marketCategory,marketSearch,marketQuantity,marketItems});}
 function updateChat() {
   if (dialog !== "chat") return;
   $("#who").textContent = state.visitors.length
@@ -332,6 +333,7 @@ function apply(next) {
   const prev = h(),
     changed = JSON.stringify(prev) !== JSON.stringify(next.hero),
     peers = JSON.stringify(state.visitors) !== JSON.stringify(next.visitors);
+  const marketChanged=JSON.stringify(state.market)!==JSON.stringify(next.market)||state.climate?.hour!==next.climate?.hour;
   const arrived =
     prev?.journey &&
     !next.hero?.journey &&
@@ -352,6 +354,7 @@ function apply(next) {
     if (page !== "atlas" && (page!=="inventory"||changed)) other();
   }
   updateChat();
+  if(dialog==="market"&&$("#modal").open&&(marketChanged||changed))updateMarketResults();
   drawPlayers();
   renderVitals();
 }
@@ -379,7 +382,7 @@ async function dispatch(key) {
   if(menuOpen){menuOpen=false;syncMenu();}
   if(key==="world-directory")return show(key);
   if(key.startsWith("npc-focus:")){const id=key.slice(10);if(!location(id))return;close();selected=id;go("atlas");focusSelected(10);return;}
-  if(key.startsWith("npc-map:"))return show(key);
+  if(key.startsWith("npc-map:")||key.startsWith("settlement:"))return show(key);
   if(key.startsWith("locate:")){const id=key.slice(7);if(!location(id))return;close();selected=id;go("atlas");locationOpen=true;syncLocationPanel();focusSelected(2);return;}
   if(["city","market","contract-board","factions","court","crafting","inn","trainers","housing"].includes(key)&&h()&&!atCity(h()))return notify("Сначала доберись до города.",true);
   if (

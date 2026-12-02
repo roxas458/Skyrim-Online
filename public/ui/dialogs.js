@@ -1,5 +1,7 @@
 import {city,races,goods,reward,cityContract,contractDay,holdReputation,reputationTitle,factions,messages,currentLocation} from "../world.js";
 import {npcsAt} from "../npcs.js";
+import {shopHours} from "../economy.js";
+import {hoursText} from "./settlement-view.js";
 import {sites,site,siteTypes,guardianNames,siteCooldown} from "../locations.js";
 import {courts,recipes,thaneThreshold} from "../lore.js";
 import {skillName,skillValue} from "../character.js";
@@ -47,7 +49,7 @@ export function renderDialog(key,ctx) {
     if(p.type==="stone")body+='<h3>Благословение</h3><p>Один активный камень. Каждые пять повышений навыков выбранной группы дают одно дополнительное повышение в браузерной версии.</p><div class="dlg-actions">'+Object.entries(guardianNames).map(([id,name])=>btn(name+(hero.guardian===id?" · активен":""),"guardian:"+id,hero.guardian===id?"btn":"outline")).join("")+'</div>';
     else if(p.resource){const elapsed=now()-(hero.siteWork?.[p.id]??-Infinity);body+='<div class="row"><span>Ресурс</span><b>'+esc(itemName(p.resource))+'</b></div><p>Расход 10 выносливости · повторный сбор через 60 сек.</p><div class="dlg-actions">'+(elapsed>=siteCooldown?btn(siteTypes[p.type].action,"site-work","btn"):"<p>Ресурс восстанавливается. Открой окно позже.</p>")+'</div>';}
     else body+='<p>На этом этапе исследуется внешний участок локации; подземелья и противники пока не реализованы.</p><div class="dlg-actions">'+((hero.surveyed||[]).includes(p.id)?"<p>Место уже исследовано.</p>":btn(siteTypes[p.type].action,"site-survey","btn"))+'</div>';
-    if(npcsAt(p.id).length)body+='<div class="dlg-actions">'+btn("Жители поселения","npc-list","btn")+"</div>";
+    if(npcsAt(p.id).length)body+='<div class="dlg-actions">'+btn("Жители поселения","npc-list","btn")+btn("Жизнь поселения","settlement:"+p.id)+"</div>";
     shell(p.name,body,siteTypes[p.type].name);
   } else if (key === "city") {
     shell(
@@ -55,7 +57,8 @@ export function renderDialog(key,ctx) {
       "<p>" +
         esc(local.desc) +
         '</p><div class="dlg-actions">' +
-        btn("Жители города · "+npcsAt(local.id).length, "npc-list", "btn", "chat") +
+        btn("Жизнь города","settlement:"+local.id,"btn","compass") +
+        btn("Жители города · "+npcsAt(local.id).length, "npc-list", "outline", "chat") +
         btn("Городское поручение · " + local.npc, "talk", "outline", "chat") +
         btn("Торговцы и магазины", "market", "outline", "coin") +
         btn(inns[local.id][0], "inn", "outline", "moon") +
@@ -69,8 +72,8 @@ export function renderDialog(key,ctx) {
       local.kind,
     );
   } else if(key==="inn"){
-    const inn=inns[local.id];
-    shell(inn[0],'<p>'+esc(inn[1])+' · '+esc(local.name)+'</p><p>Здесь можно восстановить силы и купить провизию.</p><div class="row"><span>Отдых</span><b>10 септимов</b></div><div class="dlg-actions">'+btn("Снять комнату","rest-inn","btn")+btn("Купить провизию","shop-inn")+btn("Вернуться в город","city")+'</div>',"Таверна");
+    const inn=inns[local.id],hours=shopHours({id:"inn"},now());
+    shell(inn[0],'<p>'+esc(inn[1])+' · '+esc(local.name)+'</p><p>Здесь можно восстановить силы и купить провизию.</p><div class="row"><span>Отдых</span><b>10 септимов</b></div><div class="dlg-actions">'+(hours.available?btn("Снять комнату","rest-inn","btn")+btn("Купить провизию","shop-inn"):"<p>Таверна закрыта · "+hoursText(hours)+"</p>")+btn("Вернуться в город","city")+'</div>',"Таверна");
   } else if(key==="trainers"){
     shell("Наставники",'<p>На каждом уровне доступно пять платных занятий. Осталось: '+availableTraining(hero)+'</p>'+trainers[local.id].map(id=>'<div class="row"><span>'+esc(skillName(id))+' · '+skillValue(hero,id)+'</span><b>'+trainingPrice(hero,id)+' септ.</b></div><div class="dlg-actions">'+(availableTraining(hero)&&skillValue(hero,id)<75?btn("Обучиться","train-"+id):"")+'</div>').join("")+'<div class="dlg-actions">'+btn("Вернуться в город","city")+'</div>',esc(local.name));
   } else if(key==="housing"){

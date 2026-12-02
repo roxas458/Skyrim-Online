@@ -45,3 +45,7 @@ public/npc-movement.js computes deterministic local anchors and continuous paths
 ## Advanced Dialogue (0.8.2)
 
 public/data/npcs/dialogue.js holds content, public/dialogue.js defines pure graph transitions and gates, src/game/npcs.js validates and persists decisions; public/ui/dialogue-view.js renders options and journal clues. Old saves default to root. No schema migration.
+
+## Living Settlements (0.8.3)
+
+public/data/settlement-economy.js defines profiles; public/economy.js is shared pricing, daily stock and service rules; src/game/market-store.js persists market changes using an optimistic version check and atomic batch. Local SQLite implements the D1-compatible batch interface. New migration adds only market_stock. Existing hero state remains compatible. UI uses local settlement stock from world snapshots, not client-supplied prices.

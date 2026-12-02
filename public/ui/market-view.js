@@ -1,12 +1,16 @@
-import {goods,tradeQuote} from "../world.js";
+import {goods} from "../world.js";
+import {economyDay,stockState,stockKey,economyQuote,shopHours} from "../economy.js";
+import {hoursText} from "./settlement-view.js";
 import {shopAllows} from "../settlements.js";
 import {itemWeight} from "../inventory.js";
-export function marketItems(hero,merchant,place,{marketSearch,marketCategory,now,esc,btn}){
+export function marketItems(hero,merchant,place,{marketSearch,marketCategory,now,esc,btn,market}){
  const categories={weapons:"Оружие",equipment:"Одежда и броня",potions:"Зелья",food:"Пища",ingredients:"Ингредиенты",materials:"Материалы",books:"Книги",misc:"Прочее"};
- const query=marketSearch.trim().toLocaleLowerCase("ru");
+ const query=marketSearch.trim().toLocaleLowerCase("ru"),time=now(),hours=shopHours(merchant,time);
+ const deltas=market?.place===place&&market.day===economyDay(time)?market.deltas:{};
+ const header='<div class="settlement-service"><b>'+(hours.available?"Открыто":"Закрыто")+'</b><span>'+hoursText(hours)+' · Общий склад</span></div>';
  const list=goods.filter(g=>shopAllows(merchant,g)&&(marketCategory==="all"||g.category===marketCategory)&&g.name.toLocaleLowerCase("ru").includes(query));
- return list.length?Object.entries(categories).map(([id,name])=>{
+ return header+(list.length?Object.entries(categories).map(([id,name])=>{
  const items=list.filter(g=>g.category===id);
- return items.length?'<h3>'+esc(name)+'</h3>'+items.map(g=>{const q=tradeQuote(g,place,now(),hero);return '<div class="market-entry"><div><b>'+esc(g.name)+'</b><small>В сумке '+(hero.inventory[g.id]||0)+' · Вес '+itemWeight(g.id)+'</small></div><div class="dlg-actions">'+btn("Купить · "+q.buy,"buy-"+g.id)+btn("Продать · "+q.sell,"sell-"+g.id)+'</div></div>';}).join(""):"";
- }).join(""):"<p>Предметы не найдены.</p>";
+ return items.length?'<h3>'+esc(name)+'</h3>'+items.map(g=>{const delta=deltas[stockKey(merchant.id,g.id)]||0,stock=stockState(place,merchant,g,time,delta),q=economyQuote(g,place,merchant,time,hero,delta);const buy=hours.available&&stock.count>0?btn("Купить · "+q.buy,"buy-"+g.id):'<button disabled>Купить · '+q.buy+'</button>';const sell=hours.available&&stock.count<stock.capacity?btn("Продать · "+q.sell,"sell-"+g.id):'<button disabled>Продать · '+q.sell+'</button>';return '<div class="market-entry"><div><b>'+esc(g.name)+'</b><small>В сумке '+(hero.inventory[g.id]||0)+' · Вес '+itemWeight(g.id)+'</small><small class="'+(stock.count===0?"service-closed":"service-open")+'">В продаже: '+stock.count+'</small></div><div class="dlg-actions">'+buy+sell+'</div></div>';}).join(""):"";
+ }).join(""):"<p>Предметы не найдены.</p>");
 }
