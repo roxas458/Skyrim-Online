@@ -1,0 +1,16 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 480 650" role="img" aria-label="Серебряная эмблема дракона">
+<defs>
+ <linearGradient id="steel" x1="0" y1="0" x2="1" y2=".8"><stop stop-color="#d5dddf"/><stop offset=".18" stop-color="#727b80"/><stop offset=".34" stop-color="#242b2f"/><stop offset=".53" stop-color="#929b9e"/><stop offset=".67" stop-color="#363e43"/><stop offset=".84" stop-color="#14191c"/><stop offset="1" stop-color="#a8b3b7"/></linearGradient>
+ <linearGradient id="edge" x1="0" y1="0" x2=".8" y2="1"><stop stop-color="#cfd5d6"/><stop offset=".37" stop-color="#5a6569"/><stop offset=".66" stop-color="#b0babb"/><stop offset="1" stop-color="#2a3337"/></linearGradient>
+ <linearGradient id="dark" x2="1" y2="1"><stop stop-color="#3b4549"/><stop offset=".5" stop-color="#101719"/><stop offset="1" stop-color="#748084"/></linearGradient>
+ <filter id="grain"><feTurbulence type="fractalNoise" baseFrequency=".48" numOctaves="3" seed="41" result="n"/><feColorMatrix in="n" type="saturate" values="0"/><feComposite in2="SourceAlpha" operator="in"/><feBlend in2="SourceGraphic" mode="soft-light"/></filter>
+ <path id="wing" d="M206 385C155 350 108 275 108 208 108 151 133 97 164 30 157 89 173 119 188 144 150 124 144 155 144 197 145 242 174 266 208 282L196 250C222 282 228 327 206 385L181 476 148 418 162 429 125 379 99 348 65 302 86 205 164 30 124 211 93 296 144 371 174 418Z"/>
+ <path id="dragon" d="M234 568C208 530 219 486 254 446 290 404 310 363 300 327 289 286 244 264 223 239 202 214 197 179 221 151L246 128 224 99 266 121 294 103 285 130 317 146 335 171 314 178 297 164 274 166 248 183C236 210 254 230 281 251 323 284 349 321 340 364 329 420 288 452 253 490 230 517 227 544 246 570L268 548 248 610 221 557Z"/>
+ <clipPath id="crest"><use href="#wing"/><use href="#wing" transform="translate(480 0) scale(-1 1)"/><use href="#dragon"/></clipPath>
+</defs>
+<g fill="url(#steel)" stroke="url(#edge)" stroke-width="2.1" stroke-linejoin="round"><use href="#wing"/><use href="#wing" transform="translate(480 0) scale(-1 1)"/><use href="#dragon"/></g>
+<g fill="url(#dark)" stroke="#859095" stroke-width="1.2"><path d="M164 47 105 297 154 369 194 418 180 369C145 343 116 307 109 268L128 200Z"/><path d="M316 47 375 297 326 369 286 418 300 369C335 343 364 307 371 268L352 200Z"/><path d="M248 183C221 209 231 241 264 267 302 299 324 330 312 365 298 405 263 435 243 470 281 432 326 403 333 359 344 309 299 271 274 249 243 224 233 207 248 183Z"/></g>
+<g clip-path="url(#crest)" opacity=".16" filter="url(#grain)"><rect width="480" height="650" fill="#828b91"/></g>
+<g fill="none" stroke="#b3bdc0" stroke-opacity=".68" stroke-width="1.5"><path d="M164 38 87 301 161 405M316 38 393 301 319 405M249 139 269 134 294 146 313 162M235 190C226 217 238 241 264 264 309 298 330 333 318 371M305 396 264 452 240 487"/><path d="M120 275q28 72 77 91M360 275q-28 72-77 91"/></g>
+<g fill="#c7d4d7"><path d="m291 145 12 6-14 3z"/><path d="m239 315 13 27 28 13-28 12-13 30-13-30-28-12 28-13z" fill="url(#steel)" stroke="url(#edge)" stroke-width="2"/><path d="M239 327v56m-29-28h58" stroke="#c3ccce" stroke-width="1.5"/></g>
+</svg>

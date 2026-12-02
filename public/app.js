@@ -18,6 +18,7 @@ import {
   mapSource,mapAspect,worldPosition,basePosition,nearbyCity,walkingSeconds,location,currentLocation,formatTravel,
 } from "./world.js";
 import { icon, emblem } from "./icons.js";
+import {GAME_VERSION,DEFAULT_SETTINGS,loadSettings,saveSettings} from "./title.js";
 import {inventoryCategories,inventoryItems,itemWeight,totalWeight,inventoryAction,canDiscard} from "./inventory.js";
 import {itemArt} from "./item-art.js";
 import {sites,site,siteTypes,guardianNames,siteCooldown} from "./locations.js";
@@ -51,12 +52,16 @@ let state = {
   zoom = 1,
   locationOpen = false,
   menuOpen = false,
+  titleOpen = true,
+  titleReady = false,
+  networkAfterLogin = false,
   pan = { x: 0, y: 0 },
   drag = null,
   toastTimer,
   waiting = false,
   chatScope = "global";
 const now = () => Date.now() + delta;
+let preferences;try{preferences=loadSettings(window.localStorage);}catch{preferences={...DEFAULT_SETTINGS};}
 const atCity=hero=>hero&&!hero.journey?nearbyCity(basePosition(hero)):null;
 const journeyName=j=>location(j?.to)?.name||"выбранную точку";
 const terrainImage=$("#terrain > img");
@@ -233,6 +238,32 @@ function syncMenu(){
  $("#game-menu").hidden=!menuOpen;
  $("#menu-toggle").setAttribute("aria-expanded",String(menuOpen));
 }
+function titleSync(){
+ const hero=h();
+ $("#title-version").textContent=GAME_VERSION;
+ $("#title-continue").disabled=!titleReady||!hero;
+ $("#title-logout").disabled=!titleReady||!hero;
+ $("#title-session").textContent=!titleReady?"Проверка сохранённого героя…":hero?"Сохранённый герой: "+hero.name+" · Ур. "+level(hero.xp):"Создай героя или войди в существующий аккаунт.";
+ $("#title-connection").textContent=connected?"Мир доступен":"Нет связи с миром";
+ $("#title-connection").classList.toggle("live",connected);
+ const picked=$("#title-nav .chosen");if(!picked||picked.disabled){for(const b of $("#title-nav button"))b.classList.remove("chosen");(hero&&titleReady?$("#title-continue"):$('[data-do="title-new"]')).classList.add("chosen");}
+}
+function setTitle(open){
+ titleOpen=open;document.body.classList.toggle("title-active",open);
+ $("#title-screen").hidden=!open;$("main").inert=open;
+ if(open){menuOpen=false;syncMenu();locationOpen=false;syncLocationPanel();titleSync();const choice=h()?$("#title-continue"):$('[data-do="title-new"]');choice.focus({preventScroll:true});}
+ else{go("atlas");transform();if(h())focusPoint(worldPosition(h(),now()));}
+}
+function applyPreferences(){
+ document.body.classList.toggle("no-title-fog",!preferences.fog);
+ document.documentElement.style.setProperty("--map-brightness",String(preferences.brightness/100));
+ $("#show-names").checked=preferences.labels;$("#pins").classList.toggle("nonames",!preferences.labels);
+ $("#show-routes").checked=preferences.routes;$("#routes").hidden=!preferences.routes;
+}
+function persistPreferences(next){try{preferences=saveSettings(window.localStorage,next);}catch{preferences={...next};}applyPreferences();}
+function settingsDialog(){
+ shell("Настройки",'<form id="settings-form" class="title-settings-form"><h3>Изображение</h3><label class="setting-line"><span>Анимация тумана</span><input type="checkbox" name="fog" '+(preferences.fog?"checked":"")+'></label><label class="setting-line"><span>Названия локаций</span><input type="checkbox" name="labels" '+(preferences.labels?"checked":"")+'></label><label class="setting-line"><span>Торговые пути</span><input type="checkbox" name="routes" '+(preferences.routes?"checked":"")+'></label><label>Яркость карты <output id="brightness-value">'+preferences.brightness+'%</output><input name="brightness" type="range" min="70" max="130" step="5" value="'+preferences.brightness+'"></label><div class="dlg-actions"><button class="btn" type="submit">Применить</button><button type="button" class="outline" data-do="title-defaults">По умолчанию</button><button type="button" class="outline" data-do="title-fullscreen">Полный экран</button></div></form><p class="subtle">Настройки сохраняются в этом браузере. Esc — меню, M — карта, F11 — полный экран.</p>',"Skyrim Online · "+GAME_VERSION);
+}
 function renderHeader() {
   const cl = state.climate;
   $("#skytime").textContent =
@@ -240,6 +271,7 @@ function renderHeader() {
   $("#skyweather").textContent = cl.weather;
   $("#skyicon").innerHTML = icon(cl.phase === "Ночь" ? "moon" : "sun", 27);
   $("#account-controls").hidden=!!h();
+  titleSync();
   $("#online").classList.toggle("connected", connected);
   $("#online span:last-child").textContent = connected
     ? "В мире · " + state.visitors.length
@@ -762,6 +794,7 @@ function apply(next) {
   state = next;
   delta = next.now - Date.now();
   connected = true;
+  titleReady=true;
   if(!prev&&h()){selected=currentLocation(h())?.id||h().place;focusPoint(worldPosition(h(),now()));}
   if (arrived) {
     const destination=currentLocation(h());
@@ -813,6 +846,16 @@ async function action(type, extra = {}) {
 }
 async function dispatch(key) {
   if (key === "close") return close();
+  if(key==="title-return"){close();networkAfterLogin=false;setTitle(true);return;}
+  if(key==="title-continue"){if(!h()||!titleReady)return;setTitle(false);return;}
+  if(key==="title-new"){networkAfterLogin=false;if(h()){shell("Новый герой","<p>Текущий персонаж останется на сервере. Для нового героя выбери другое имя и пароль. Вернуться к прежнему можно через загрузку героя.</p><div class=\"dlg-actions\">"+btn("Создать героя","register","btn")+btn("Отмена","close")+"</div>","Новая игра");return;}return show("register");}
+  if(key==="title-load"){networkAfterLogin=false;return show("login");}
+  if(key==="title-network"){if(h()){setTitle(false);return show("chat");}networkAfterLogin=true;return show("login");}
+  if(key==="title-settings"){menuOpen=false;syncMenu();return settingsDialog();}
+  if(key==="title-defaults"){persistPreferences({...DEFAULT_SETTINGS});return settingsDialog();}
+  if(key==="title-credits"){return shell("Авторы",'<div class="title-credits"><h3>Skyrim Online</h3><p>Независимый браузерный фан-проект. Разработка — команда проекта Skyrim Online.</p><p>По мотивам The Elder Scrolls V: Skyrim, созданной Bethesda Game Studios. Проект не является официальным продуктом Bethesda.</p><p>Карта: <a href="https://skyrimmap.com/about" target="_blank" rel="noopener noreferrer">UESP / Skyrim Map</a>. Эмблема и интерфейс созданы для браузерной адаптации.</p><p>Версия '+GAME_VERSION+'</p></div>',"Хроники Тамриэля");}
+  if(key==="title-fullscreen"){return toggleFullscreen();}
+  if(key==="title-logout"){if(!h())return;return shell("Выйти из аккаунта?","<p>Герой останется сохранённым на сервере. Для возвращения понадобится войти снова.</p><div class=\"dlg-actions\">"+btn("Выйти","logout","btn")+btn("Отмена","close")+"</div>","Skyrim Online");}
   if(key==="close-location"){locationOpen=false;syncLocationPanel();return;}
   if(key==="game-menu"){menuOpen=!menuOpen;syncMenu();return;}
   if(menuOpen){menuOpen=false;syncMenu();}
@@ -914,6 +957,7 @@ async function dispatch(key) {
     await refresh();
     connect();
     go("atlas");
+    close();setTitle(true);
     notify("Выход выполнен");
   }
 }
@@ -941,6 +985,14 @@ document.addEventListener("click", (e) => {
   if (b.dataset.do) run(() => dispatch(b.dataset.do));
 });
 document.addEventListener("keydown",inventoryKey);
+document.addEventListener("keydown",e=>{
+ if(!titleOpen||$("#modal").open||e.repeat)return;
+ const list=$("#title-nav button:not(:disabled)"),index=list.findIndex(b=>b===document.activeElement||b.classList.contains("chosen"));
+ if(e.key==="ArrowDown"||e.key==="ArrowUp"){e.preventDefault();const next=list[(Math.max(0,index)+(e.key==="ArrowDown"?1:list.length-1))%list.length];if(next){for(const b of $("#title-nav button"))b.classList.toggle("chosen",b===next);next.focus({preventScroll:true});}}
+ else if(e.key==="Enter"&&!document.activeElement?.closest("button")){e.preventDefault();(list[index]||list[0])?.click();}
+});
+$("#title-nav").addEventListener("pointerover",e=>{const target=e.target.closest("button:not(:disabled)");if(target)for(const b of $("#title-nav button"))b.classList.toggle("chosen",b===target);});
+$("#title-nav").addEventListener("focusin",e=>{const target=e.target.closest("button:not(:disabled)");if(target)for(const b of $("#title-nav button"))b.classList.toggle("chosen",b===target);});
 document.addEventListener("submit", (e) => {
   e.preventDefault();
   const f = e.target,
@@ -956,8 +1008,12 @@ document.addEventListener("submit", (e) => {
       await refresh();
       connect();
       selected = currentLocation(h())?.id||h().place;
-      go("atlas");
+      const openChat=networkAfterLogin;networkAfterLogin=false;
+      setTitle(false);
       notify("Добро пожаловать, " + h().name);
+      if(openChat)show("chat");
+    } else if(f.id==="settings-form"){
+      persistPreferences({fog:data.has("fog"),labels:data.has("labels"),routes:data.has("routes"),brightness:Number(data.get("brightness"))});close();notify("Настройки сохранены");
     } else if (f.id === "faction-form") {
       await action("join", { faction: data.get("faction") });
       close();
@@ -982,11 +1038,10 @@ $("#layers").onclick = () => {
   el.hidden = !el.hidden;
   $("#layers").setAttribute("aria-expanded", String(!el.hidden));
 };
-$("#show-routes").onchange = (e) => ($("#routes").hidden = !e.target.checked);
+$("#show-routes").onchange = (e) => persistPreferences({...preferences,routes:e.target.checked});
 $("#site-filter").onchange=()=>renderMap();
-document.addEventListener("input",e=>{if(e.target.id==="directory-search")$("#directory-results").innerHTML=directoryBody(e.target.value);});
-$("#show-names").onchange = (e) =>
-  $("#pins").classList.toggle("nonames", !e.target.checked);
+document.addEventListener("input",e=>{if(e.target.id==="directory-search")$("#directory-results").innerHTML=directoryBody(e.target.value);if(e.target.name==="brightness"&&$("#brightness-value"))$("#brightness-value").textContent=e.target.value+"%";});
+$("#show-names").onchange = (e) => persistPreferences({...preferences,labels:e.target.checked});
 function mapSize(){const f=$("#field"),width=Math.max(f.clientWidth,f.clientHeight*mapAspect);return {width,height:width/mapAspect};}
 function transform(){
  const f=$("#field"),terrain=$("#terrain"),size=mapSize(),mx=Math.max(0,(size.width*zoom-f.clientWidth)/2),my=Math.max(0,(size.height*zoom-f.clientHeight)/2);
@@ -1010,29 +1065,31 @@ $("#field").addEventListener("pointercancel",()=>drag=null);
 $("#field").addEventListener("lostpointercapture",()=>drag=null);
 $("#toggle-location").onclick=()=>{if(!locationOpen&&currentLocation(h()))selected=currentLocation(h()).id;locationOpen=!locationOpen;renderMap();};
 document.addEventListener("fullscreenchange",transform);
-$("#expand").onclick = async () => {
+async function toggleFullscreen() {
   try {
     if (document.fullscreenElement) await document.exitFullscreen();
     else await document.documentElement.requestFullscreen();
   } catch {
     notify("Полный экран недоступен в этом браузере", true);
   }
-};
+}
+$("#expand").onclick=toggleFullscreen;
 $("#online").onclick = () => show("chat");
-document.addEventListener("keydown",e=>{if(e.target.closest?.("input,textarea,select")||$("#modal").open||e.repeat)return;if(e.key==="Escape"){if(page!=="atlas")go("atlas");else if(menuOpen){menuOpen=false;syncMenu();}else if(locationOpen){locationOpen=false;syncLocationPanel();}else{menuOpen=true;syncMenu();}}else if(e.key.toLowerCase()==="m"||e.key.toLowerCase()==="ь"){go("atlas");}});
+document.addEventListener("keydown",e=>{if(e.target.closest?.("input,textarea,select")||$("#modal").open||e.repeat||titleOpen)return;if(e.key==="Escape"){if(page!=="atlas")go("atlas");else if(menuOpen){menuOpen=false;syncMenu();}else if(locationOpen){locationOpen=false;syncLocationPanel();}else{menuOpen=true;syncMenu();}}else if(e.key.toLowerCase()==="m"||e.key.toLowerCase()==="ь"){go("atlas");}});
 window.addEventListener("resize", transform);
 renderMap();
+applyPreferences();
 renderHeader();
 syncMenu();
 transform();
 focusPoint(location(selected));
-refresh().catch(() => notify("Связь с миром прервана. Пробуем снова.", true));
+refresh().catch(() => {titleReady=true;renderHeader();notify("Связь с миром прервана. Пробуем снова.", true);});
 connect();
 setInterval(() => {
   if (socket?.readyState === WebSocket.OPEN) socket.send("sync");
 }, 12000);
 setInterval(tick, 500);
-function frame(){drawPlayers();requestAnimationFrame(frame);}
+function frame(){if(!titleOpen)drawPlayers();requestAnimationFrame(frame);}
 requestAnimationFrame(frame);
 setInterval(() => {
   if (!socket || socket.readyState !== WebSocket.OPEN)
