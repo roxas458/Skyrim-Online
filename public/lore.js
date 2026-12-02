@@ -29,4 +29,9 @@ export const recipes=[
  {id:"cloth",name:"Походная одежда",requires:{hide:2,linen:1},cost:0},
  {id:"ingot",name:"Железный слиток",requires:{iron:2},cost:0},
  {id:"supply",name:"Дорожный набор",requires:{bread:1,cheese:1,linen:1},cost:0},
+ {id:"leatherBoots",name:"Кожаные сапоги",requires:{hide:2,linen:1},cost:0,skill:"smithing"},
+ {id:"leatherArmor",name:"Кожаная броня",requires:{hide:4,linen:2},cost:0,skill:"smithing"},
+ {id:"ironHelmet",name:"Железный шлем",requires:{ingot:2,hide:1},cost:0,skill:"smithing"},
+ {id:"ironArmor",name:"Железная броня",requires:{ingot:4,hide:2},cost:0,skill:"smithing"},
+ {id:"leatherBracers",name:"Кожаные наручи",requires:{hide:1,linen:1},cost:0,skill:"smithing"},
 ];

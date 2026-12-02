@@ -1083,3 +1083,22 @@ main:has(#atlas:not([hidden])) .heading{display:none;}
 .skill-track{grid-column:1/-1;height:3px;background:#344144;}
 .skill-track i{display:block;height:100%;background:var(--skill-color);box-shadow:0 0 8px var(--skill-color);}
 @media(max-width:740px){.skill-constellations{grid-template-columns:1fr;}#vital-hud{width:100%;bottom:4px;padding:4px 10px 9px;}.vital-bars{gap:9px;}.vital-caption{font-size:9px;flex-wrap:wrap;}.vital-top{margin-bottom:5px;}#atlas #location{bottom:120px;}nav button{font-size:11px;} .race-traits{grid-template-columns:1fr;}}
+
+.inventory-sheet,.skill-sheet{max-width:1200px;margin:0 auto;}
+.inventory-summary{display:flex;flex-wrap:wrap;gap:14px;padding:14px 0;border-bottom:1px solid #6c735e;color:#b8c2bd;}
+.inventory-summary b{color:#f3e5b7;margin-left:6px;}
+.inventory-grid{display:grid;grid-template-columns:1fr 1.5fr;gap:26px;margin-top:16px;}
+.inventory-item{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:12px 0;border-bottom:1px solid #46514a;}
+.inventory-item small{display:block;color:#aab8b0;font-size:12px;}
+.inventory-item .dlg-actions{margin:0;}
+.shop-tabs{display:flex;flex-wrap:wrap;gap:7px;margin:12px 0;}
+.level-panel{background:linear-gradient(120deg,#192b35,#18211d);border:1px solid #52616a;padding:20px;margin:14px 0;}
+.level-panel .skill-track{height:5px;margin:14px 0;}
+.level-panel .skill-track i{background:#d7c293;}
+.attribute-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;}
+.attribute-grid>div{display:grid;gap:6px;justify-items:center;border:1px solid #4f625c;background:#0f171b;padding:12px 7px;}
+.attribute-grid strong{font:26px var(--serif);color:#e0e5dc;}
+.attribute-grid>div:nth-child(1){border-top:2px solid #a85855;}
+.attribute-grid>div:nth-child(2){border-top:2px solid #6f86d0;}
+.attribute-grid>div:nth-child(3){border-top:2px solid #72a27e;}
+@media(max-width:740px){.inventory-grid{grid-template-columns:1fr;gap:12px;}nav{gap:4px;overflow-x:auto;}nav button{white-space:nowrap;}.vital-top{gap:3px;}.vital-action{padding:4px;}}

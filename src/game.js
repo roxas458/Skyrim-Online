@@ -14,7 +14,8 @@ import {
   validPoint, pointOf, distance, basePosition, worldPosition, nearbyCity, walkingSeconds,
 } from "../public/world.js";
 import {courts, merchants, recipes, thaneThreshold} from "../public/lore.js";
-import {createSkills,initialVitals,vitalsAt,improveSkill} from "../public/character.js";
+import {createSkills,initialVitals,vitalsAt,improveSkill,skillValue,skillName} from "../public/character.js";
+import {inns,homes,equipment,consumables,trainers,trainingPrice,availableTraining,levelPoints,availableCount,shops,shopAllows,validSkill,itemName} from "../public/settlements.js";
 export class GameError extends Error {
   constructor(message, status = 400) {
     super(message);
@@ -52,6 +53,7 @@ export function createHero(name, race) {
     crafted: 0,
     skills: createSkills(race),
     vitals: initialVitals(race),
+    equipped:{}, properties:{}, training:{}, attributePointsUsed:0,
   };
 }
 function log(h, now, text) {
@@ -73,6 +75,35 @@ export function act(h, action, now) {
   h.vitals=vitalsAt(h,now);
   h.skills={...createSkills(h.race),...h.skills};
   const t=action.type;
+  if(t==="attribute"){
+    const stat=action.stat;
+    check(["health","magicka","stamina"].includes(stat),"Неизвестная характеристика.");
+    check(levelPoints(h)>0,"Нет доступных очков характеристик.",409);
+    const cap="max"+stat[0].toUpperCase()+stat.slice(1);
+    h.vitals[cap]+=10;h.vitals[stat]+=10;h.attributePointsUsed=(h.attributePointsUsed||0)+1;
+    log(h,now,"Повышена характеристика.");return h;
+  }
+  if(t==="equip"||t==="unequip"){
+    const item=equipment[action.item];
+    check(item,"Этот предмет нельзя экипировать.");
+    h.equipped||={};
+    if(t==="equip"){check((h.inventory[action.item]||0)>0,"Предмета нет в сумке.",409);h.equipped[item.slot]=action.item;}
+    else{check(h.equipped[item.slot]===action.item,"Предмет не надет.",409);delete h.equipped[item.slot];}
+    return h;
+  }
+  if(t==="consume"){
+    const effect=consumables[action.item];
+    check(effect,"Этот предмет нельзя использовать.");
+    check(availableCount(h,action.item)>0,"Предмета нет в сумке.",409);
+    check(Object.keys(effect).some(k=>h.vitals[k]<h.vitals["max"+k[0].toUpperCase()+k.slice(1)]),"Характеристики уже полные.",409);
+    for(const [k,n] of Object.entries(effect))h.vitals[k]=Math.min(h.vitals["max"+k[0].toUpperCase()+k.slice(1)],h.vitals[k]+n);
+    h.inventory[action.item]--;return h;
+  }
+  if(t==="heal-spell"){
+    check(h.vitals.health<h.vitals.maxHealth,"Здоровье уже полное.",409);
+    check(h.vitals.magicka>=20,"Недостаточно магии.",409);
+    h.vitals.magicka-=20;h.vitals.health=Math.min(h.vitals.maxHealth,h.vitals.health+25);improveSkill(h,"restoration");return h;
+  }
   if(t==="light-spell"){
     check(h.vitals.magicka>=20,"Недостаточно магии.",409);
     check((h.lightUntil||0)<=now,"Заклинание уже действует.",409);
@@ -101,7 +132,44 @@ export function act(h, action, now) {
   check(!h.journey,"Дождись окончания путешествия.",409);
   const c=nearbyCity(basePosition(h));
   check(c,"Для этого действия нужно прибыть в город.",409);
-  if(t==="talk"){
+  if(t==="rest"){
+    check(inns[c.id],"Таверна недоступна.");
+    const own=!!h.properties?.[c.id];
+    check(!action.home||own,"У тебя нет дома в этом городе.",409);
+    const cost=action.home?0:10;
+    check(h.gold>=cost,"Недостаточно септимов.",409);
+    check((h.restUntil||0)<=now,"Ты уже недавно отдыхал.",409);
+    h.gold-=cost;h.restUntil=now+60000;
+    for(const k of ["health","magicka","stamina"])h.vitals[k]=h.vitals["max"+k[0].toUpperCase()+k.slice(1)];
+    log(h,now,"Отдых: "+(action.home?homes[c.id].name:inns[c.id][0]));
+  } else if(t==="house-buy"){
+    const house=homes[c.id];
+    check(house,"В этом городе пока нет продаваемого дома.");
+    check(!h.properties?.[c.id],"Дом уже принадлежит тебе.",409);
+    check((h.thanes||[]).includes(c.id),"Сначала заслужи титул тана.",409);
+    check(h.gold>=house.price,"Недостаточно септимов.",409);
+    h.gold-=house.price;h.properties||={};h.properties[c.id]={chest:{}};
+    log(h,now,"Приобретён дом: "+house.name);
+  } else if(t==="deposit"||t==="withdraw"){
+    const prop=h.properties?.[c.id];
+    check(prop,"Тебе нужен собственный дом в этом городе.",409);
+    check(goods.some(g=>g.id===action.item),"Неизвестный предмет.");
+    const quantity=action.quantity??1;
+    check(Number.isSafeInteger(quantity)&&quantity>=1&&quantity<=20,"Количество от 1 до 20.");
+    const chest=prop.chest||={};
+    const item=action.item;
+    if(t==="deposit"){check(availableCount(h,item)>=quantity,"Недостаточно свободных предметов.",409);h.inventory[item]-=quantity;chest[item]=(chest[item]||0)+quantity;}
+    else{check((chest[item]||0)>=quantity,"В сундуке недостаточно предметов.",409);chest[item]-=quantity;h.inventory[item]=(h.inventory[item]||0)+quantity;}
+  } else if(t==="train"){
+    const id=action.skill;
+    check(validSkill(id)&&trainers[c.id]?.includes(id),"В городе нет такого наставника.");
+    check(availableTraining(h)>0,"Лимит обучения на этом уровне исчерпан.",409);
+    check(skillValue(h,id)<75,"Наставник больше не может повысить этот навык.",409);
+    const cost=trainingPrice(h,id);
+    check(h.gold>=cost,"Недостаточно септимов.",409);
+    h.gold-=cost;h.training||={};const lv=level(h.xp);h.training[lv]=(h.training[lv]||0)+1;
+    improveSkill(h,id);log(h,now,"Обучение: "+skillName(id));
+  } else if(t==="talk"){
     if (!h.talked.includes(c.id)) h.talked.push(c.id);
   } else if (t === "accept") {
     check(
@@ -159,16 +227,17 @@ export function act(h, action, now) {
     for(const [id,n] of Object.entries(recipe.requires))h.inventory[id]-=n;
     h.inventory[recipe.id]=(h.inventory[recipe.id]||0)+1;
     h.crafted=(h.crafted||0)+1; h.xp+=3;
-    if(recipe.id==="ingot")improveSkill(h,"smithing");
+    if(recipe.id==="ingot"||recipe.skill==="smithing")improveSkill(h,"smithing");
     log(h,now,"Изготовлено: "+recipe.name);
   } else if (t === "buy" || t === "sell") {
     const item=goods.find(g=>g.id===action.item);
-    check(item && merchants[c.id],"Товар неизвестен.");
+    const shop=shops(c.id).find(s=>s.id===(action.shop??"market"));
+    check(item && shopAllows(shop,item),"Этот товар недоступен у выбранного торговца.");
     const quantity=action.quantity??1;
     check(Number.isSafeInteger(quantity)&&quantity>=1&&quantity<=20,"Количество от 1 до 20.");
     const quote=tradeQuote(item,c.id,now,h),count=h.inventory[item.id]||0;
     if(t==="buy"){check(h.gold>=quote.buy*quantity,"Недостаточно септимов.");h.gold-=quote.buy*quantity;h.inventory[item.id]=count+quantity;}
-    else{check(count>=quantity,"В сумке недостаточно товара.");h.gold+=quote.sell*quantity;h.inventory[item.id]=count-quantity;}
+    else{check(availableCount(h,item.id)>=quantity,"В сумке недостаточно свободного товара.");h.gold+=quote.sell*quantity;h.inventory[item.id]=count-quantity;}
     improveSkill(h,"speech");
     log(h,now,(t==="buy"?"Куплено: ":"Продано: ")+item.name+" × "+quantity);
   } else if (t === "join") {

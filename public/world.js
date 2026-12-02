@@ -194,6 +194,16 @@ export const goods = [
   { id:"cloth",name:"Походная одежда",base:45,icon:"layers",category:"equipment" },
   { id:"supply",name:"Дорожный набор",base:28,icon:"layers",category:"equipment" },
   { id:"book",name:"Путевые записи",base:18,icon:"book",category:"misc" },
+  {id:"leatherArmor",name:"Кожаная броня",base:125,icon:"layers",category:"equipment"},
+  {id:"ironArmor",name:"Железная броня",base:180,icon:"layers",category:"equipment"},
+  {id:"leatherBoots",name:"Кожаные сапоги",base:30,icon:"layers",category:"equipment"},
+  {id:"ironHelmet",name:"Железный шлем",base:60,icon:"layers",category:"equipment"},
+  {id:"leatherBracers",name:"Кожаные наручи",base:25,icon:"layers",category:"equipment"},
+  {id:"amulet",name:"Амулет Акатоша",base:70,icon:"gem",category:"equipment"},
+  {id:"stew",name:"Овощное рагу",base:13,icon:"flower",category:"food"},
+  {id:"healingPotion",name:"Зелье лечения",base:28,icon:"flower",category:"potions"},
+  {id:"magickaPotion",name:"Зелье магии",base:28,icon:"flower",category:"potions"},
+  {id:"staminaPotion",name:"Зелье выносливости",base:28,icon:"flower",category:"potions"},
 ];
 export const level = (xp) => 1 + Math.floor(xp / 50);
 export const messages = [

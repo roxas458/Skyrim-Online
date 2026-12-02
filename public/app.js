@@ -20,6 +20,7 @@ import {
 import { icon, emblem } from "./icons.js";
 import {courts, merchants, raceOrigins, portraitPath, recipes, thaneThreshold} from "./lore.js";
 import {skillGroups,skillName,raceProfiles,skillValue,vitalsAt} from "./character.js";
+import {inns,homes,slots,equipment,consumables,trainers,trainingPrice,availableTraining,levelPoints,armorRating,availableCount,shops,shopAllows,itemName} from "./settlements.js";
 const $ = (s) => document.querySelector(s),
   $$ = (s) => [...document.querySelectorAll(s)];
 const escapeHTML = (v) =>
@@ -213,6 +214,16 @@ function renderHeader() {
     else b.removeAttribute("aria-current");
   });
 }
+let activeShop="market";
+const attrNames={health:"Здоровье",magicka:"Магия",stamina:"Выносливость"};
+function inventoryView(hero){
+ const v=vitalsAt(hero,now()),items=goods.filter(g=>(hero.inventory[g.id]||0)>0);
+ return '<div class="sheet inventory-sheet"><div class="kicker">Снаряжение и вещи</div><h2>Инвентарь</h2><div class="inventory-summary"><span>Септимы <b>'+hero.gold+'</b></span><span>Защита <b>'+armorRating(hero)+'</b></span><span>Предметы <b>'+items.reduce((sum,g)=>sum+hero.inventory[g.id],0)+'</b></span></div><div class="inventory-grid"><section><h3>Экипировка</h3>'+Object.entries(slots).map(([id,name])=>'<div class="row"><span>'+esc(name)+'</span><b>'+esc(hero.equipped?.[id]?itemName(hero.equipped[id]):"—")+'</b></div>').join("")+'<h3>Характеристики</h3>'+Object.entries(attrNames).map(([id,name])=>'<div class="row"><span>'+name+'</span><b>'+Math.floor(v[id])+' / '+v["max"+id[0].toUpperCase()+id.slice(1)]+'</b></div>').join("")+'</section><section><h3>Дорожная сумка</h3>'+(items.length?items.map(g=>{const eq=equipment[g.id],worn=eq&&hero.equipped?.[eq.slot]===g.id;return '<article class="inventory-item"><div><b>'+esc(g.name)+'</b><small> × '+hero.inventory[g.id]+(worn?' · Надето':'')+'</small></div><div class="dlg-actions">'+(eq?btn(worn?"Снять":"Надеть",(worn?"unequip-":"equip-")+g.id):"")+(consumables[g.id]?btn("Использовать","consume-"+g.id):"")+'</div></article>';}).join(""):'<p>Сумка пуста.</p>')+'</section></div></div>';
+}
+function levelView(hero){
+ const v=vitalsAt(hero,now()),points=levelPoints(hero);
+ return '<div class="level-panel"><div class="kicker">Развитие героя</div><h3>Уровень '+level(hero.xp)+'</h3><div class="skill-track"><i style="width:'+(hero.xp%50)*2+'%"></i></div><p>Доступно очков: '+points+'</p><div class="attribute-grid">'+Object.entries(attrNames).map(([id,name])=>'<div><small>'+name+'</small><strong>'+v["max"+id[0].toUpperCase()+id.slice(1)]+'</strong>'+(points?btn("+10","attribute-"+id):"")+'</div>').join("")+'</div></div>';
+}
 function other() {
   const hero = h();
   const el = $("#other");
@@ -232,6 +243,7 @@ function other() {
     return;
   }
   if(page==="skills"){el.innerHTML=skillsView(hero);return;}
+  if(page==="inventory"){el.innerHTML=inventoryView(hero);return;}
   if (page === "journal") {
     const active = city(hero.quest);
     el.innerHTML =
@@ -323,6 +335,7 @@ function go(next) {
     journal: "Журнал",
     profile: "Персонаж",
     skills: "Навыки",
+    inventory: "Инвентарь",
   }[page];
   $("#atlas").hidden = page !== "atlas";
   $("#other").hidden = page === "atlas";
@@ -403,7 +416,7 @@ function raceDetails(id){
  return '<article class="race-dossier"><div class="race-intro"><img src="'+portraitPath(id)+'" alt=""><div><div class="kicker">'+esc(raceOrigins[id])+'</div><h3>'+esc(races[id][0])+'</h3><p>'+esc(r.description)+'</p></div></div><div class="race-traits"><div><small>Особенность в Skyrim</small><p>'+esc(r.passive)+'</p></div><div><small>Расовая сила</small><b>'+esc(r.power)+'</b><p>'+esc(r.powerDesc)+'</p></div></div><h4>Стартовые навыки</h4><div class="race-bonus-grid">'+Object.entries(r.bonuses).map(([id,n])=>'<span>'+esc(skillName(id))+' <b>+'+n+'</b></span>').join("")+'</div><p class="subtle">Способности, зависящие от боевой системы и окружения, пока описаны для справки. Действующий бонус проекта: '+esc(races[id][2])+'</p></article>';
 }
 function skillsView(hero){
- return '<div class="sheet skill-sheet"><div class="kicker">Созвездия Тамриэля</div><h2>Навыки персонажа</h2><p>18 навыков · начальные значения зависят от расы. Красноречие, кузнечное дело и изменение уже растут от действий.</p><div class="skill-constellations">'+skillGroups.map(group=>'<section class="skill-constellation '+group.id+'"><div class="constellation-emblem" aria-hidden="true">✧</div><h3>'+esc(group.name)+'</h3>'+group.skills.map(([id,name])=>{const val=skillValue(hero,id);return '<div class="skill-entry"><span>'+esc(name)+'</span><b>'+val+'</b><div class="skill-track"><i style="width:'+val+'%"></i></div></div>';}).join("")+'</section>').join("")+'</div></div>';
+ return '<div class="sheet skill-sheet"><div class="kicker">Созвездия Тамриэля</div><h2>Навыки персонажа</h2>'+levelView(hero)+'<p>18 навыков · тренируйся у наставников или развивай способности игровыми действиями.</p><div class="skill-constellations">'+skillGroups.map(group=>'<section class="skill-constellation '+group.id+'"><div class="constellation-emblem" aria-hidden="true">✧</div><h3>'+esc(group.name)+'</h3>'+group.skills.map(([id,name])=>{const val=skillValue(hero,id);return '<div class="skill-entry"><span>'+esc(name)+'</span><b>'+val+'</b><div class="skill-track"><i style="width:'+val+'%"></i></div></div>';}).join("")+'</section>').join("")+'</div></div>';
 }
 function renderVitals(){
  const hero=h(),hud=$("#vital-hud");hud.hidden=!hero||page!=="atlas";
@@ -418,6 +431,7 @@ function renderVitals(){
  $("#vital-level").textContent="Уровень "+level(hero.xp);
  $("#sprint-world").disabled=!hero.journey||!!hero.journey.sprint||v.stamina<25;
  $("#light-world").disabled=v.magicka<20||(hero.lightUntil||0)>now();
+ $("#heal-world").disabled=v.magicka<20||v.health>=v.maxHealth;
  $("#field").classList.toggle("magic-light",(hero.lightUntil||0)>now());
 }
 function raceGallery(selected){
@@ -426,7 +440,7 @@ function raceGallery(selected){
 function updateRace(id){
  const input=$('#account-form select[name="race"]'); if(!input||!races[id])return;
  input.value=String(id);$("#race-info").innerHTML=raceDetails(id);
- for(const card of $("[data-race]")){const selected=Number(card.dataset.race)===id;card.classList.toggle("chosen",selected);card.setAttribute("aria-pressed",String(selected));}
+ for(const card of document.querySelectorAll("[data-race]")){const selected=Number(card.dataset.race)===id;card.classList.toggle("chosen",selected);card.setAttribute("aria-pressed",String(selected));}
 }
 function show(key) {
   dialog = key;
@@ -471,7 +485,10 @@ function show(key) {
         esc(local.desc) +
         '</p><div class="dlg-actions">' +
         btn("Поговорить · " + local.npc, "talk", "btn", "chat") +
-        btn("Рынок · " + merchants[local.id].name, "market", "outline", "coin") +
+        btn("Торговцы и магазины", "market", "outline", "coin") +
+        btn(inns[local.id][0], "inn", "outline", "moon") +
+        btn("Наставники", "trainers", "outline", "book") +
+        (homes[local.id]?btn(homes[local.id].name,"housing","outline","profile"):"") +
         btn(courts[local.id].palace, "court", "outline", "profile") +
         btn("Ремесленная мастерская", "crafting", "outline", "layers") +
         btn("Доска контрактов", "contract-board", "outline", "feather") +
@@ -479,6 +496,18 @@ function show(key) {
         "</div>",
       local.kind,
     );
+  } else if(key==="inn"){
+    const inn=inns[local.id];
+    shell(inn[0],'<p>'+esc(inn[1])+' · '+esc(local.name)+'</p><p>Здесь можно восстановить силы и купить провизию.</p><div class="row"><span>Отдых</span><b>10 септимов</b></div><div class="dlg-actions">'+btn("Снять комнату","rest-inn","btn")+btn("Купить провизию","shop-inn")+btn("Вернуться в город","city")+'</div>',"Таверна");
+  } else if(key==="trainers"){
+    shell("Наставники",'<p>На каждом уровне доступно пять платных занятий. Осталось: '+availableTraining(hero)+'</p>'+trainers[local.id].map(id=>'<div class="row"><span>'+esc(skillName(id))+' · '+skillValue(hero,id)+'</span><b>'+trainingPrice(hero,id)+' септ.</b></div><div class="dlg-actions">'+(availableTraining(hero)&&skillValue(hero,id)<75?btn("Обучиться","train-"+id):"")+'</div>').join("")+'<div class="dlg-actions">'+btn("Вернуться в город","city")+'</div>',esc(local.name));
+  } else if(key==="housing"){
+    const house=homes[local.id],prop=hero.properties?.[local.id];
+    if(!house)return show("city");
+    let body='<p>'+esc(local.name)+'</p>';
+    if(!prop)body+='<div class="row"><span>Стоимость</span><b>'+house.price+' септимов</b></div><p>Для покупки нужен титул тана этого владения.</p><div class="dlg-actions">'+btn("Купить дом","house-buy","btn")+'</div>';
+    else body+='<p>Твой дом. Здесь можно отдыхать и хранить вещи.</p><div class="dlg-actions">'+btn("Отдохнуть","rest-home","btn")+'</div><h3>Личный сундук</h3>'+goods.filter(g=>availableCount(hero,g.id)||(prop.chest?.[g.id]||0)).map(g=>'<div class="row"><span>'+esc(g.name)+'</span><b>Сумка '+availableCount(hero,g.id)+' · Сундук '+(prop.chest?.[g.id]||0)+'</b></div><div class="dlg-actions">'+(availableCount(hero,g.id)?btn("Положить","deposit-"+g.id):"")+((prop.chest?.[g.id]||0)?btn("Забрать","withdraw-"+g.id):"")+'</div>').join("");
+    shell(house.name,body+'<div class="dlg-actions">'+btn("Вернуться в город","city")+'</div>',"Недвижимость");
   } else if(key==="court"){
     if(!hero)return show("register");
     const court=courts[local.id],score=holdReputation(hero,local.id),thane=(hero.thanes||[]).includes(local.id);
@@ -573,9 +602,9 @@ function show(key) {
     );
   } else if (key === "market") {
     if(!hero)return show("register");
-    const merchant=merchants[local.id];
-    const categories={food:"Провизия",ingredients:"Ингредиенты",materials:"Материалы",equipment:"Походные вещи",misc:"Прочее"};
-    shell(merchant.shop,'<p>'+esc(merchant.name)+' · '+esc(local.name)+'</p><div class="row"><span>Кошелёк</span><b>'+hero.gold+' септимов</b></div><label>Количество за сделку<select id="trade-quantity">'+[1,2,5,10,20].map(n=>'<option>'+n+'</option>').join("")+'</select></label>'+Object.entries(categories).map(([id,name])=>'<h3>'+esc(name)+'</h3>'+goods.filter(g=>g.category===id).map(g=>{const quote=tradeQuote(g,local.id,now(),hero);return '<div class="row"><b>'+esc(g.name)+'</b><small>В сумке '+(hero.inventory[g.id]||0)+'</small></div><div class="dlg-actions">'+btn("Купить · "+quote.buy+" за шт.","buy-"+g.id)+btn("Продать · "+quote.sell+" за шт.","sell-"+g.id)+'</div>';}).join("")).join("")+'<p class="subtle">Репутация снижает цену покупки. Цены зависят от города и игрового времени.</p>',"Торговля");
+    const options=shops(local.id),merchant=options.find(x=>x.id===activeShop)||options[0];
+    const categories={food:"Провизия",ingredients:"Ингредиенты",materials:"Материалы",equipment:"Экипировка",potions:"Зелья",misc:"Прочее"};
+    shell(merchant.name,'<div class="shop-tabs">'+options.map(x=>btn(x.name,"shop-"+x.id,x.id===merchant.id?"btn":"outline")).join("")+'</div><p>'+esc(merchant.seller)+' · '+esc(local.name)+'</p><div class="row"><span>Кошелёк</span><b>'+hero.gold+' септимов</b></div><label>Количество за сделку<select id="trade-quantity">'+[1,2,5,10,20].map(n=>'<option>'+n+'</option>').join("")+'</select></label>'+Object.entries(categories).map(([id,name])=>{const items=goods.filter(g=>g.category===id&&shopAllows(merchant,g));return items.length?'<h3>'+esc(name)+'</h3>'+items.map(g=>{const q=tradeQuote(g,local.id,now(),hero);return '<div class="row"><b>'+esc(g.name)+'</b><small>В сумке '+(hero.inventory[g.id]||0)+'</small></div><div class="dlg-actions">'+btn("Купить · "+q.buy,"buy-"+g.id)+btn("Продать · "+q.sell,"sell-"+g.id)+'</div>';}).join(""):"";}).join("")+'<p class="subtle">Цена за единицу. Надетые предметы защищены от продажи.</p>',"Торговля");
   } else if (key === "factions") {
     shell(
       "Вступить во фракцию",
@@ -703,7 +732,7 @@ async function action(type, extra = {}) {
 }
 async function dispatch(key) {
   if (key === "close") return close();
-  if(["city","market","contract-board","factions","court","crafting"].includes(key)&&h()&&!atCity(h()))return notify("Сначала доберись до города.",true);
+  if(["city","market","contract-board","factions","court","crafting","inn","trainers","housing"].includes(key)&&h()&&!atCity(h()))return notify("Сначала доберись до города.",true);
   if (
     [
       "login",
@@ -713,6 +742,9 @@ async function dispatch(key) {
       "contract-board",
       "court",
       "crafting",
+      "inn",
+      "trainers",
+      "housing",
       "factions",
       "quest",
       "rumor",
@@ -726,6 +758,13 @@ async function dispatch(key) {
   }
   const hero = h();
   if (!hero) return show("register");
+  if(key.startsWith("shop-")){if(!atCity(hero))return notify("Сначала доберись до города.",true);activeShop=key.slice(5);return show("market");}
+  if(key==="rest-inn"||key==="rest-home"){await action("rest",{home:key==="rest-home"});show(key==="rest-home"?"housing":"inn");notify("Силы восстановлены");return;}
+  if(key==="house-buy"){await action("house-buy");show("housing");notify("Дом приобретён");return;}
+  if(key.startsWith("train-")){await action("train",{skill:key.slice(6)});show("trainers");return;}
+  if(key.startsWith("attribute-")){await action("attribute",{stat:key.slice(10)});other();return;}
+  if(["equip-","unequip-","consume-","deposit-","withdraw-"].some(p=>key.startsWith(p))){const [type,item]=key.split("-");await action(type,{item});if(type==="deposit"||type==="withdraw")show("housing");else other();return;}
+  if(key==="heal-world"){await action("heal-spell");notify("Восстановление");return;}
   if(key==="sprint-world"){await action("sprint");return;}
   if(key==="light-world"){await action("light-spell");notify("Магический свет");return;}
   if(key==="stop-walk"){if(hero.journey)await action("stop");return;}
@@ -774,7 +813,7 @@ async function dispatch(key) {
   }
   if (key.startsWith("buy-") || key.startsWith("sell-")) {
     const [type, item] = key.split("-");
-    await action(type, { item, quantity:Number($("#trade-quantity")?.value||1) });
+    await action(type, { item, shop:activeShop, quantity:Number($("#trade-quantity")?.value||1) });
     show("market");
     return;
   }
