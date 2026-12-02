@@ -25,3 +25,7 @@ The public entry points `src/game.js`, `public/app.js`, `public/catalog.js` and 
 5. Keep the existing save file and public API contracts. Back up the database before any future schema migration.
 
 Remaining stages: extract map and networking controllers from app.js, split dialog rendering, then split shared world rules. Do not change all systems at once.
+
+## Stage 2
+
+Networking is isolated in public/net/client.js; map zoom, pan and pointer input in public/ui/map-controller.js; dialog rendering in public/ui/dialogs.js. The first CI run caught missing handler returns and invalid null prices in 12 previously added armor items. These are corrected, and title keyboard navigation uses the multi-element DOM selector. No changes to database format. The main branch remains untouched until validation.

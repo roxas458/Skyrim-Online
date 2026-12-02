@@ -6,6 +6,7 @@ import {availableCount, shops, shopAllows} from "../../public/settlements.js";
 import {check,log} from "./core.js";
 export function commerceAction(h,action,now,c){
  const t=action.type;
+ if(!["craft","buy","sell"].includes(t))return null;
   if (t === "craft") {
     const recipe=recipes.find(r=>r.id===action.item);
     check(recipe,"Неизвестный рецепт.");
@@ -26,7 +27,6 @@ export function commerceAction(h,action,now,c){
     else{check(availableCount(h,item.id)>=quantity,"В сумке недостаточно свободного товара.");h.gold+=quote.sell*quantity;h.inventory[item.id]=count-quantity;}
     improveSkill(h,"speech");
     log(h,now,(t==="buy"?"Куплено: ":"Продано: ")+item.name+" × "+quantity);
-    return h;
   }
-  return null;
+  return h;
 }

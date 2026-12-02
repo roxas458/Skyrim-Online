@@ -2,6 +2,7 @@ import {city, cities, goods, reward, cityContract, contractDay} from "../../publ
 import {check,log} from "./core.js";
 export function questsAction(h,action,now,c){
  const t=action.type;
+ if(!["talk","accept","deliver","contract","gather"].includes(t))return null;
   if(t==="talk"){
     if (!h.talked.includes(c.id)) h.talked.push(c.id);
   } else if (t === "accept") {
@@ -47,7 +48,6 @@ export function questsAction(h,action,now,c){
       (h.inventory[g.id] || 0) + ([5, 6, 7].includes(h.race) ? 2 : 1);
     h.xp += 2;
     log(h, now, "Добыт ресурс «" + g.name + "»");
-    return h;
   }
-  return null;
+  return h;
 }

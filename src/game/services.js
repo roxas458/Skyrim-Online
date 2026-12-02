@@ -6,6 +6,7 @@ import {inns, homes, trainers, trainingPrice, availableTraining, availableCount,
 import {check,log} from "./core.js";
 export function servicesAction(h,action,now,c){
  const t=action.type;
+ if(!["rest","house-buy","deposit","withdraw","train"].includes(t))return null;
   if(t==="rest"){
     check(inns[c.id],"Таверна недоступна.");
     const own=!!h.properties?.[c.id];
@@ -43,7 +44,6 @@ export function servicesAction(h,action,now,c){
     check(h.gold>=cost,"Недостаточно септимов.",409);
     h.gold-=cost;h.training||={};const lv=level(h.xp);h.training[lv]=(h.training[lv]||0)+1;
     improveSkill(h,id);log(h,now,"Обучение: "+skillName(id));
-    return h;
   }
-  return null;
+  return h;
 }
