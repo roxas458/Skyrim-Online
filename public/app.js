@@ -10,6 +10,10 @@ import {
   climate,
   price,
   reward,
+  cityContract,
+  contractDay,
+  holdReputation,
+  reputationTitle,
 } from "./world.js";
 import { icon, emblem } from "./icons.js";
 const $ = (s) => document.querySelector(s),
@@ -178,6 +182,7 @@ function renderMap() {
       "quest",
       "feather",
     ) +
+    note("Городские контракты", (hero ? city(hero.place).name : "Вайтран") + " · Ежедневные поставки", "contract-board", "coin") +
     note("Городские слухи", c.name + " · " + c.npc, "rumor", "book") +
     note("У походного костра", "Путешественники и разговоры", "chat", "chat");
   tick();
@@ -291,7 +296,13 @@ function other() {
         : "") +
       '<div class="dlg-actions">' +
       btn("Посетить рынок", "market", "outline", "coin") +
-      "</div></div></div>";
+      "</div><h3>Репутация во владениях</h3>" +
+      cities.map((c) => {
+        const score = holdReputation(hero, c.id);
+        return '<div class="row"><span>' + esc(c.name) +
+          '</span><b>' + esc(reputationTitle(score)) + " · " + score + "</b></div>";
+      }).join("") +
+      "</div></div>";
   }
 }
 function go(next) {
@@ -400,9 +411,35 @@ function show(key) {
         '</p><div class="dlg-actions">' +
         btn("Поговорить · " + local.npc, "talk", "btn", "chat") +
         btn("Рынок", "market", "outline", "coin") +
+        btn("Доска контрактов", "contract-board", "outline", "feather") +
         btn("Собрать ресурс", "gather", "outline", "flower") +
         "</div>",
       local.kind,
+    );
+  } else if (key === "contract-board") {
+    if (!hero) return show("register");
+    const place = city(hero.place);
+    const contract = cityContract(place.id);
+    const count = hero.inventory[contract.good.id] || 0;
+    const complete = hero.localContracts?.[place.id]?.day === contractDay(now());
+    const score = holdReputation(hero, place.id);
+    shell(
+      "Доска городских контрактов",
+      "<p>" + esc(place.name) + " · " + esc(place.npc) +
+      "</p><h3>Поставка припасов</h3><p>Местным жителям нужны ресурсы. Передай их и получи награду.</p>" +
+      '<div class="row"><span>Требуется</span><b>' + esc(contract.good.name) +
+      " · " + contract.quantity + '</b></div><div class="row"><span>В сумке</span><b>' +
+      count + '</b></div><div class="row"><span>Награда</span><b>' +
+      contract.gold + " септ. · " + contract.xp +
+      ' опыта</b></div><div class="row"><span>Репутация</span><b>' +
+      esc(reputationTitle(score)) + " · " + score + " (+3 за поставку)</b></div>" +
+      '<div class="dlg-actions">' +
+      (hero.journey ? "<p>Контракты доступны после прибытия.</p>" :
+        complete ? "<p>Контракт выполнен. Новый доступен после 00:00 UTC.</p>" :
+        count < contract.quantity ? btn("Посетить рынок", "market", "outline", "coin") :
+        btn("Передать припасы", "contract-complete", "btn")) +
+      "</div>",
+      "Ежедневные поручения",
     );
   } else if (key === "talk" || key === "first-talk" || key === "rumor") {
     const p = key === "rumor" ? c : local;
@@ -620,6 +657,7 @@ async function dispatch(key) {
       "register",
       "city",
       "market",
+      "contract-board",
       "factions",
       "quest",
       "rumor",
@@ -655,6 +693,12 @@ async function dispatch(key) {
           : selected;
     go("atlas");
     focusPin();
+    return;
+  }
+  if (key === "contract-complete") {
+    await action("contract");
+    show("contract-board");
+    notify("Контракт выполнен. Репутация выросла!");
     return;
   }
   if (["accept", "deliver", "gather"].includes(key)) {

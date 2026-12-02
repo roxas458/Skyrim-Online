@@ -7,7 +7,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { WebSocket } from "ws";
 import { act, createHero } from "../src/game.js";
-import { cities, races } from "../public/world.js";
+import { cities, races, cityContract, holdReputation, reputationTitle } from "../public/world.js";
 
 test("Все десять народов проходят цепочку девяти городов с единственной наградой за доставку", () => {
   for (let race = 0; race < races.length; race++) {
@@ -148,3 +148,40 @@ test(
     assert.equal((await send("login", credentials("Эрина"))).status, 200);
   },
 );
+
+test("Городские контракты: награда один раз за сутки, сохранение старых героев и репутация", () => {
+  const hero = createHero("Путник", 0);
+  delete hero.localContracts;
+  const now = 86400000 * 100 + 1000;
+  const c = cityContract("whiterun");
+  assert.equal(holdReputation(hero, "whiterun"), 0);
+  assert.throws(() => act(hero, { type: "contract" }, now));
+  hero.inventory[c.good.id] = 4;
+  act(hero, { type: "contract" }, now);
+  assert.equal(hero.gold, 25 + c.gold);
+  assert.equal(hero.xp, c.xp);
+  assert.equal(hero.inventory[c.good.id], 2);
+  assert.equal(holdReputation(hero, "whiterun"), 3);
+  assert.throws(() => act(hero, { type: "contract" }, now + 1000));
+  assert.equal(hero.gold, 25 + c.gold);
+  const loaded = JSON.parse(JSON.stringify(hero));
+  act(loaded, { type: "contract" }, now + 86400000);
+  assert.equal(loaded.inventory[c.good.id], 0);
+  assert.equal(holdReputation(loaded, "whiterun"), 6);
+  assert.equal(reputationTitle(6), "Знакомый");
+  assert.equal(holdReputation(loaded, "morthal"), 0);
+  assert.equal(loaded.localContracts.whiterun.total, 2);
+  loaded.completed.push("whiterun");
+  assert.equal(holdReputation(loaded, "whiterun"), 8);
+  assert.equal(holdReputation(loaded, "morthal"), 2);
+});
+test("Контракт недоступен в пути, а город определяется сервером", () => {
+  const hero = createHero("Путник", 1);
+  const c = cityContract("whiterun");
+  hero.inventory[c.good.id] = 2;
+  act(hero, { type: "contract", place: "morthal", gold: 99999 }, 100000);
+  assert.equal(hero.gold, 25 + c.gold);
+  assert.equal(hero.localContracts.morthal, undefined);
+  act(hero, { type: "travel", to: "morthal" }, 100000);
+  assert.throws(() => act(hero, { type: "contract" }, 100001));
+});

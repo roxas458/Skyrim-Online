@@ -8,6 +8,8 @@ import {
   travelTime,
   reward,
   level,
+  cityContract,
+  contractDay,
 } from "../public/world.js";
 export class GameError extends Error {
   constructor(message, status = 400) {
@@ -40,6 +42,7 @@ export function createHero(name, race) {
     gathered: 0,
     talked: [],
     history: [],
+    localContracts: {},
   };
 }
 function log(h, now, text) {
@@ -88,6 +91,20 @@ export function act(h, action, now) {
     h.gold += 25 + reward(h.race, "gold");
     h.xp += 25 + reward(h.race, "xp");
     log(h, now, "Завершено поручение «" + q.quest + "»");
+  } else if (t === "contract") {
+    const contract = cityContract(c.id);
+    // Existing characters have no contract state until their first completion.
+    const previous = h.localContracts?.[c.id];
+    const day = contractDay(now);
+    check(previous?.day !== day, "Сегодня контракт уже выполнен.", 409);
+    const count = h.inventory[contract.good.id] || 0;
+    check(count >= contract.quantity, "Недостаточно ресурсов для контракта.", 409);
+    h.inventory[contract.good.id] = count - contract.quantity;
+    h.gold += contract.gold;
+    h.xp += contract.xp;
+    h.localContracts ||= {};
+    h.localContracts[c.id] = { day, total: (previous?.total || 0) + 1 };
+    log(h, now, "Выполнен городской контракт: " + c.name);
   } else if (t === "gather") {
     check(
       now - h.gathered >= 15000,

@@ -225,3 +225,23 @@ export function price(good, place, now) {
   const i = cities.findIndex((c) => c.id === place);
   return good.base + ((i + Math.floor(now / 3600000)) % 5);
 }
+
+/** Daily supply contracts use the server's UTC calendar, not the accelerated world clock. */
+export const contractDay = (now) => Math.floor(now / 86400000);
+export function cityContract(place) {
+  const index = cities.findIndex((c) => c.id === place);
+  if (index < 0) return null;
+  const good = goods[(index + 1) % goods.length];
+  return { good, quantity: 2, gold: 2 * (good.base + 4) + 5, xp: 12 };
+}
+export function holdReputation(hero, place) {
+  if (!hero || !city(place)) return 0;
+  const deliveries = (hero.completed || []).filter(
+    (id) => id === place || city(id)?.to === place,
+  ).length;
+  return deliveries * 2 + (hero.localContracts?.[place]?.total || 0) * 3;
+}
+export function reputationTitle(score) {
+  return score >= 30 ? "Почётный житель" : score >= 15 ? "Союзник" :
+    score >= 5 ? "Знакомый" : "Странник";
+}
