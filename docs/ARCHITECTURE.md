@@ -69,3 +69,7 @@ public/appearance.js contains validated cosmetic option indices; public/art/avat
 ## Character Studio (0.8.8)
 
 appearance-presets.js builds deterministic style presets; creator.js shares one UI between registration and authenticated cosmetic editing, maintains undo history and previews. personal.js handles change-appearance with race locked to the saved hero; no identity or gameplay changes. No DB migration.
+
+## Character Visual Overhaul (0.8.9)
+
+portrait-materials.js encapsulates SVG paint definitions, textures, and clipped decorative geometry. avatar.js keeps the existing cosmetic silhouette logic and unique per-instance SVG IDs. creator.js owns preview-only lighting/motion state; creator.css handles optional CSS animation and reduced-motion preferences. No change to appearance serialization or server game state.

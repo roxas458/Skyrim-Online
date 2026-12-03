@@ -49,3 +49,23 @@
 .creator-preview #creator-avatar .hero-avatar{transition:transform .28s ease}
 @media(prefers-reduced-motion:reduce){.creator-preview #creator-avatar .hero-avatar{transition:none}}
 @media(max-width:600px){.creator-thumb{height:72px}.hair-gallery .creator-thumb{height:62px}.creator-gallery{gap:4px}.creator-gallery button span{font-size:9px}}
+
+/* Preview-only lighting and motion. No changes to the saved appearance. */
+.creator-scene{--scene-tint:transparent;--avatar-light:brightness(1) saturate(.92);background-position:center 45%}
+.creator-scene[data-light=dusk]{--scene-tint:#b2683538;--avatar-light:brightness(.91) sepia(.19) saturate(1.13)}
+.creator-scene[data-light=night]{--scene-tint:#163c7280;--avatar-light:brightness(.73) saturate(.72)}
+.creator-atmosphere{position:absolute;inset:0;pointer-events:none;z-index:-1;background:linear-gradient(180deg,var(--scene-tint),transparent 90%),radial-gradient(ellipse at 50% 40%,#edf0d814,transparent 58%);transition:background .3s ease}
+.creator-scene[data-light=night] .creator-atmosphere{background:linear-gradient(180deg,#0c214a80,#142b4c95),radial-gradient(ellipse at 50% 30%,#cadfff22,transparent 60%)}
+.creator-preview #creator-avatar{filter:var(--avatar-light) drop-shadow(0 13px 18px #101414a0);transition:filter .25s ease}
+.creator-preview .hero-avatar .avatar-eyes{transform-box:fill-box;transform-origin:center}
+.creator-scene[data-motion=true] .creator-preview .hero-avatar .avatar-eyes{animation:avatar-blink 7s infinite}
+.creator-scene[data-motion=true] .creator-preview #creator-avatar:not(.closeup) .hero-avatar{animation:avatar-idle 5.2s ease-in-out infinite;transform-origin:50% 95%}
+@keyframes avatar-blink{0%,43%,46%,85%,88%,100%{transform:scaleY(1)}44.5%,86.5%{transform:scaleY(.08)}}
+@keyframes avatar-idle{0%,100%{transform:translateY(0)}50%{transform:translateY(-2px) scale(1.004)}}
+.creator-header .creator-tabs{position:relative}
+.creator-header .creator-tabs:before,.creator-header .creator-tabs:after{content:"";position:absolute;top:50%;width:13px;height:13px;border:1px solid #bac2be;transform:translateY(-50%) rotate(45deg);background:#263139;pointer-events:none}
+.creator-header .creator-tabs:before{left:-7px}.creator-header .creator-tabs:after{right:-7px}
+.creator-details,.creator-controls{backdrop-filter:blur(7px);background:linear-gradient(100deg,#101820c9,#121b2299)}
+.creator-caption{min-width:160px;box-shadow:0 6px 15px #10171d55}
+@media(max-width:850px){.creator-header .creator-tabs:before,.creator-header .creator-tabs:after{display:none}.creator-details,.creator-controls{backdrop-filter:none}}
+@media(prefers-reduced-motion:reduce){.creator-scene[data-motion=true] .creator-preview .hero-avatar,.creator-scene[data-motion=true] .creator-preview .hero-avatar .avatar-eyes{animation:none!important}.creator-atmosphere,.creator-preview #creator-avatar{transition:none}}

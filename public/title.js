@@ -1,4 +1,4 @@
-export const GAME_VERSION="0.8.8";
+export const GAME_VERSION="0.8.9";
 export const DEFAULT_SETTINGS=Object.freeze({fog:true,labels:true,routes:false,npcMarkers:true,caravanMarkers:true,brightness:100});
 export function normalizeSettings(raw={}){
  raw=raw&&typeof raw==="object"?raw:{};
