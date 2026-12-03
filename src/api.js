@@ -13,6 +13,8 @@ import {advanceWorld,readWorldEconomy} from "./game/world-simulation.js";
 import {recordOnline} from "./game/statistics.js";
 import {createSkills,initialVitals,vitalsAt} from "../public/character.js";
 import {readMarket,saveTrade,readDevelopment,saveDevelopment} from "./game/market-store.js";
+import {settleInterior} from "./game/interiors.js";
+import {interiorRoom} from "../public/interiors.js";
 import {developmentTypes} from "./game/development.js";
 import {survivalAt,survivalEnabled} from "../public/survival.js";
 const encode = new TextEncoder();
@@ -82,20 +84,21 @@ async function account(req, db, now) {
     now,
   ).first();
 }
-export async function snapshot(req, db, touch = true) {
+export async function snapshot(req, db, touch = true, attempt = 0) {
   const now = Date.now(),
     row = await account(req, db, now);
   await advanceWorld(db,now);
-  let hero = null;
+  let hero = null,heroRevision=null;
   if (row) {
     hero = JSON.parse(row.state);
+    heroRevision=Number(row.version);
     hero.skills={...createSkills(hero.race),...hero.skills};
     hero.vitals ||= initialVitals(hero.race,now);
     const pendingSurvival=survivalEnabled(hero)?survivalAt(hero,now):null;
     const survivalTick=pendingSurvival&&touch&&now-(hero.survival.updatedAt??now)>=60000;
-    const arrived=arrive(hero,now);
+    const arrived=arrive(hero,now),interiorArrived=settleInterior(hero,now);
     const presenceTick=touch&&now-row.seen>12000;
-    if(arrived||survivalTick||presenceTick){
+    if(arrived||interiorArrived||survivalTick||presenceTick){
       if(touch)recordOnline(hero,row.seen,now);
       if(pendingSurvival){hero.vitals=vitalsAt(hero,now);hero.survival=pendingSurvival;}
       const save = await q(
@@ -106,23 +109,32 @@ export async function snapshot(req, db, touch = true) {
         row.id,
         row.version,
       ).run();
-      if (!save.meta.changes) return snapshot(req, db, touch);
+      if (!save.meta.changes){
+        check(attempt<3,"Мир обновляется. Повтори запрос.",409);
+        return snapshot(req,db,touch,attempt+1);
+      }
+      heroRevision++;
     }
   }
   const visitors = (
     await q(
       db,
-      "SELECT state FROM users WHERE seen>? ORDER BY seen DESC LIMIT 100",
+      "SELECT id,state FROM users WHERE seen>? ORDER BY seen DESC LIMIT 100",
       now - 45000,
     ).all()
-  ).results.map((u) => publicHero(JSON.parse(u.state), now));
+  ).results.flatMap(u=>{
+    const peer=JSON.parse(u.state);
+    // Private homes are personal instances: do not expose another owner's room or path.
+    if(interiorRoom(peer)?.kind==="home"&&u.id!==row?.id)return [];
+    return [publicHero(peer,now)];
+  });
   const chat = (
     await q(
       db,
       "SELECT id,name,place,message,time FROM chat ORDER BY id DESC LIMIT 24",
     ).all()
   ).results.reverse();
-  return { hero, visitors, chat, now, calendar:calendarAt(now), climate:regionalClimate(now,hero?worldPosition(hero,now):null), market:await readMarket(db,hero,now) };
+  return { hero, heroRevision, visitors, chat, now, calendar:calendarAt(now), climate:regionalClimate(now,hero?worldPosition(hero,now):null), market:await readMarket(db,hero,now) };
 }
 export async function api(req, db) {
   try {
@@ -224,6 +236,7 @@ export async function api(req, db) {
       return json({ ok: true }, 200, { "set-cookie": cookie(req, "", 0) });
     }
     if (url.pathname === "/api/action") {
+      check(typeof b.type==="string"&&b.type.length>0&&b.type.length<=80,"Неизвестное действие.");
       const hero=JSON.parse(row.state),context={};
       if(b.type==="buy"||b.type==="sell"){if(survivalEnabled(hero)&&hero.journey?.end<=now){hero.vitals=vitalsAt(hero,now);hero.survival=survivalAt(hero,now);}arrive(hero,now);context.market=await readMarket(db,hero,now);}
       if(developmentTypes.includes(b.type)){arrive(hero,now);context.development=await readDevelopment(db,currentLocation(hero)?.id,now);}

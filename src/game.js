@@ -16,7 +16,7 @@ import {eventAction} from "./game/events.js";
 import {developmentAction} from "./game/development.js";
 import {survivalAt,survivalEnabled} from "../public/survival.js";
 import {survivalAction} from "./game/survival.js";
-import {interiorAction} from "./game/interiors.js";
+import {interiorAction,settleInterior} from "./game/interiors.js";
 import {interiorAccess,interiorMoving} from "../public/interiors.js";
 export {GameError,check} from "./game/core.js";
 export {createHero} from "./game/hero.js";
@@ -26,6 +26,7 @@ export function act(h,action,now,context={}){
  h.vitals=vitalsAt(h,now);
  if(survivalEnabled(h))h.survival=survivalAt(h,now);
  arrive(h,now);
+ settleInterior(h,now);
  h.skills={...createSkills(h.race),...h.skills};
  if(interiorAction(h,action,now))return h;
  check(interiorAccess(h,action.type,action,now),"Подойди к нужному предмету или выйди на улицу.",409);
@@ -40,6 +41,7 @@ export function act(h,action,now,context={}){
 }
 export function publicHero(h, now) {
   arrive(h, now);
+  settleInterior(h,now);
   return {
     name: h.name,
     place: h.place,

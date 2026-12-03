@@ -32,7 +32,7 @@ import {renderProfile} from "./ui/profile-view.js";
 import {defaultJournalState,journalSelection} from "./ui/journal-view.js";
 import {journalTabs,questCategories,statCategories,journalDate} from "./quest-journal.js";
 import {renderPlayers} from "./ui/player-view.js";
-import {request,createConnection} from "./net/client.js";
+import {request,createConnection,createSnapshotGate} from "./net/client.js";
 import {createMapController} from "./ui/map-controller.js";
 import {renderDialog} from "./ui/dialogs.js";
 import {marketItems as renderMarketItems} from "./ui/market-view.js";
@@ -98,6 +98,7 @@ let state = {
   waiting = false,
   chatScope = "global";
 const now = () => Date.now() + delta;
+const snapshotGate=createSnapshotGate();
 const {connect}=createConnection({apply,refresh,onOffline:()=>{connected=false;renderHeader();}});
 let preferences;try{preferences=loadSettings(window.localStorage);}catch{preferences={...DEFAULT_SETTINGS};}
 const atCity=hero=>hero&&!hero.journey?nearbyCity(basePosition(hero)):null;
@@ -402,7 +403,8 @@ function updateChat() {
     : "Сейчас в мире нет путешественников.";
   $(".chat-log").innerHTML = chatBody();
 }
-function apply(next) {
+function apply(next,token=snapshotGate.token()) {
+  if(!snapshotGate.accept(next,token))return;
   const prev = h(),
     changed = JSON.stringify(prev) !== JSON.stringify(next.hero),
     peers = JSON.stringify(state.visitors) !== JSON.stringify(next.visitors);
@@ -433,7 +435,8 @@ function apply(next) {
   renderVitals();
 }
 async function refresh() {
-  apply(await request("world"));
+  const token=snapshotGate.token();
+  apply(await request("world"),token);
 }
 async function action(type, extra = {}) {
   await request("action", { type, ...extra });
@@ -602,8 +605,8 @@ async function dispatch(key) {
   if (key === "logout") {
     await request("logout", {});
     chatScope = "global";
+    snapshotGate.reset();connect();
     await refresh();
-    connect();
     go("atlas");
     close();setTitle(true);
     notify("Выход выполнен");
@@ -662,8 +665,8 @@ document.addEventListener("submit", (e) => {
         appearance: dialog==="register"?creatorAppearance():undefined,
       });
       close();
+      snapshotGate.reset();connect();
       await refresh();
-      connect();
       selected = currentLocation(h())?.id||h().place;
       const openChat=networkAfterLogin;networkAfterLogin=false;
       setTitle(false);

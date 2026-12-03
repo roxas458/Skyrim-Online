@@ -5,6 +5,13 @@ import {npcById} from "../../public/npcs.js";
 import {npcMotion} from "../../public/npc-movement.js";
 import {routeLength} from "../../public/route-geometry.js";
 import {check,log} from "./core.js";
+// Persist a completed move as a stationary position instead of carrying the old path forever.
+export function settleInterior(h,now){
+  const s=h.interior;
+  if(!s?.move||s.move.end>now)return false;
+  h.interior={...s,position:interiorPosition(h,now),move:null};
+  return true;
+}
 export function interiorAction(h,a,now){
  if(a.type==="interior-enter"){
   const b=buildingById(a.building);check(canEnter(h,b),"Сначала прибудь к доступному зданию.",409);

@@ -9,6 +9,8 @@ export default {
       path === "/api/live" &&
       req.headers.get("Upgrade")?.toLowerCase() === "websocket"
     ) {
+      const origin=req.headers.get("origin");
+      if(origin&&origin!==new URL(req.url).origin)return new Response("Forbidden",{status:403});
       const [client, server] = Object.values(new WebSocketPair());
       server.accept();
       let busy = false;
@@ -17,7 +19,8 @@ export default {
         busy = true;
         try {
           server.send(JSON.stringify(await snapshot(req, env.DB)));
-        } catch {
+        } catch(e) {
+          if(e.status===409)return;
           clearInterval(timer);
           server.close(1011);
         } finally {

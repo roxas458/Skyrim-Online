@@ -32,12 +32,12 @@ function asRequest(r) {
   return new Request(makeURL(r), { headers: r.headers });
 }
 async function notify(socket) {
-  if (socket.readyState !== WebSocket.OPEN || socket.busy) return;
+  if (socket.readyState !== WebSocket.OPEN || socket.busy || socket.bufferedAmount>262144) return;
   socket.busy = true;
   try {
     socket.send(JSON.stringify(await snapshot(socket.request, db)));
-  } catch {
-    socket.close(1011);
+  } catch (e) {
+    if(e.status!==409)socket.close(1011);
   } finally {
     socket.busy = false;
   }
@@ -94,7 +94,8 @@ const server = createServer(async (r, res) => {
   }
 });
 server.on("upgrade", (r, s, head) => {
-  const u = makeURL(r);
+  let u;
+  try{u=makeURL(r);}catch{s.destroy();return;}
   if (
     u.pathname !== "/api/live" ||
     (r.headers.origin && r.headers.origin !== u.origin)
@@ -104,6 +105,8 @@ server.on("upgrade", (r, s, head) => {
   }
   socketServer.handleUpgrade(r, s, head, (ws) => {
     ws.request = asRequest(r);
+    ws.alive=true;
+    ws.on("pong",()=>{ws.alive=true;});
     ws.on("error", () => {});
     ws.on("message", (message) => {
       if (message.toString() !== "sync") ws.close(1008);
@@ -114,6 +117,13 @@ server.on("upgrade", (r, s, head) => {
 setInterval(() => {
   for (const socket of socketServer.clients) notify(socket);
 }, 2500).unref();
+setInterval(()=>{
+  for(const socket of socketServer.clients){
+    if(socket.readyState!==WebSocket.OPEN)continue;
+    if(!socket.alive){socket.terminate();continue;}
+    socket.alive=false;socket.ping();
+  }
+},30000).unref();
 const args = process.argv.slice(2);
 const option = (flag, fallback) =>
   args.includes(flag) ? args[args.indexOf(flag) + 1] : fallback;

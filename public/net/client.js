@@ -14,9 +14,28 @@ export async function request(path, data) {
   return body;
 }
 
+// Discard older packets and responses belonging to a previous login session.
+export function createSnapshotGate(){
+  let epoch=0,last=null;
+  return {
+    token:()=>epoch,
+    reset:()=>{epoch++;last=null;},
+    accept(next,token=epoch){
+      if(token!==epoch||!next||!Number.isFinite(next.now)||!Array.isArray(next.visitors)||!Array.isArray(next.chat))return false;
+      if(last){
+        if(next.now<last.now)return false;
+        if(next.hero?.name&&next.hero.name===last.hero?.name&&Number.isInteger(next.heroRevision)&&Number.isInteger(last.heroRevision)&&next.heroRevision<last.heroRevision)return false;
+      }
+      last={now:next.now,hero:next.hero?{name:next.hero.name}:null,heroRevision:next.heroRevision};
+      return true;
+    }
+  };
+}
+
 export function createConnection({apply,refresh,onOffline}){
- let socket;
+ let socket,retry=null,refreshing=false;
 function connect() {
+  clearTimeout(retry);retry=null;
   if (socket) {
     socket.onclose = null;
     socket.onmessage = null;
@@ -37,20 +56,19 @@ function connect() {
     }
   };
   ws.onclose = () => {
-    if (socket === ws)
-      setTimeout(() => {
-        if (socket === ws) connect();
-      }, 6500);
+    if(socket!==ws)return;
+    onOffline();
+    retry=setTimeout(()=>{if(socket===ws)connect();},6500);
   };
 }
 setInterval(() => {
   if (socket?.readyState === WebSocket.OPEN) socket.send("sync");
 }, 12000);
 setInterval(() => {
-  if (!socket || socket.readyState !== WebSocket.OPEN)
-    refresh().catch(() => {
-      onOffline();
-    });
+  if ((!socket || socket.readyState !== WebSocket.OPEN)&&!refreshing){
+    refreshing=true;
+    refresh().catch(()=>{if(!socket||socket.readyState!==WebSocket.OPEN)onOffline();}).finally(()=>{refreshing=false;});
+  }
 }, 5000);
 
  return {connect};
