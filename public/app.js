@@ -343,6 +343,7 @@ function close() {
 function tick() {
   renderVitals();
   if(crossOpen)updateCrossMenu($("#cross-menu"),h(),now(),crossSelected);
+  if(page==="magic"&&h()&&!crossOpen){const root=$(".tes-magic"),v=vitalsAt(h(),now());if(root){const pool=root.querySelector(".magic-pool");pool.querySelector("b").textContent=Math.floor(v.magicka)+" / "+v.maxMagicka;pool.querySelector("i").style.width=(v.magicka/v.maxMagicka*100)+"%";const equipped=magicState(h());for(const hand of ["left","right"]){const s=spellById(equipped[hand]),b=root.querySelector('[data-do="magic-cast:'+hand+'"]');if(b)b.disabled=!s||!spellAvailability(h(),s,now()).canCast;}const timer=root.querySelector("[data-magic-effect-time]");if(timer){const seconds=Math.max(0,Math.ceil(((h().lightUntil||0)-now())/1000));timer.textContent=seconds?seconds+" сек.":"Завершён";}}}
   if(page==="journal"&&$("#journal-date"))$("#journal-date").textContent=journalDate(now());
   const j = h()?.journey;
   if (j)
@@ -390,8 +391,11 @@ function renderVitals(){
  }
  $("#vital-level").textContent="Уровень "+level(hero.xp);
  $("#sprint-world").disabled=!hero.journey||!!hero.journey.sprint||v.stamina<25||!survivalCanSprint(hero,now());
- $("#light-world").disabled=v.magicka<20||(hero.lightUntil||0)>now();
- $("#heal-world").disabled=v.magicka<20||v.health>=v.maxHealth;
+ const spells=magicState(hero);
+ for(const [hand,id] of [["left","light-world"],["right","heal-world"]]){
+  const el=$("#"+id),s=spellById(spells[hand]),a=spellAvailability(hero,s,now());
+  el.textContent=(hand==="left"?"Л · ":"П · ")+(s?.name||"Свободна");el.title=s?s.cost+" магии · "+a.reason:"Назначь заклинание в меню магии";el.disabled=!s||!a.canCast;
+ }
  $("#field").classList.toggle("magic-light",(hero.lightUntil||0)>now());
 }
 function raceGallery(selected){return renderRaceGallery(selected,esc);}
@@ -528,9 +532,9 @@ async function dispatch(key) {
   if(key.startsWith("train-")){await action("train",{skill:key.slice(6)});show("trainers");return;}
   if(key.startsWith("attribute-")){await action("attribute",{stat:key.slice(10)});other();return;}
   if(["equip-","unequip-","consume-","deposit-","withdraw-"].some(p=>key.startsWith(p))){const [type,item]=key.split("-");await action(type,{item});if(type==="deposit"||type==="withdraw")show("housing");else other();return;}
-  if(key==="heal-world"){await action("heal-spell");notify("Восстановление");return;}
+  if(key==="heal-world"){const s=spellById(magicState(h()).right);await action("spell-cast",{hand:"right"});notify(s?.name||"Заклинание применено");return;}
   if(key==="sprint-world"){await action("sprint");return;}
-  if(key==="light-world"){await action("light-spell");notify("Магический свет");return;}
+  if(key==="light-world"){const s=spellById(magicState(h()).left);await action("spell-cast",{hand:"left"});notify(s?.name||"Заклинание применено");return;}
   if(key==="stop-walk"){if(hero.journey)await action("stop");return;}
   if (key === "enter") {
     if(selected===currentLocation(hero)?.id)return show(site(selected)?"world-site":"city");

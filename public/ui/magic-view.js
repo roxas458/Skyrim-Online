@@ -8,7 +8,7 @@ export function magicMarkup(hero,time,state,esc){
  const handLabel=hand=>spellById(magic[hand])?.name||"Свободна";
  let detail="",list="";
  if(state.category==="effects"){
-  const effects=magicEffects(hero,time);detail='<h2>Активные эффекты</h2>'+(effects.length?effects.map(e=>'<p><b>'+esc(e.name)+'</b> · '+e.remaining+' сек. — '+esc(e.description)+'</p>').join(""):"<p>Нет действующих заклинаний.</p>");list='<p>Текущие эффекты</p>';
+  const effects=magicEffects(hero,time);detail='<h2>Активные эффекты</h2>'+(effects.length?effects.map(e=>'<p><b>'+esc(e.name)+'</b> · '+'<span data-magic-effect-time>'+e.remaining+' сек.</span> — '+esc(e.description)+'</p>').join(""):"<p>Нет действующих заклинаний.</p>");list='<p>Текущие эффекты</p>';
  }else if(state.category==="powers"){
   const p=raceProfiles[hero.race];list='<p>'+esc(p.power)+'</p>';detail='<h2>'+esc(p.power)+'</h2><p>'+esc(p.powerDesc)+'</p><p class="magic-muted">Расовая сила описана для справки. Активное применение пока не реализовано.</p>';
  }else if(state.category==="shouts"){list='<p>Крики не изучены</p>';detail='<h2>Крики</h2><p>Ту’умы появятся в отдельном обновлении.</p>';}

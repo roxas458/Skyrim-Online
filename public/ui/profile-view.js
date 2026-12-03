@@ -22,7 +22,7 @@ export function renderProfile({hero,page,$,esc,btn,qname,skillsView,inventoryVie
       "</div>";
     return;
   }
-  if(page==="skills"||page==="magic"){const scroll=el.scrollTop,body=el.querySelector(".skill-studio-body"),bodyScroll=body?.scrollTop||0,focused=document.activeElement?.closest?.("#other button")?.dataset.do;el.innerHTML=page==="skills"?skillsView(hero):magicView(hero);el.scrollTop=scroll;if(el.querySelector(".skill-studio-body"))el.querySelector(".skill-studio-body").scrollTop=bodyScroll;if(focused)[...el.querySelectorAll("button")].find(b=>b.dataset.do===focused)?.focus({preventScroll:true});return;}
+  if(page==="skills"||page==="magic"){const scroll=el.scrollTop,body=el.querySelector(".skill-studio-body"),bodyScroll=body?.scrollTop||0,magicScroll=[".magic-categories",".magic-list",".magic-detail"].map(s=>[s,el.querySelector(s)?.scrollTop||0]),focused=document.activeElement?.closest?.("#other button")?.dataset.do;el.innerHTML=page==="skills"?skillsView(hero):magicView(hero);el.scrollTop=scroll;for(const [s,n] of magicScroll){const panel=el.querySelector(s);if(panel)panel.scrollTop=n;}if(el.querySelector(".skill-studio-body"))el.querySelector(".skill-studio-body").scrollTop=bodyScroll;if(focused)[...el.querySelectorAll("button")].find(b=>b.dataset.do===focused)?.focus({preventScroll:true});return;}
   if(page==="inventory"){el.innerHTML=inventoryView(hero);return;}
   {
     el.innerHTML =

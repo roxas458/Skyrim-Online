@@ -1,3 +1,4 @@
+import {GAME_VERSION} from "../public/title.js";
 import test from "node:test";import assert from "node:assert/strict";
 import {createHero,act} from "../src/game.js";
 import {questEntries,playerStats,journalDate} from "../public/quest-journal.js";
@@ -22,5 +23,5 @@ test("three tabs and selection render real stats; empty filters never show unrel
  const markup=()=>journalMarkup({hero:h,time,state,esc:String,btn});let html=markup();assert.ok(html.includes("Письмо сквозь туман")&&html.includes("Задачи")&&html.includes("journal-tab:stats")&&html.includes("journal-tab:system"));
  state.category="people";assert.equal(journalSelection(h,time,state).selected,null);assert.ok(markup().includes("В этой категории пока нет заданий"));
  state.tab="stats";assert.ok(markup().includes("Путник"));assert.equal(playerStats(h,time).general.find(x=>x[0]==="Раса")[1],"Норд");
- state.tab="system";assert.ok(markup().includes("title-settings"));assert.ok(markup().includes("0.9.4.1"));assert.ok(journalDate(time+36000).includes("12:36"));
+ state.tab="system";assert.ok(markup().includes("title-settings"));assert.ok(markup().includes(GAME_VERSION.replace("+",".")));assert.ok(journalDate(time+36000).includes("12:36"));
 });
