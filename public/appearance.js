@@ -25,3 +25,17 @@ export function normalizeAppearance(raw,race=0){
 export function randomAppearance(race,random=Math.random){
  return normalizeAppearance(Object.fromEntries(Object.entries(options).map(([k,v])=>[k,Math.min(v.length-1,Math.floor(random()*v.length))])),race);
 }
+
+const racePalettes=[
+ ["#e0b294","#c9916f","#b47754","#945d42","#754835","#e4c4a4"],
+ ["#c59a79","#ba8969","#a87455","#906243","#76503a","#e0b69a"],
+ ["#d9b39a","#c19a80","#b28870","#936c55","#785744","#e4c6b0"],
+ ["#96674e","#a97453","#87573d","#714735","#533728","#b68b69"],
+ ["#e4c78c","#cfaf70","#b9a065","#a68c54","#927b4d","#f0d7a1"],
+ ["#a8a9b5","#8b91a6","#777e95","#656d81","#525b73","#bdc0c7"],
+ ["#c9a989","#b89675","#a18360","#927455","#775a43","#ddc2a0"],
+ ["#a1a578","#84926b","#78835d","#687751","#566649","#b3bb8c"],
+ ["#c4a27c","#9f805f","#806750","#64534b","#d7cfba","#b9a59a"],
+ ["#79917a","#647c6b","#8f9470","#547a7c","#957d66","#657368"]
+];
+export const skinPalette=race=>racePalettes[race]||colors.skin;
