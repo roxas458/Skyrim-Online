@@ -1,3 +1,4 @@
+import {perkBonus} from "./data/perks.js";
 import {goods,level} from "./world.js";
 import {extraEquipment,extraConsumables} from "./catalog.js";
 import {merchants} from "./lore.js";
@@ -26,7 +27,7 @@ export const trainers={
  dawnstar:["twoHanded","block"],winterhold:["alteration","destruction","illusion","enchanting"],
  windhelm:["archery","twoHanded"],riften:["sneak","lockpicking","pickpocket"],falkreath:["archery","alchemy"]
 };
-export const trainingPrice=(hero,id)=>20+skillValue(hero,id)*2;
+export const trainingPrice=(hero,id)=>Math.max(1,Math.round((20+skillValue(hero,id)*2)*(1-perkBonus(hero,"study",id))));
 export const availableTraining=hero=>Math.max(0,5-(hero.training?.[level(hero.xp)]||0));
 export const levelPoints=hero=>Math.max(0,level(hero.xp)-1-(hero.attributePointsUsed||0));
 export const armorRating=hero=>Object.values(hero.equipped||{}).reduce((sum,id)=>sum+(equipment[id]?.armor||0),0);

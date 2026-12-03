@@ -1,3 +1,4 @@
+import {perkBonus} from "../../public/data/perks.js";
 import {combatActions,combatPlace,combatProfile,trialById,ROUND_DELAY,TRIAL_COOLDOWN} from "../../public/combat.js";
 import {activeMagic,spellById} from "../../public/spells.js";
 import {improveSkill} from "../../public/character.js";
@@ -35,7 +36,7 @@ export function combatAction(h,a,now,spell=null){
  const t=trialById(s.trial),p=combatProfile(h);
  check(t,"Испытание недоступно.",409);
  let score=0,loss=0,cost=0;
- if(type==="combat-magic"){score=spell.trial;}
+ if(type==="combat-magic"){score=Math.round(spell.trial*(1+perkBonus(h,"trialMagic","destruction")));}
  else if(type==="combat-strike"||type==="combat-power"){
   cost=type==="combat-power"?18:6;check(v.stamina>=cost,"Недостаточно выносливости.",409);
   score=Math.max(2,Math.round(p.power*(type==="combat-power"?1.65:1)-t.guard*.25));
@@ -48,7 +49,7 @@ export function combatAction(h,a,now,spell=null){
  s.points=Math.max(0,s.points-score);s.round++;s.readyAt=now+ROUND_DELAY;
  if(s.points>0){
   const protection=Math.min(.8,p.protection+activeMagic(h,now).reduce((n,e)=>n+(spellById(e.id)?.protection||0),0));
-  loss=Math.max(1,Math.round(t.pressure*(1-protection)*(type==="combat-guard"?(p.shield?.3:.5):1)));
+  loss=Math.max(1,Math.round(t.pressure*(1-protection)*(type==="combat-guard"?(p.shield?.3:.5)*(1-perkBonus(h,"guard","block")):1)));
   v.health=Math.max(1,v.health-loss);
   if(p.light)train(h,"lightArmor");if(p.heavy)train(h,"heavyArmor");
  }

@@ -1,3 +1,4 @@
+import {perkBonus} from "./data/perks.js";
 import {climate,tradeQuote,location} from "./world.js";
 import {shops,shopAllows} from "./settlements.js";
 import {npcsAt} from "./npcs.js";
@@ -31,7 +32,7 @@ export function economyQuote(item,place,shop,now,hero,delta=0){
  const factor=ratio<.35?1.25:ratio<.7?1.10:ratio>1.5?.85:ratio>1.2?.95:1;
  const event=eventAt(place,now),pressure=event?(event.demand[item.category]||0)*.05-(Math.max(0,(event.supply[item.category]??1)-1)*.12):0;
  const modifier=Math.max(.85,Math.min(1.15,1+pressure));
- const buy=Math.max(2,Math.round(base.buy*factor*modifier));
+ const buy=Math.max(2,Math.round(base.buy*factor*modifier*(1-perkBonus(hero,"trade","speech"))));
  return {buy,sell:Math.min(buy-1,Math.max(1,Math.round(base.sell*factor*modifier)))};
 }
 export const stockKey=(shop,item)=>shop+":"+item;

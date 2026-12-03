@@ -1,3 +1,4 @@
+import {perkBonus} from "./data/perks.js";
 import {species,habitats} from "./data/wildlife.js";
 import {distance,worldPosition,nearbyLocation,validPoint} from "./world.js";
 import {calendarAt,WORLD_HOUR} from "./world-calendar.js";
@@ -37,7 +38,7 @@ export function regionalPopulation(now){
   return {region,name:regions[region].name,total:members.length,active:members.filter(w=>wildlifeMotion(w,now).active).length,species:counts};
  });
 }
-export function nearbyWildlife(hero,now,radius=OBSERVE_RADIUS){
+export function nearbyWildlife(hero,now,radius=OBSERVE_RADIUS*(1+perkBonus(hero,"observe","sneak"))){
  if(!hero||hero.interior)return [];
  const p=worldPosition(hero,now);
  return wildlifeEntries(now).map(w=>({...w,distance:distance(p,w.position)})).filter(w=>w.distance<=radius).sort((a,b)=>a.distance-b.distance||a.id.localeCompare(b.id));

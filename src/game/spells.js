@@ -1,4 +1,5 @@
-import {magicState,spellById,spellAvailability,spellForTome,tomeId,activeMagic} from "../../public/spells.js";
+import {perkBonus} from "../../public/data/perks.js";
+import {magicState,spellById,spellAvailability,spellForTome,tomeId,activeMagic,spellCost} from "../../public/spells.js";
 import {improveSkill} from "../../public/character.js";
 import {check,log} from "./core.js";
 import {magicTrialRound} from "./combat.js";
@@ -21,12 +22,13 @@ export function magicAction(h,a,now){
  }
  check(available.status==="known"&&available.canCast,available.reason,409);
  if(s.trial)magicTrialRound(h,s,now);
- h.vitals.magicka-=s.cost;
- if(s.stat){const max="max"+s.stat[0].toUpperCase()+s.stat.slice(1);h.vitals[s.stat]=Math.min(h.vitals[max],h.vitals[s.stat]+s.amount);}
+ h.vitals.magicka-=spellCost(h,s);
+ if(s.stat){const max="max"+s.stat[0].toUpperCase()+s.stat.slice(1);h.vitals[s.stat]=Math.min(h.vitals[max],h.vitals[s.stat]+Math.round(s.amount*(1+perkBonus(h,"restore",s.school))));}
  if(s.duration){
   h.magicActive=Object.fromEntries(activeMagic(h,now).map(e=>[e.group,{id:e.id,until:e.until}]));
-  h.magicActive[s.group]={id:s.id,until:now+s.duration};
-  if(s.group==="light")h.lightUntil=now+s.duration;
+  const until=now+Math.round(s.duration*(1+perkBonus(h,"duration",s.school)));
+  h.magicActive[s.group]={id:s.id,until};
+  if(s.group==="light")h.lightUntil=until;
  }
  h.magicCastAt=now;improveSkill(h,s.school);h.spells=state;return h;
 }

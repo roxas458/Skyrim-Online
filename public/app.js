@@ -1,8 +1,10 @@
+import {centerSkillRail} from "./ui/constellation-view.js";
+import {perkById} from "./perks.js";
 import {createInteriorView,buildingDirectory,buildingDetails} from "./ui/interior-view.js";
 import {buildingById,interiorRoom,objectsFor,objectNear,interiorMoving} from "./interiors.js";
 import {crossMenuMarkup,updateCrossMenu,crossDirection} from "./ui/cross-menu-view.js";
 import {magicMarkup,defaultMagicState,magicSelection} from "./ui/magic-view.js";
-import {activeMagic,magicCategories,magicState,spellAvailability,spellById} from "./spells.js";
+import {activeMagic,magicCategories,magicState,spellAvailability,spellById,spellCost} from "./spells.js";
 import {allSkills} from "./character.js";
 import {householdDialog} from "./ui/household-view.js";
 import {simulationMarkup,temperatureText} from "./ui/world-simulation-view.js";
@@ -244,8 +246,8 @@ function inventoryKey(e){
  else if(key==="enter"&&!e.target.closest?.("button")){const action=inventoryAction(h(),inventorySelected);if(action){e.preventDefault();run(()=>dispatch(action[1]+"-"+inventorySelected));}}
 }
 let journalState=defaultJournalState();
-let magicUI=defaultMagicState(),selectedSkill="restoration";
-function other(){return renderProfile({hero:h(),page,$,esc,btn,qname,skillsView,inventoryView,magicView:hero=>magicMarkup(hero,now(),magicUI,esc),now,journalState});}
+let magicUI=defaultMagicState(),selectedSkill="restoration",selectedPerk=null;
+function other(){const rail=$("#other .sky-rail"),oldKey=rail?.querySelector(".chosen")?.dataset.do,oldLeft=rail?.scrollLeft;renderProfile({hero:h(),page,$,esc,btn,qname,skillsView,inventoryView,magicView:hero=>magicMarkup(hero,now(),magicUI,esc),now,journalState});if(page==="skills"){const next=$("#other .sky-rail");if(next&&oldKey===next.querySelector(".chosen")?.dataset.do&&oldLeft!==undefined)next.scrollLeft=oldLeft;else centerSkillRail($("#other"));}}
 function setCross(open){
  const root=$("#cross-menu");if(open===crossOpen)return;
  if(open&&(titleOpen||!h()||$("#modal").open))return;
@@ -370,7 +372,7 @@ function chatBody() {
     : "<p>У костра пока тихо.</p>";
 }
 function raceDetails(id){return renderRaceDetails(id,esc);}
-function skillsView(hero){return renderSkills(hero,{esc,now,attrNames,btn,selected:selectedSkill});}
+function skillsView(hero){return renderSkills(hero,{esc,now,attrNames,btn,selected:selectedSkill,selectedPerk});}
 function renderVitals(){
  const hero=h(),hud=$("#vital-hud");hud.hidden=!hero||page!=="atlas";
  if(!hero)return;
@@ -387,7 +389,7 @@ function renderVitals(){
  const spells=magicState(hero);
  for(const [hand,id] of [["left","light-world"],["right","heal-world"]]){
   const el=$("#"+id),s=spellById(spells[hand]),a=spellAvailability(hero,s,now());
-  el.textContent=(hand==="left"?"Л · ":"П · ")+(s?.name||"Свободна");el.title=s?s.cost+" магии · "+a.reason:"Назначь заклинание в меню магии";el.disabled=!s||!a.canCast;
+  el.textContent=(hand==="left"?"Л · ":"П · ")+(s?.name||"Свободна");el.title=s?spellCost(hero,s)+" магии · "+a.reason:"Назначь заклинание в меню магии";el.disabled=!s||!a.canCast;
  }
  $("#field").classList.toggle("magic-light",(hero.lightUntil||0)>now());
  $("#field").classList.toggle("magic-guidance",activeMagic(hero,now()).some(e=>e.group==="guidance"));
@@ -419,7 +421,7 @@ function apply(next,token=snapshotGate.token()) {
     prev?.journey &&
     !next.hero?.journey &&
     next.hero && (!prev.journey.to || currentLocation(next.hero)?.id === prev.journey.to);
-  if(prev?.name!==next.hero?.name){journalState=defaultJournalState();magicUI=defaultMagicState();selectedSkill="restoration";if(!next.hero)setCross(false);}
+  if(prev?.name!==next.hero?.name){journalState=defaultJournalState();magicUI=defaultMagicState();selectedSkill="restoration";selectedPerk=null;if(!next.hero)setCross(false);}
   state = next;
   if(prev?.name!==next.hero?.name){lastWildlifeEncounter=null;lastWildlifeNotice=-Infinity;}
   const encounter=next.wildlife?.encounter;
@@ -486,7 +488,10 @@ async function dispatch(key) {
   if(key.startsWith("magic-learn:")){await action("spell-learn",{spell:key.slice(12)});other();return;}
   if(key.startsWith("magic-equip:")){const [,hand,id]=key.split(":");await action("spell-equip",{hand,spell:id==="none"?null:id});other();return;}
   if(key.startsWith("magic-cast:")){await action("spell-cast",{hand:key.slice(11)});notify("Заклинание применено");other();return;}
-  if(key.startsWith("skill-select:")){const id=key.slice(13);if(allSkills.some(([k])=>k===id)){selectedSkill=id;other();}return;}
+  if(key==="skill-prev"||key==="skill-next"){const i=allSkills.findIndex(([id])=>id===selectedSkill);selectedSkill=allSkills[(i+(key==="skill-prev"?17:1))%18][0];selectedPerk=null;other();return;}
+  if(key.startsWith("skill-select:")){const id=key.slice(13);if(allSkills.some(([k])=>k===id)){selectedSkill=id;selectedPerk=null;other();}return;}
+  if(key.startsWith("perk-select:")){const p=perkById(key.slice(12));if(p?.skill===selectedSkill){selectedPerk=p.id;other();}return;}
+  if(key.startsWith("perk-unlock:")){await action("perk-unlock",{perk:key.slice(12)});other();notify("Способность изучена");return;}
   if(key==="overheard-log"){return shell("Услышанные разговоры",conversationLog(encounterHud.history(),esc,btn),"Живой мир");}
   if(journalAction(key))return;
   if (key === "close") return close();
@@ -660,6 +665,7 @@ $("#cross-menu").innerHTML=crossMenuMarkup();
 $("#cross-menu").addEventListener("pointerover",e=>{const b=e.target.closest("[data-cross-choice]");if(b){crossSelected=b.dataset.crossChoice;updateCrossMenu($("#cross-menu"),h(),now(),crossSelected);}});
 $("#cross-menu").addEventListener("focusin",e=>{const b=e.target.closest("[data-cross-choice]");if(b){crossSelected=b.dataset.crossChoice;updateCrossMenu($("#cross-menu"),h(),now(),crossSelected);}});
 document.addEventListener("keydown",crossKey,true);
+document.addEventListener("keydown",e=>{if(page!=="skills"||crossOpen||titleOpen||$("#modal").open||e.target.closest?.("input,textarea,select")||!["ArrowLeft","ArrowRight"].includes(e.key))return;e.preventDefault();run(()=>dispatch(e.key==="ArrowLeft"?"skill-prev":"skill-next"));});
 document.addEventListener("keydown",inventoryKey);
 document.addEventListener("keydown",journalKey);
 document.addEventListener("keydown",e=>{

@@ -1,3 +1,4 @@
+import {perkById,perkStatus,learnedPerks,perkBonus} from "../../public/perks.js";
 import {goods} from "../../public/world.js";
 
 
@@ -7,6 +8,7 @@ import {appearancePatch} from "../../public/appearance-presets.js";
 import {survivalEnabled,survivalFood} from "../../public/survival.js";
 export function personalAction(h,action,now){
  const t=action.type;
+ if(t==="perk-unlock"){const p=perkById(action.perk),s=perkStatus(h,p);check(s.status==="available",s.reason,409);h.perks=[...learnedPerks(h),p.id];log(h,now,"Изучена способность: "+p.name);return h;}
  if(t==="change-appearance"){
   check(!h.journey,"Остановись перед изменением внешности.",409);
   check(action.appearance&&typeof action.appearance==="object"&&!Array.isArray(action.appearance),"Выбери облик персонажа.");
@@ -50,7 +52,7 @@ export function personalAction(h,action,now){
     const food=survivalEnabled(h)?survivalFood(action.item):0;
     check((food>0&&h.survival.hunger>0)||Object.keys(effect).some(k=>h.vitals[k]<h.vitals["max"+k[0].toUpperCase()+k.slice(1)]),"Характеристики уже полные.",409);
     if(food)h.survival.hunger=Math.max(0,h.survival.hunger-food);
-    for(const [k,n] of Object.entries(effect))h.vitals[k]=Math.min(h.vitals["max"+k[0].toUpperCase()+k.slice(1)],h.vitals[k]+n);
+    for(const [k,n] of Object.entries(effect))h.vitals[k]=Math.min(h.vitals["max"+k[0].toUpperCase()+k.slice(1)],h.vitals[k]+Math.round(n*(1+(goods.find(g=>g.id===action.item)?.category==="potions"?perkBonus(h,"potion","alchemy"):0))));
     h.inventory[action.item]--;return h;
   }
  return null;

@@ -1,8 +1,10 @@
+import {perkBonus} from "./data/perks.js";
 import {skillValue,vitalsAt} from "./character.js";
 import {spellBook,tomeId,spellTomes} from "./data/spell-catalog.js";
 export {spellBook,spellTomes,tomeId};
 export const magicCategories=Object.freeze([["all","Все заклинания"],["destruction","Разрушение"],["restoration","Восстановление"],["illusion","Иллюзия"],["conjuration","Колдовство"],["alteration","Изменение"],["shouts","Крики"],["powers","Способности"],["effects","Активные эффекты"]]);
 export const spellById=id=>spellBook.find(s=>s.id===id);
+export const spellCost=(h,s)=>Math.max(1,Math.ceil(s.cost*(1-perkBonus(h,"magicCost",s.school))));
 export const spellForTome=id=>spellById(spellTomes.find(t=>t.id===id)?.spell);
 export function magicState(hero){
  const raw=hero?.spells,known=spellBook.filter(s=>s.starter||Array.isArray(raw?.known)&&raw.known.includes(s.id)).map(s=>s.id);
@@ -40,5 +42,5 @@ export function spellAvailability(hero,s,now){
  if(s.stat&&v[s.stat]>=v["max"+s.stat[0].toUpperCase()+s.stat.slice(1)])return {status:"known",reason:"Характеристика уже полная",canCast:false};
  if(s.duration&&activeMagic(hero,now).some(e=>e.id===s.id))return {status:"known",reason:"Заклинание уже действует",canCast:false};
  if((hero.magicCastAt??-Infinity)+750>now&&!s.starter)return {status:"known",reason:"Магия восстанавливается",canCast:false};
- return {status:"known",canCast:v.magicka>=s.cost,reason:v.magicka>=s.cost?"Готово к применению":"Недостаточно магии"};
+ return {status:"known",canCast:v.magicka>=spellCost(hero,s),reason:v.magicka>=spellCost(hero,s)?"Готово к применению":"Недостаточно магии"};
 }

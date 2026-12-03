@@ -1,3 +1,4 @@
+import {perkBonus} from "./data/perks.js";
 // Abstract turn-based fantasy training. Shared by UI and authoritative server.
 import {goods,currentLocation,nearbyCity,basePosition} from "./world.js";
 import {equipment,armorRating,weaponRating} from "./settlements.js";
@@ -23,8 +24,8 @@ export function combatProfile(h){
   else heavy+=armor;
  }
  return {weaponName:validWeapon?item?.name||id:"Без экипировки",skill,weapon,armor:light+heavy,light,heavy,
-  power:Math.round(weapon*(1+skillValue(h,skill)/100)),
-  protection:Math.min(.65,(light*(1+skillValue(h,"lightArmor")/100)+heavy*(1+skillValue(h,"heavyArmor")/100))/180),
+  power:Math.round(weapon*(1+skillValue(h,skill)/100)*(1+perkBonus(h,"trialPower",skill))),
+  protection:Math.min(.65,(light*(1+skillValue(h,"lightArmor")/100)*(1+perkBonus(h,"armor","lightArmor"))+heavy*(1+skillValue(h,"heavyArmor")/100)*(1+perkBonus(h,"armor","heavyArmor")))/180),
   shield:!!(h.equipped?.shield&&equipment[h.equipped.shield]?.slot==="shield"&&h.inventory?.[h.equipped.shield]>0)};
 }
 export function combatPlace(h){return h&&!h.journey&&!h.interior?nearbyCity(basePosition(h))?.id||null:null;}

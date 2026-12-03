@@ -1,3 +1,4 @@
+import {perkBonus} from "../../public/data/perks.js";
 import {goods, tradeQuote} from "../../public/world.js";
 import {recipes} from "../../public/lore.js";
 import {improveSkill} from "../../public/character.js";
@@ -15,7 +16,7 @@ export function commerceAction(h,action,now,c,context={}){
     check(Object.entries(recipe.requires).every(([id,n])=>availableCount(h,id)>=n),"Не хватает материалов.",409);
     for(const [id,n] of Object.entries(recipe.requires))h.inventory[id]-=n;
     h.inventory[recipe.id]=(h.inventory[recipe.id]||0)+1;
-    h.crafted=(h.crafted||0)+1; h.xp+=3;
+    h.crafted=(h.crafted||0)+1; h.xp+=3+Math.round(3*perkBonus(h,"craftXP","smithing"));
     if(recipe.id==="ingot"||recipe.skill==="smithing")improveSkill(h,"smithing");
     log(h,now,"Изготовлено: "+recipe.name);
   } else if (t === "buy" || t === "sell") {
