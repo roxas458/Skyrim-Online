@@ -1,4 +1,5 @@
 import {rememberNpcAction} from "../../public/npc-life.js";
+import {improveSkill} from "../../public/character.js";
 import {currentLocation} from "../../public/world.js";
 import {npcById,memoryFor,npcTask,topics,worldDay} from "../../public/npcs.js";
 import {npcMotion} from "../../public/npc-movement.js";
@@ -24,6 +25,7 @@ export function npcAction(h,action,now){
   const day=worldDay(now);
   if(m.lastDay!==day){m.meetings++;m.trust=Math.min(20,m.trust+1);m.lastDay=day;}
   m.dialogue=result.next;m.trust=Math.min(20,m.trust+result.bonus);
+  if(result.learnedCounsel){improveSkill(h,"speech");log(h,now,"Получен совет от "+npc.name);}
   if(result.next.clue!==memoryFor(h,npc.id).dialogue?.clue&&result.next.clue)log(h,now,"Получена наводка от "+npc.name);
  }else if(t==="npc-talk"){
   check(typeof action.topic==="string"&&Object.hasOwn(topics,action.topic),"Неизвестная тема разговора.");

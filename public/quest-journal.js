@@ -1,4 +1,5 @@
 import {city,cities,location,nearbyLocation,worldPosition,level,races,goods,cityContract,reward} from "./world.js";
+import {counselRecords,counselLabels} from "./dialogue-context.js";
 import {storyQuests,storyRecord,storyStage,storyObjective,storyReady,storyEnding,storyReward} from "./story-quests.js";
 import {guilds,guildRecord} from "./data/guilds.js";
 import {chapterProgress,chapterTarget} from "./guilds.js";
@@ -46,6 +47,7 @@ export function questEntries(h,now){
   entries.push({id:"event:"+t.id,category:"event",title:t.title,status,description:(t.description||def?.news||"Жители обратились за помощью.")+" Поселение: "+p.name+".",objectives:[...(item?[objective("Собрать "+itemName(item)+" × "+quantity+(status==="active"?" ("+Math.min(count,quantity)+"/"+quantity+")":""),finished||status==="active"&&count>=quantity)]:[]),objective("Помочь жителям до окончания события",finished)],reward:(t.gold??def?.gold??0)+" септ. · "+(t.xp??def?.xp??0)+" опыта",deadline:status==="active"?journalDate(t.end):null,target:status==="active"?"locate:"+t.place:null,details:status==="active"?"events:"+t.place:null});
  }
  entries.push({id:"misc:exploration",category:"misc",title:"Исследование Скайрима",status:"note",description:"Мои открытия и путешествия по Скайриму. Посещённые города и обнаруженные места остаются на карте.",objectives:[objective("Посещено городов: "+(h.visited||[]).length+" / "+cities.length),objective("Открыто мест: "+(h.discovered||[]).length),objective("Исследовано мест: "+(h.surveyed||[]).length)],links:[...(h.discovered||[]).map(id=>location(id)).filter(Boolean).map(p=>[p.name,"locate:"+p.id]),["Атлас открытий","world-directory"]]});
+ const advice=counselRecords(h);if(advice.length)entries.push({id:"misc:counsel",category:"misc",title:"Советы жителей",status:"note",description:"Мысли и советы, записанные во время разговоров. Последние 40 записей.",objectives:[],history:advice.map(a=>({date:journalDate(a.time),text:a.name+" · "+counselLabels[a.kind]+": "+a.text})),links:[...new Map(advice.map(a=>[a.npc,[a.name,"npc-map:"+a.npc]])).values()]});
  entries.push({id:"misc:people",category:"misc",title:"Знакомства",status:"note",description:"Люди, с которыми мне довелось познакомиться в путешествиях.",objectives:[],links:npcs.filter(n=>h.npcMemory?.[n.id]?.meetings>0).map(n=>[n.name,"npc-map:"+n.id])});
  entries.push({id:"misc:history",category:"misc",title:"Хроника путешествий",status:"note",description:"Последние записи о моих приключениях.",objectives:[],history:(h.history||[]).map(x=>({text:x.text,date:journalDate(x.time)}))});
  const order={active:0,note:1,done:2,expired:3};return entries.sort((a,b)=>order[a.status]-order[b.status]);
