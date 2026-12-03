@@ -1,0 +1,8 @@
+import test from "node:test";import assert from "node:assert/strict";
+import {directions,crossDirection,crossMenuMarkup} from "../public/ui/cross-menu-view.js";
+import {magicMarkup,defaultMagicState,magicSelection} from "../public/ui/magic-view.js";
+import {skillsView} from "../public/ui/character-view.js";
+import {createHero} from "../src/game.js";
+test("cross menu maps four directions to real pages and exposes journal/system",()=>{const html=crossMenuMarkup();assert.equal(directions.length,4);for(const d of directions){assert.equal(crossDirection(d.key),d.id);assert.ok(html.includes('data-nav="'+d.id+'"'));}assert.ok(html.includes('data-nav="journal"'));assert.ok(html.includes("cross-system"));assert.equal(crossDirection("x"),undefined);});
+test("magic list shows known and locked spells, active effects and real hand actions",()=>{const h=createHero("Путник",0),state=defaultMagicState(),t=720000;assert.ok(magicMarkup(h,t,state,String).includes("magic-equip:"));state.category="destruction";assert.equal(magicSelection(h,state).items.length,2);assert.ok(!magicMarkup(h,t,state,String).includes("magic-equip:"));state.category="effects";h.lightUntil=t+15000;assert.ok(magicMarkup(h,t,state,String).includes("15 сек."));});
+test("all eighteen skills remain accessible and attribute allocation is preserved",()=>{const h=createHero("Путник",0);h.xp=50;const html=skillsView(h,{esc:String,now:()=>720000,attrNames:{health:"Здоровье",magicka:"Магия",stamina:"Выносливость"},btn:(n,k)=>n+":"+k,selected:"speech"});assert.equal((html.match(/data-do="skill-select:/g)||[]).length,18);assert.ok(html.includes("Красноречие · "));assert.ok(html.includes("attribute-health"));});

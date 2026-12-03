@@ -4,7 +4,7 @@ import {portraitPath} from "../lore.js";
 import {icon} from "../icons.js";
 import {journalMarkup,defaultJournalState} from "./journal-view.js";
 import {avatarSvg} from "../art/avatar.js";
-export function renderProfile({hero,page,$,esc,btn,qname,skillsView,inventoryView,now=Date.now,journalState=defaultJournalState()}) {
+export function renderProfile({hero,page,$,esc,btn,qname,skillsView,inventoryView,magicView,now=Date.now,journalState=defaultJournalState()}) {
   const el = $("#other");
   if(page==="journal"){const html=journalMarkup({hero,time:now(),state:journalState,esc,btn});const previous=el.querySelector(".tes-journal");const list=previous?.querySelector(".journal-list")?.scrollTop||0,right=previous?.querySelector(".journal-right")?.scrollTop||0;const focused=document.activeElement?.closest?.(".tes-journal button")?.dataset.do;el.innerHTML=html;if(el.querySelector(".journal-list"))el.querySelector(".journal-list").scrollTop=list;if(el.querySelector(".journal-right"))el.querySelector(".journal-right").scrollTop=right;if(focused)[...el.querySelectorAll("button")].find(b=>b.dataset.do===focused)?.focus({preventScroll:true});return;}
   if (!hero) {
@@ -22,7 +22,7 @@ export function renderProfile({hero,page,$,esc,btn,qname,skillsView,inventoryVie
       "</div>";
     return;
   }
-  if(page==="skills"){el.innerHTML=skillsView(hero);return;}
+  if(page==="skills"||page==="magic"){const scroll=el.scrollTop,body=el.querySelector(".skill-studio-body"),bodyScroll=body?.scrollTop||0,focused=document.activeElement?.closest?.("#other button")?.dataset.do;el.innerHTML=page==="skills"?skillsView(hero):magicView(hero);el.scrollTop=scroll;if(el.querySelector(".skill-studio-body"))el.querySelector(".skill-studio-body").scrollTop=bodyScroll;if(focused)[...el.querySelectorAll("button")].find(b=>b.dataset.do===focused)?.focus({preventScroll:true});return;}
   if(page==="inventory"){el.innerHTML=inventoryView(hero);return;}
   {
     el.innerHTML =

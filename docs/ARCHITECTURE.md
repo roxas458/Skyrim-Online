@@ -93,3 +93,7 @@ world-events.js derives stable local event IDs and bounded modifiers from the sh
 ## Quest Journal & Statistics (0.9.4+1)
 
 quest-journal.js builds read-only quest/objective projections from authoritative hero state and current world time; ui/journal-view.js renders the three-tab journal. Selection is client-side, reset on hero change. New counters are JSON fields; game/statistics.js records actual completed movement legs, trade and resource units, and bounded online observations via existing CAS state writes. Event completion totals survive pruning, and up to 80 expired/completed tasks are archived. No schema migration.
+
+## Cross Menu (0.9.4+2)
+
+cross-menu-view.js renders a directional overlay, level progress and calendar; app.js owns input routing, background inert state and screen navigation. magic-view.js presents the shared spells.js catalog; game/spells.js validates known spells, hand assignments and resource expenditure. Legacy heal/light action IDs are still supported. character-view.js exposes a selected skill and preserves existing attribute actions. No DB migration.
