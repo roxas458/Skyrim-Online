@@ -5,7 +5,7 @@ import {worldPosition,currentLocation,distance,location} from "../world.js";
 import {npcsPresent,npcMotion} from "../npc-movement.js";
 import {shopHours} from "../economy.js";
 import {interactionState} from "../proximity.js";
-const types={inn:"Таверна",shop:"Торговая лавка",court:"Дворец ярла",home:"Личный дом",hall:"Общий дом",dungeon:"Подземелье"};
+const types={inn:"Таверна",shop:"Торговая лавка",court:"Дворец ярла",home:"Личный дом",hall:"Общий дом",dungeon:"Подземелье",jail:"Камера"};
 const symbols={door:"↟",counter:"▤",hearth:"✧",table:"▥",bed:"▣",shelf:"▤",crate:"▧",throne:"♜",bench:"▭",chest:"▣",tablet:"▤",rune:"✧",pillar:"▧",gate:"↟",altar:"◇"};
 export function buildingDirectory(place,hero,time,esc,btn){
  return '<div class="building-directory">'+buildingsAt(place).map(b=>{const owned=b.kind!=="home"||hero?.properties?.[place],open=b.kind!=="shop"&&b.kind!=="inn"||shopHours({id:b.kind==="shop"?"local":"inn"},time).available;return '<article><div><small>'+types[b.kind]+'</small><b>'+esc(b.name)+'</b><small>'+(!owned?"Не приобретён":open?"Доступно":"Закрыто")+'</small></div>'+btn("К двери","building:"+b.id)+'</article>';}).join("")+'</div>';
@@ -18,7 +18,7 @@ export function buildingPins(place,hero,esc){return (place==="all"?buildings:bui
 export function roomMarkup(b,hero,esc){
  const furn=hero.properties?.[b.place]?.furnishings||[];
  const dungeon=b.kind==="dungeon";
- return '<div class="room-heading"><small>'+esc(location(b.place).name)+' · '+types[b.kind]+'</small><h2>'+esc(b.name)+'</h2><p>Нажми на пол для движения или на предмет, чтобы подойти и взаимодействовать.</p></div><div class="room-plan'+(dungeon?" dungeon-plan "+b.theme:"")+'" data-room-plan aria-label="План помещения"><div class="room-floor"></div><div class="room-rug"></div>'+(dungeon?dungeonFloorMap(b,hero,esc):"")+objectsFor(b).map(o=>'<button class="room-object room-'+o.type+'" type="button" data-do="interior-object:'+o.id+'" style="left:'+o.x+'%;top:'+o.y+'%;width:'+o.w+'%;height:'+o.h+'%" title="'+esc(o.name)+'" aria-label="'+esc(o.name)+'"><i aria-hidden="true">'+symbols[o.type]+'</i><span>'+esc(o.name)+'</span></button>').join("")+'<div class="room-actors"></div><div class="room-self"><i></i><span></span></div></div><div class="room-footer"><span id="room-status"></span><button id="room-stop" type="button" data-do="stop-walk" disabled>Стоп</button>'+(dungeon&&b.floor>0?'<button type="button" data-do="interior-object:up">На предыдущий уровень</button>':'<button type="button" data-do="interior-object:exit">Дверь · Выход</button>')+'<button type="button" data-do="cross-toggle">Меню · Tab</button></div>'+(b.kind==="home"?'<p class="room-furnishings">Обустройство: '+esc(furn.length?furn.map(id=>({bedroom:"Спальня",kitchen:"Кухонный уголок",study:"Кабинет"})[id]||id).join(" · "):"Базовая обстановка")+'</p>':"");
+ return '<div class="room-heading"><small>'+esc(location(b.place).name)+' · '+types[b.kind]+'</small><h2>'+esc(b.name)+'</h2><p>Нажми на пол для движения или на предмет, чтобы подойти и взаимодействовать.</p></div><div class="room-plan'+(dungeon?" dungeon-plan "+b.theme:"")+'" data-room-plan aria-label="План помещения"><div class="room-floor"></div><div class="room-rug"></div>'+(dungeon?dungeonFloorMap(b,hero,esc):"")+objectsFor(b).map(o=>'<button class="room-object room-'+o.type+'" type="button" data-do="interior-object:'+o.id+'" style="left:'+o.x+'%;top:'+o.y+'%;width:'+o.w+'%;height:'+o.h+'%" title="'+esc(o.name)+'" aria-label="'+esc(o.name)+'"><i aria-hidden="true">'+symbols[o.type]+'</i><span>'+esc(o.name)+'</span></button>').join("")+'<div class="room-actors"></div><div class="room-self"><i></i><span></span></div></div><div class="room-footer"><span id="room-status"></span><button id="room-stop" type="button" data-do="stop-walk" disabled>Стоп</button>'+(dungeon&&b.floor>0?'<button type="button" data-do="interior-object:up">На предыдущий уровень</button>':'<button type="button" data-do="interior-object:exit">Дверь · Выход</button>')+''+(b.kind==="jail"?'<button data-do="justice-directory">Срок и штраф</button>':b.kind==="court"?'<button data-do="justice-directory">Правосудие</button>':"")+'<button type="button" data-do="cross-toggle">Меню · Tab</button></div>'+(b.kind==="home"?'<p class="room-furnishings">Обустройство: '+esc(furn.length?furn.map(id=>({bedroom:"Спальня",kitchen:"Кухонный уголок",study:"Кабинет"})[id]||id).join(" · "):"Базовая обстановка")+'</p>':"");
 }
 export function createInteriorView({root,pins,terrain,hero,visitors,now,esc,visible,selected,walk,speaker}){
  let room=null,last=0,pinKey="";
@@ -26,7 +26,7 @@ export function createInteriorView({root,pins,terrain,hero,visitors,now,esc,visi
  function render(force=false){
  const t=now(),wall=Date.now();if(!force&&wall-last<120)return;last=wall;
  const h=hero(),b=interiorRoom(h),shown=visible()&&!!b;
- document.body.classList.toggle("inside-building",!!b);root.classList.toggle("dungeon-world",b?.kind==="dungeon");root.hidden=!shown;
+ document.body.classList.toggle("inside-building",!!b);root.classList.toggle("dungeon-world",b?.kind==="dungeon");root.classList.toggle("justice-jail",b?.kind==="jail");root.hidden=!shown;
  const zoom=Number(terrain.dataset.zoom||1),key=zoom>=6&&!b?"all":"";
  if(key!==pinKey){pinKey=key;pins.innerHTML=key?buildingPins(key,h,esc):"";}
  if(!shown){room=null;return;}
@@ -34,8 +34,8 @@ export function createInteriorView({root,pins,terrain,hero,visitors,now,esc,visi
  if(room!==signature){root.innerHTML=roomMarkup(b,h,esc);room=signature;}
  const self=root.querySelector(".room-self"),p=interiorPosition(h,t);self.style.left=p.x+"%";self.style.top=p.y+"%";self.querySelector("span").textContent=h.name;self.classList.toggle("seated",!!h.interior.seated);
  for(const o of objectsFor(b)){const button=root.querySelector('[data-do="interior-object:'+o.id+'"]');button.classList.toggle("near",objectNear(h,o,t));if(b.kind==="dungeon"){const p=dungeonProgress(h,b);button.classList.toggle("sealed",(o.id==="down"||o.id==="chest")&&!p.solved);button.classList.toggle("claimed",o.id==="chest"&&p.claimed);if(o.id.startsWith("rune-"))button.classList.toggle("lit",b.runes.slice(0,p.step).includes(o.id.slice(5)));}}
- const actors=(b.kind==="dungeon"?[]:npcsPresent(b.place,t)).map(n=>({n,m:npcMotion(n,t)})).filter(({m})=>m.interior?.building===b.id).map(({n,m})=>({id:n.id,name:n.name,p:m.interior.position,near:interactionState(h,n,t,m).canTalk,npc:true}));
- if(b.kind!=="home")for(const v of visitors())if(v.name!==h.name&&v.interior?.building===b.id)actors.push({id:"player:"+v.name,name:v.name,p:interiorPosition(v,t),npc:false});
+ const actors=(["dungeon","jail"].includes(b.kind)?[]:npcsPresent(b.place,t)).map(n=>({n,m:npcMotion(n,t)})).filter(({m})=>m.interior?.building===b.id).map(({n,m})=>({id:n.id,name:n.name,p:m.interior.position,near:interactionState(h,n,t,m).canTalk,npc:true}));
+ if(!["home","jail"].includes(b.kind))for(const v of visitors())if(v.name!==h.name&&v.interior?.building===b.id)actors.push({id:"player:"+v.name,name:v.name,p:interiorPosition(v,t),npc:false});
  if(b.kind==="dungeon"){const label=root.querySelector(".dungeon-peer-count");if(label)label.textContent="На уровне: "+(actors.length+1);}
  const layer=root.querySelector(".room-actors"),ids=new Set(actors.map(a=>a.id));
  for(const node of [...layer.children])if(!ids.has(node.dataset.actor))node.remove();

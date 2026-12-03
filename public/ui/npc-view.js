@@ -39,6 +39,7 @@ export function npcDialog(key,{hero,now,esc,btn,shell,notify,show}){
  else if(!sameRoom(hero,s))body+='<p>Житель находится '+(s.interior?esc(buildingById(s.interior.building).name):"на улице")+'</p>'+(s.interior?btn("К зданию","building:"+s.interior.building):btn("Вернуться к выходу","interior-return")); 
  else if(!proximity.canTalk)body+='<div class="npc-proximity-note"><h3>Подойди ближе</h3><p>Разговор и передача предметов доступны только рядом с жителем.</p>'+(proximity.canApproach?btn("Подойти к жителю","npc-approach:"+npc.id,"btn"):"")+(hero.interior?btn("В помещение","interior-return"):btn("Найти на карте","npc-locate:"+npc.id))+'</div>';
  else {
+  if(npc.role==="guard")body+='<div class="dlg-actions">'+btn("Законы и штрафы","justice-guard:"+npc.id,"btn")+'</div>';
   body+=advancedDialogue(hero,npc,esc,btn,time);
   body+='<details class="npc-quick"><summary>Короткие вопросы</summary><div class="npc-speech">«'+esc(npcReply(npc,m,m.lastTopic||"greeting"))+'»</div><div class="npc-topics">'+Object.entries(topics).map(([id,name])=>btn(name,"npc-talk:"+npc.id+":"+id)).join("")+'</div></details>';
   if(task){

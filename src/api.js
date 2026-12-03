@@ -1,3 +1,4 @@
+import {settleJustice} from "./game/justice.js";
 import {
   GameError,
   check,
@@ -97,9 +98,9 @@ export async function snapshot(req, db, touch = true, attempt = 0) {
     hero.vitals ||= initialVitals(hero.race,now);
     const pendingSurvival=survivalEnabled(hero)?survivalAt(hero,now):null;
     const survivalTick=pendingSurvival&&touch&&now-(hero.survival.updatedAt??now)>=60000;
-    const arrived=arrive(hero,now),interiorArrived=settleInterior(hero,now);
+    const arrived=arrive(hero,now),interiorArrived=settleInterior(hero,now),justiceTick=settleJustice(hero,now);
     const presenceTick=touch&&now-row.seen>12000;
-    if(arrived||interiorArrived||survivalTick||presenceTick){
+    if(arrived||interiorArrived||justiceTick||survivalTick||presenceTick){
       if(touch)recordOnline(hero,row.seen,now);
       if(pendingSurvival){hero.vitals=vitalsAt(hero,now);hero.survival=pendingSurvival;}
       const save = await q(
@@ -126,7 +127,7 @@ export async function snapshot(req, db, touch = true, attempt = 0) {
   ).results.flatMap(u=>{
     const peer=JSON.parse(u.state);
     // Private homes are personal instances: do not expose another owner's room or path.
-    if(interiorRoom(peer)?.kind==="home"&&u.id!==row?.id)return [];
+    if(["home","jail"].includes(interiorRoom(peer)?.kind)&&u.id!==row?.id)return [];
     return [publicHero(peer,now)];
   });
   const chat = (

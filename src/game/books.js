@@ -1,3 +1,5 @@
+import {archiveHold} from "../../public/justice.js";
+import {registerArchiveLoan} from "./justice.js";
 import {loreById,canRead,canTakeBook,bookmarkPage,readingProgress} from "../../public/books.js";
 import {check,log} from "./core.js";
 export function booksAction(h,a,now){
@@ -6,6 +8,8 @@ export function booksAction(h,a,now){
  check(b,"Книга не найдена.",409);
  if(a.type==="book-take"){
   check(canTakeBook(h,b.id,now),"Экземпляр недоступен или уже получен.",409);
+  const hold=archiveHold(h,now);
+  if(hold)registerArchiveLoan(h,b.id,hold,now);
   h.shelfCopies=[...(h.shelfCopies||[]),b.id];h.inventory[b.id]=(h.inventory[b.id]||0)+1;
   log(h,now,"Получено из библиотеки: "+b.title);return h;
  }

@@ -1,3 +1,5 @@
+import {justiceMarkup,durationText} from "./ui/justice-view.js";
+import {archiveHold} from "./justice.js";
 import {libraryMarkup,bookMarkup} from "./ui/book-view.js";
 import {loreById,bookmarkPage} from "./books.js";
 import {dungeonDirectory,dungeonOverview,dungeonClue} from "./ui/dungeon-view.js";
@@ -342,6 +344,7 @@ function close() {
   $("#modal").close();
 }
 function tick() {
+  for(const el of $("[data-justice-until]"))el.textContent=durationText(Number(el.dataset.justiceUntil)-now());
   renderVitals();
   if(crossOpen)updateCrossMenu($("#cross-menu"),h(),now(),crossSelected);
   if(page==="magic"&&h()&&!crossOpen){const root=$(".tes-magic"),v=vitalsAt(h(),now());if(root){const pool=root.querySelector(".magic-pool");pool.querySelector("b").textContent=Math.floor(v.magicka)+" / "+v.maxMagicka;pool.querySelector("i").style.width=(v.magicka/v.maxMagicka*100)+"%";const equipped=magicState(h());for(const hand of ["left","right"]){const s=spellById(equipped[hand]),b=root.querySelector('[data-do="magic-cast:'+hand+'"]');if(b)b.disabled=!s||!spellAvailability(h(),s,now()).canCast;}for(const timer of root.querySelectorAll("[data-magic-effect-time]")){const seconds=Math.max(0,Math.ceil((Number(timer.dataset.magicEffectTime)-now())/1000));timer.textContent=seconds?seconds+" сек.":"Завершён";}}}
@@ -407,6 +410,7 @@ function updateRace(id){
  for(const card of document.querySelectorAll("[data-race]")){const selected=Number(card.dataset.race)===id;card.classList.toggle("chosen",selected);card.setAttribute("aria-pressed",String(selected));}
 }
 function show(key){dialog=key;
+ if(key==="justice-directory"||key.startsWith("justice-guard:")){if(!h())return notify("Сначала создай персонажа.",true);return shell("Правосудие Скайрима",justiceMarkup(h(),now(),esc,btn,key.startsWith("justice-guard:")?key.slice(14):null),"Законы владений");}
  if(key==="lore-library"||key==="bookshelf"){
   if(!h())return notify("Сначала создай персонажа.",true);
   return shell(key==="bookshelf"?"Книжная полка":"Библиотека Скайрима",libraryMarkup(h(),now(),esc,btn,key==="bookshelf"),"Книги и записки");
@@ -481,6 +485,11 @@ async function action(type, extra = {}) {
   await refresh();
 }
 async function dispatch(key) {
+ if(key==="justice-directory"||key.startsWith("justice-guard:"))return show(key);
+ if(key==="justice-approach"){await action("interior-approach",{object:"desk"});close();go("atlas");notify("Подойди к управителю, затем открой реестр правосудия.");return;}
+ if(key.startsWith("justice-return:")){await action("justice-return",{item:key.slice(15)});notify("Книга возвращена");return show("justice-directory");}
+ if(key.startsWith("justice-pay:")||key.startsWith("justice-serve:")){const [type,hold,npc]=key.split(":");await action(type,{hold,...(npc==="desk"?{}:{npc})});if(type==="justice-serve"){close();go("atlas");interiorView.render(true);return;}notify("Штраф оплачен");return show(npc==="desk"?"justice-directory":"justice-guard:"+npc);}
+ if(key==="justice-release"){await action("justice-release");close();go("atlas");interiorView.render(true);notify("Игровой срок завершён");return;}
  if(key==="lore-library"||key==="bookshelf")return show(key);
  if(key.startsWith("readbook-")||key.startsWith("book-open:")){
   const id=key.slice(key.startsWith("readbook-")?9:10);if(!loreById(id))return;await action("book-open",{item:id});return show("book-reader:"+id);
@@ -489,7 +498,7 @@ async function dispatch(key) {
   const [,id,p]=key.split(":");await action("book-page",{item:id,page:Number(p)});return show("book-reader:"+id);
  }
  if(key.startsWith("book-take:")){
-  const id=key.slice(10);await action("book-take",{item:id});notify("Книга добавлена в инвентарь");return show("book-reader:"+id);
+  const id=key.slice(10),loan=archiveHold(h(),now());await action("book-take",{item:id});notify(loan?"Архивная книга выдана на 5 минут":"Книга добавлена в инвентарь");return show("book-reader:"+id);
  }
  if(key==="dungeon-directory"||key.startsWith("dungeon-info:"))return show(key);
  if(key.startsWith("dungeon-focus:")){const d=dungeonById(key.slice(14));if(!d)return;close();go("atlas");focusPoint(d.floors[0].door,8);return;}
@@ -523,6 +532,7 @@ async function dispatch(key) {
     if(type==="dungeon-chest")notify("Сокровища получены");
     return;
    }
+   if(o.action==="justice-release")return dispatch("justice-release");
    if(o.action==="exit"){await action("interior-exit");close();go("atlas");focusPoint(worldPosition(h(),now()),10);return;}
    if(o.action==="sit"||o.action==="inspect"){await action("interior-use",{object:o.id});notify(o.action==="sit"?"Герой сел":"Осмотрено: "+o.name);return;}
    if(o.action==="rest-inn"||o.action==="rest-home"){await action("rest",{home:o.action==="rest-home"});notify("Силы восстановлены");return;}

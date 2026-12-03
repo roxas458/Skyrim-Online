@@ -1,3 +1,4 @@
+import {reservedLoan} from "./data/justice.js";
 import {reservedGear,enhancedValue} from "./data/crafting.js";
 import {perkBonus} from "./data/perks.js";
 import {goods,level} from "./world.js";
@@ -34,7 +35,7 @@ export const levelPoints=hero=>Math.max(0,level(hero.xp)-1-(hero.attributePoints
 export const armorRating=hero=>Object.values(hero.equipped||{}).reduce((sum,id)=>sum+enhancedValue(hero,id,equipment[id]?.armor||0),0);
 export const weaponRating=hero=>enhancedValue(hero,hero.equipped?.weapon,equipment[hero.equipped?.weapon]?.damage||0);
 export const itemName=id=>goods.find(g=>g.id===id)?.name||id;
-export const availableCount=(hero,id)=>Math.max(0,(hero.inventory[id]||0)-Math.max(reservedGear(hero,id),Object.values(hero.equipped||{}).filter(x=>x===id).length));
+export const availableCount=(hero,id)=>Math.max(0,(hero.inventory[id]||0)-Math.max(reservedLoan(hero,id),reservedGear(hero,id),Object.values(hero.equipped||{}).filter(x=>x===id).length));
 export function shops(place){
  const main=merchants[place];if(!main)return [];
  return [
