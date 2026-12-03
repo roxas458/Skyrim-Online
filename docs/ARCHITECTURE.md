@@ -109,3 +109,7 @@ public/development.js defines bounded treasury/prosperity, project progress and 
 ## Roads & Navigation (0.9.7)
 
 route-geometry.js is a pure arc-length interpolator; roads.js lazily constructs the undirected graph and caches shortest paths. New travel journeys persist path geometry and transport mode, old journeys retain linear interpolation. Travel and statistics use the same path length, including sprint splitting. NPC travel uses routeVia; caravan plans select geometry by cycle start to preserve historic deliveries. The road layer and signposts use the same graph as the server. Carriage quotes are deterministic, server validates location and payment and stores the path in the existing hero JSON. No database migration.
+
+## Interior System (0.9.8)
+
+interiors.js defines 41 named rooms, authored floor layouts, exterior anchors, grid routing and object-range validation. game/interiors.js persists room identity and timed local paths, blocks outdoor travel while indoors, and gates room-specific services. NPC motion projects the working/guest schedule into separate room coordinates; proximity checks room identity before distance. Public player projections include interior state, outdoor markers exclude inside players and public room rendering filters by building. Interior UI reuses the map viewport, updates actors without rebuilding the floor, and connects existing service dialogs. Legacy heroes have no interior field until entry; no schema migration.

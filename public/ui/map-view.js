@@ -80,7 +80,7 @@ function renderMap() {
     "</button></div>";
   if(psite)renderSitePanel(psite,hero);
   const population=npcsAt(selected).length;
-  if(population)$("#location .locbody").insertAdjacentHTML("beforeend",'<div class="dlg-actions">'+btn("Жители на карте · "+population,"npc-focus:"+selected,"outline","profile")+btn("Жизнь поселения","settlement:"+selected)+"</div>");
+  if(population)$("#location .locbody").insertAdjacentHTML("beforeend",'<div class="dlg-actions">'+btn("Жители на карте · "+population,"npc-focus:"+selected,"outline","profile")+btn("Жизнь поселения","settlement:"+selected)+btn("Здания","buildings:"+selected)+"</div>");
   $("#location").insertAdjacentHTML("afterbegin",'<button class="panel-close" data-do="close-location" aria-label="Закрыть сведения">×</button>');
   syncLocationPanel();
   const quest = hero?.quest ? city(hero.quest) : c;

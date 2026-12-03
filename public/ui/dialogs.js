@@ -52,7 +52,7 @@ export function renderDialog(key,ctx) {
     if(p.type==="stone")body+='<h3>Благословение</h3><p>Один активный камень. Каждые пять повышений навыков выбранной группы дают одно дополнительное повышение в браузерной версии.</p><div class="dlg-actions">'+Object.entries(guardianNames).map(([id,name])=>btn(name+(hero.guardian===id?" · активен":""),"guardian:"+id,hero.guardian===id?"btn":"outline")).join("")+'</div>';
     else if(p.resource){const elapsed=now()-(hero.siteWork?.[p.id]??-Infinity);body+='<div class="row"><span>Ресурс</span><b>'+esc(itemName(p.resource))+'</b></div><p>Расход 10 выносливости · повторный сбор через 60 сек.</p><div class="dlg-actions">'+(elapsed>=siteCooldown?btn(siteTypes[p.type].action,"site-work","btn"):"<p>Ресурс восстанавливается. Открой окно позже.</p>")+'</div>';}
     else body+='<p>На этом этапе исследуется внешний участок локации; подземелья и противники пока не реализованы.</p><div class="dlg-actions">'+((hero.surveyed||[]).includes(p.id)?"<p>Место уже исследовано.</p>":btn(siteTypes[p.type].action,"site-survey","btn"))+'</div>';
-    if(npcsAt(p.id).length)body+='<div class="dlg-actions">'+btn("Жители поселения","npc-list","btn")+btn("Жизнь поселения","settlement:"+p.id)+"</div>";
+    if(npcsAt(p.id).length)body+='<div class="dlg-actions">'+btn("Войти в здания","buildings:"+p.id)+btn("Жители поселения","npc-list","btn")+btn("Жизнь поселения","settlement:"+p.id)+"</div>";
     shell(p.name,body,siteTypes[p.type].name);
   } else if (key === "city") {
     shell(
@@ -60,6 +60,7 @@ export function renderDialog(key,ctx) {
       "<p>" +
         esc(local.desc) +
         '</p><div class="dlg-actions">' +
+        btn("Войти в здания","buildings:"+local.id,"btn","compass") +
         btn("Жизнь города","settlement:"+local.id,"btn","compass") +
         btn("Жители города · "+npcsAt(local.id).length, "npc-list", "outline", "chat") +
         btn("Городское поручение · " + local.npc, "npc:" + local.id + "-resident", "outline", "chat") +

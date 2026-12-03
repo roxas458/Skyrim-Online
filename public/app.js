@@ -1,3 +1,5 @@
+import {createInteriorView,buildingDirectory,buildingDetails} from "./ui/interior-view.js";
+import {buildingById,interiorRoom,objectsFor,objectNear,interiorMoving} from "./interiors.js";
 import {crossMenuMarkup,updateCrossMenu,crossDirection} from "./ui/cross-menu-view.js";
 import {magicMarkup,defaultMagicState,magicSelection} from "./ui/magic-view.js";
 import {magicCategories,magicState,spellAvailability,spellById} from "./spells.js";
@@ -105,7 +107,7 @@ terrainImage.referrerPolicy="no-referrer";
 terrainImage.addEventListener("error",()=>{terrainImage.hidden=true;$("#map-warning").hidden=false;});
 terrainImage.src=mapSource;
 const h = () => state.hero;
-const {transform,focusPoint,focusPin,focusSelected}=createMapController({$,h,now,getSelected:()=>selected,isBlocked:()=>crossOpen||menuOpen||page!=="atlas"||titleOpen,onWalk:point=>run(async()=>{if(!h())return show("register");await action("walk",{point});locationOpen=false;syncLocationPanel();})});
+const {transform,focusPoint,focusPin,focusSelected}=createMapController({$,h,now,getSelected:()=>selected,isBlocked:()=>!!h()?.interior||crossOpen||menuOpen||page!=="atlas"||titleOpen,onWalk:point=>run(async()=>{if(!h())return show("register");await action("walk",{point});locationOpen=false;syncLocationPanel();})});
 const btn = (label, action, style = "outline", symbol = "") =>
   '<button class="' +
   style +
@@ -145,6 +147,7 @@ function choose(id) {
 const encounterHud=createEncounterHud({root:$("#encounter-overlay"),rings:$("#interaction-rings"),hero:h,now,visible:()=>!titleOpen&&page==="atlas"&&!menuOpen&&!crossOpen&&!$("#modal").open,preferences:()=>preferences});
 const npcMap=createNpcMap({layer:$("#npc-layer"),terrain:$("#terrain"),now,enabled:()=>preferences.npcMarkers,speaker:encounterHud.speaker});
 const caravanMap=createCaravanMap({layer:$("#caravan-layer"),now,enabled:()=>preferences.caravanMarkers});
+const interiorView=createInteriorView({root:$("#interior-world"),pins:$("#building-layer"),terrain:$("#terrain"),hero:h,visitors:()=>state.visitors,now,esc,visible:()=>!titleOpen&&page==="atlas",selected:()=>selected,walk:point=>run(()=>action("interior-walk",{point})),speaker:encounterHud.speaker});
 const {renderMap,directoryBody}=createMapView({$,h,now,getSelected:()=>selected,getState:()=>state,esc,btn,note,atCity,syncLocationPanel,tick});
 function syncLocationPanel(){
  $("#location").hidden=!locationOpen;
@@ -437,6 +440,22 @@ async function action(type, extra = {}) {
   await refresh();
 }
 async function dispatch(key) {
+  if(key==="interior-return"){close();go("atlas");return;}
+  if(key.startsWith("buildings:")){const id=key.slice(10);if(!location(id))return;dialog=key;return shell("Здания · "+location(id).name,buildingDirectory(id,h(),now(),esc,btn),"Поселение");}
+  if(key.startsWith("building:")){const b=buildingById(key.slice(9));if(!b)return;dialog=key;return shell(b.name,buildingDetails(b,h(),now(),esc,btn),"Дверь");}
+  if(key.startsWith("building-focus:")){const b=buildingById(key.slice(15));if(!b)return;close();go("atlas");focusPoint(b.door,10);return;}
+  if(key.startsWith("building-approach:")){const b=buildingById(key.slice(18));if(!b)return;await action("walk",{point:b.door});close();go("atlas");focusPoint(b.door,10);notify("Подходишь к двери");return;}
+  if(key.startsWith("building-enter:")){await action("interior-enter",{building:key.slice(15)});close();go("atlas");interiorView.render(true);return;}
+  if(key.startsWith("interior-object:")){const hero=h(),b=interiorRoom(hero),o=b&&objectsFor(b).find(o=>o.id===key.slice(16));if(!o)return;
+   if(!objectNear(hero,o,now())){await action("interior-approach",{object:o.id});notify("Подходишь: "+o.name);return;}
+   if(o.action==="exit"){await action("interior-exit");close();go("atlas");focusPoint(worldPosition(h(),now()),10);return;}
+   if(o.action==="sit"||o.action==="inspect"){await action("interior-use",{object:o.id});notify(o.action==="sit"?"Герой сел":"Осмотрено: "+o.name);return;}
+   if(o.action==="rest-inn"||o.action==="rest-home"){await action("rest",{home:o.action==="rest-home"});notify("Силы восстановлены");return;}
+   if(o.action==="development")return dispatch("development:"+b.place);
+   if(o.action==="inn"){activeShop="inn";marketCategory="all";marketSearch="";return show("market");}
+   if(o.action==="shop-local"){activeShop="local";marketCategory="all";marketSearch="";return show("market");}
+   return show(o.action);
+  }
   if(key==="cross-toggle"){setCross(!crossOpen);return;}
   if(key==="cross-close"){setCross(false);return;}
   if(key==="cross-system"){setCross(false);journalState.tab="system";go("journal");return;}
@@ -475,7 +494,7 @@ async function dispatch(key) {
   if(key==="world-simulation"){const data=await request("simulation");dialog=key;return shell("Состояние мира",simulationMarkup(data,esc,btn),"Хроники Скайрима");}
   if(key.startsWith("caravan-locate:")){const c=caravanById(key.slice(15));if(!c)return;close();go("atlas");focusPoint(caravanMotion(c,now()).position);return;}
   if(key==="caravan-directory"||key.startsWith("caravan:"))return show(key);
-  if(key.startsWith("npc-locate:")){const npc=npcById(key.slice(11));if(!npc)return;close();go("atlas");focusPoint(npcMotion(npc,now()).position);return;}
+  if(key.startsWith("npc-locate:")){const npc=npcById(key.slice(11));if(!npc)return;close();go("atlas");const m=npcMotion(npc,now());focusPoint(m.interior?buildingById(m.interior.building).door:m.position,8);return;}
   if(key.startsWith("npc-focus:")){const id=key.slice(10);if(!location(id))return;close();selected=id;go("atlas");focusSelected(10);return;}
   if(key.startsWith("household-locate:")){const home=householdById(key.slice(17));if(!home)return;close();go("atlas");focusPoint(npcAnchors(home.members[0]).home,10);return;}
   if(key.startsWith("household:")||key.startsWith("households:")||key.startsWith("npc-map:")||key.startsWith("settlement:"))return show(key);
@@ -512,8 +531,8 @@ async function dispatch(key) {
   if(key==="survival-camp"){await action("camp-rest");return show("survival");}
   if(key.startsWith("survival-food:")){await action("consume",{item:key.slice(14)});return show("survival");}
   if(key==="nearby-talk"){const e=nearbyResidents(hero,now(),TALK_RADIUS)[0];if(!e)return notify("Рядом нет свободного жителя.",true);return dispatch("npc-interact:"+e.npc.id);}
-  if(key.startsWith("npc-interact:")){const id=key.slice(13),npc=npcById(id);if(!npc)return;const s=interactionState(hero,npc,now());if(!s.near)return show("npc-map:"+id);if(hero.journey){if(hero.journey.end>now())await action("stop");else await refresh();}return show("npc-map:"+id);}
-  if(key.startsWith("npc-approach:")){const id=key.slice(13);await action("approach-npc",{npc:id});close();go("atlas");locationOpen=false;syncLocationPanel();focusPoint(worldPosition(h(),now()),10);notify("Подходишь к жителю");return;}
+  if(key.startsWith("npc-interact:")){const id=key.slice(13),npc=npcById(id);if(!npc)return;const s=interactionState(hero,npc,now());if(hero.interior&&s.canApproach){await action("interior-npc",{npc:id});return;}if(!s.near)return show("npc-map:"+id);if(hero.journey){if(hero.journey.end>now())await action("stop");else await refresh();}return show("npc-map:"+id);}
+  if(key.startsWith("npc-approach:")){const id=key.slice(13);await action(hero.interior?"interior-npc":"approach-npc",{npc:id});close();go("atlas");locationOpen=false;syncLocationPanel();if(!h().interior)focusPoint(worldPosition(h(),now()),10);notify("Подходишь к жителю");return;}
   if(key==="npc-list"||key.startsWith("npc-list:")||key.startsWith("npc:"))return show(key);
   if(["npc-talk:","npc-accept:","npc-deliver:","npc-dialogue:"].some(prefix=>key.startsWith(prefix))){const [type,npc,topic]=key.split(":");await action(type,{npc,topic,choice:topic});show("npc:"+npc);if(type==="npc-deliver")notify("Просьба выполнена. Доверие выросло!");return;}
   if(key.startsWith("favorite:")){await action("favorite",{item:key.slice(9)});redrawInventory();return;}
@@ -708,5 +727,5 @@ focusPoint(location(selected));
 refresh().catch(() => {titleReady=true;renderHeader();notify("Связь с миром прервана. Пробуем снова.", true);});
 connect();
 setInterval(tick, 500);
-function frame(){encounterHud.render();if(!titleOpen){drawPlayers();if(page==="atlas"){npcMap.render();caravanMap.render();}}requestAnimationFrame(frame);}
+function frame(){interiorView.render();encounterHud.render();if(!titleOpen){drawPlayers();if(page==="atlas"){npcMap.render();caravanMap.render();}}requestAnimationFrame(frame);}
 requestAnimationFrame(frame);

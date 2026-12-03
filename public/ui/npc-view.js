@@ -13,7 +13,7 @@ export function tripDetails(npc,m,esc,btn){
  const t=m.trip,direction=t.stage==="return"?[t.to,t.from]:[t.from,t.to];
  const titles={home:"Дома",outbound:"В пути",visit:"Гостит",return:"Возвращается домой"};
  const next={home:"До отправления",outbound:"До прибытия",visit:"До обратного пути",return:"До возвращения"};
- return '<div class="npc-trip"><div class="kicker">'+(t.migration?"Сезонная работа":"Путешествие")+' · '+esc(titles[t.stage])+'</div><h3>'+esc(location(direction[0]).name)+' → '+esc(location(direction[1]).name)+'</h3><p>'+esc(t.purpose)+'</p><p class="npc-route-text">'+esc((t.stage==="return"?[...t.route].reverse():t.route).map(id=>location(id).name).join(" · "))+'</p><div class="row"><span>'+next[t.stage]+'</span><b>'+formatTravel(t.nextIn/1000)+'</b></div><div class="dlg-actions">'+btn("Найти на карте","npc-locate:"+npc.id)+btn("Место назначения","locate:"+direction[1])+'</div></div>';
+ return '<div class="npc-trip"><div class="kicker">'+(t.migration?"Сезонная работа":"Путешествие")+' · '+esc(titles[t.stage])+'</div><h3>'+esc(location(direction[0]).name)+' → '+esc(location(direction[1]).name)+'</h3><p>'+esc(t.purpose)+'</p><p class="npc-route-text">'+esc((t.stage==="return"?[...t.route].reverse():t.route).map(id=>location(id).name).join(" · "))+'</p><div class="row"><span>'+next[t.stage]+'</span><b>'+formatTravel(t.nextIn/1000)+'</b></div><div class="dlg-actions">'+(hero.interior?btn("В помещение","interior-return"):btn("Найти на карте","npc-locate:"+npc.id))+btn("Место назначения","locate:"+direction[1])+'</div></div>';
 }
 export function npcDialog(key,{hero,now,esc,btn,shell,notify,show}){
  const place=currentLocation(hero);

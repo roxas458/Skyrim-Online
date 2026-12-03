@@ -55,6 +55,7 @@ export function interiorAccess(hero,type,a,now){
  const objects=objectsFor(b),near=action=>objects.some(o=>o.action===action&&objectNear(hero,o,now));
  if(["walk","travel","road-waypoint","carriage","sprint","stop","approach-npc","gather","site-work","site-survey","guardian","camp-rest"].includes(type))return false;
  if(["buy","sell","merchant-invest"].includes(type)){const shop=type==="merchant-invest"?a.shop:a.shop||"market";return b.kind==="shop"&&shop==="local"&&near("shop-local")||b.kind==="inn"&&shop==="inn"&&near("inn");}
+ if(type==="craft")return b.kind==="shop"&&near("inspect");
  if(type==="rest")return a.home?b.kind==="home"&&near("rest-home"):b.kind==="inn"&&near("rest-inn");
  if(["deposit","withdraw","house-furnish"].includes(type))return b.kind==="home"&&near("housing");
  if(["thane","house-buy","contract","train","settlement-project","settlement-donate"].includes(type))return b.kind==="court"&&(near("court")||near("development"))||b.kind==="hall"&&["settlement-project","settlement-donate"].includes(type)&&near("development");
