@@ -1,5 +1,6 @@
 import {currentEnemy} from "./enemy-population.js";
 import {canStartEnemyChallenge,enemyChallengeProfile} from "../../public/enemy-challenges.js";
+import {interiorPosition,interiorMoving,interiorDistance} from "../../public/interiors.js";
 import {basePosition,distance} from "../../public/world.js";
 import {perkBonus} from "../../public/data/perks.js";
 import {combatActions,combatPlace,combatProfile,trialById,combatDefinition,ROUND_DELAY,TRIAL_COOLDOWN} from "../../public/combat.js";
@@ -33,11 +34,11 @@ export function combatAction(h,a,now,spell=null){
  if(!combatActions.includes(type)&&!(type==="combat-magic"&&spell?.trial))return null;
  const s=h.combat,v=h.vitals;
  if(type==="combat-enemy-start"){
-  const e=currentEnemy(a.enemy,now);
+  const e=currentEnemy(a.enemy,now,h.interior?.building||null);
   check(e&&canStartEnemyChallenge(h,e.member,e.epoch,now),"Выбери доступное существо поблизости.",409);
   check(v.health>=25&&(!s?.finishedAt||now>=s.finishedAt+TRIAL_COOLDOWN),"Восстанови силы или дождись следующей встречи.",409);
   const {id,type,name,level,race}=e.member,enemy={id,type,name,level,race},p=enemyChallengeProfile(enemy);
-  h.combat={kind:"enemy",trial:null,enemy,epoch:e.epoch,until:e.until,origin:basePosition(h),place:e.site,status:"active",points:p.points,maxPoints:p.points,round:0,readyAt:now,startedAt:now,last:"Игровая встреча началась."};
+  h.combat={kind:"enemy",trial:null,enemy,epoch:e.epoch,until:e.until,origin:h.interior?interiorPosition(h,now):basePosition(h),building:h.interior?.building||null,place:e.site,status:"active",points:p.points,maxPoints:p.points,round:0,readyAt:now,startedAt:now,last:"Игровая встреча началась."};
   log(h,now,"Встреча: "+name);return h;
  }
  if(type==="combat-start"){
@@ -51,7 +52,7 @@ export function combatAction(h,a,now,spell=null){
  }
  check(s?.status==="active","Нет активного испытания.",409);
  if(type==="combat-leave")return finish(h,"left",now);
- if(s.kind==="enemy"){if(now>=s.until)return finish(h,"ended",now);check(!h.journey&&!h.interior&&!h.justice?.sentence&&distance(basePosition(h),s.origin)<.01,"Вернись к месту встречи.",409);}
+ if(s.kind==="enemy"){if(now>=s.until)return finish(h,"ended",now);const same=s.building?h.interior?.building===s.building&&!interiorMoving(h,now)&&interiorDistance(interiorPosition(h,now),s.origin)<.01:!h.interior&&distance(basePosition(h),s.origin)<.01;check(!h.journey&&!h.justice?.sentence&&same,"Вернись к месту встречи.",409);}
  else check(combatPlace(h)===s.place,"Испытание доступно только на площадке.",409);
  check(now>=s.readyAt,"Дождись следующего раунда.",409);
  const t=combatDefinition(s),p=combatProfile(h);

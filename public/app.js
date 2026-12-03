@@ -182,7 +182,7 @@ const enemyMap=createEnemyMap({layer:$("#enemy-layer"),data:()=>state.enemyPopul
 const roadEncounterMap=createRoadEncounterMap({layer:$("#road-encounter-layer"),hero:h,now,shared:()=>state.roadEncounters||[],visible:()=>!titleOpen&&page==="atlas"});
 const npcMap=createNpcMap({layer:$("#npc-layer"),terrain:$("#terrain"),now,enabled:()=>preferences.npcMarkers,speaker:encounterHud.speaker});
 const caravanMap=createCaravanMap({layer:$("#caravan-layer"),now,enabled:()=>preferences.caravanMarkers});
-const interiorView=createInteriorView({root:$("#interior-world"),pins:$("#building-layer"),terrain:$("#terrain"),hero:h,visitors:()=>state.visitors,partyIds:()=>state.coop?.party?.members.map(m=>m.id)||[],now,esc,visible:()=>!titleOpen&&page==="atlas",selected:()=>selected,walk:point=>run(()=>action("interior-walk",{point})),speaker:encounterHud.speaker});
+const interiorView=createInteriorView({root:$("#interior-world"),pins:$("#building-layer"),terrain:$("#terrain"),hero:h,visitors:()=>state.visitors,enemyData:()=>state.enemyPopulation,partyIds:()=>state.coop?.party?.members.map(m=>m.id)||[],now,esc,visible:()=>!titleOpen&&page==="atlas",selected:()=>selected,walk:point=>run(()=>action("interior-walk",{point})),speaker:encounterHud.speaker});
 const {renderMap,directoryBody}=createMapView({$,h,now,getSelected:()=>selected,getState:()=>state,esc,btn,note,atCity,syncLocationPanel,tick,onPins:()=>syncAtlasDetail()});
 function syncLocationPanel(){
  $("#location").hidden=!locationOpen;
@@ -431,6 +431,7 @@ function updateRace(id){
  for(const card of document.querySelectorAll("[data-race]")){const selected=Number(card.dataset.race)===id;card.classList.toggle("chosen",selected);card.setAttribute("aria-pressed",String(selected));}
 }
 function show(key){dialog=key;
+ if(key==="enemy-room"){const g=state.enemyPopulation?.room;return shell("Существа в зале",g?enemySiteMarkup(state.enemyPopulation,g.building,esc,btn,h(),now()):"<p>В этом помещении нет сгенерированных противников.</p>","Подземелье");}
  if(key==="enemy-directory")return shell("Противники",enemyDirectory(state.enemyPopulation,esc,btn),"Население мира");
  if(key.startsWith("enemy-site:"))return shell("Местные существа",enemySiteMarkup(state.enemyPopulation,key.slice(11),esc,btn,h(),now()),"Население мира");
  if(key==="housing-directory")return shell("Недвижимость",housingDirectory(h(),esc,btn),"Дома");
@@ -510,7 +511,7 @@ function apply(next,token=snapshotGate.token()) {
   updateChat();
   if($("#modal").open&&!waiting&&h()&&(roadChanged||changed)&&(dialog==="road-encounters"||dialog.startsWith("road-event:")))show(dialog);
   if(dialog==="coop-directory"&&$("#modal").open&&(coopChanged||changed||peers)&&!$("#modal form :focus")&&!waiting&&h())show("coop-directory");
-  if($("#modal").open&&!waiting&&(dialog==="enemy-directory"||dialog.startsWith("enemy-site:"))&&!$("#modal :focus"))show(dialog);
+  if($("#modal").open&&!waiting&&(dialog==="enemy-room"||dialog==="enemy-directory"||dialog.startsWith("enemy-site:"))&&!$("#modal :focus"))show(dialog);
   if(dialog==="combat"&&$( "#modal").open&&(changed||peers)&&h())show("combat");
   if(dialog==="market"&&$("#modal").open&&(marketChanged||changed))updateMarketResults();
   drawPlayers();
@@ -526,7 +527,7 @@ async function action(type, extra = {}) {
 }
 async function dispatch(key) {
  if(key.startsWith("enemy-challenge:")){await action("combat-enemy-start",{enemy:key.slice(16)});return show("combat");}
- if(key==="enemy-directory"||key.startsWith("enemy-site:"))return show(key);
+ if(key==="enemy-room"||key==="enemy-directory"||key.startsWith("enemy-site:"))return show(key);
  if(key==="housing-directory"||key.startsWith("house-collection:"))return show(key);
  if(key.startsWith("house-style:")){await action("house-style",{style:key.slice(12)});return show("housing");}
  if(key.startsWith("house-store:")||key.startsWith("house-retrieve:")){const [type,collection,item]=key.split(":");await action(type,{collection,item,quantity:1});return show("house-collection:"+collection);}

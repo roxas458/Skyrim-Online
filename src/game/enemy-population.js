@@ -1,3 +1,5 @@
+import {roomPopulationProfiles,roomPopulationProfile} from "../../public/data/dungeon-population.js";
+import {buildingById,validInteriorPoint,interiorPath,entryPoint} from "../../public/interiors.js";
 import {enemyTypes,ENEMY_CYCLE} from "../../public/data/enemies.js";
 import {sites} from "../../public/locations.js";
 import {cities,races,goods,distance,validPoint,worldPosition} from "../../public/world.js";
@@ -55,10 +57,20 @@ export function generateEnemyPopulation(now){
  cachedEpoch=epoch;cached=Object.freeze({epoch,until:(epoch+1)*ENEMY_CYCLE,siteCount:groups.length,total:groups.reduce((n,g)=>n+g.members.length,0),counts:Object.freeze(counts),groups:Object.freeze(groups)});
  return cached;
 }
-export function currentEnemy(id,now){if(typeof id!=="string"||id.length>100)return null;const p=generateEnemyPopulation(now);for(const g of p.groups){const m=g.members.find(m=>m.id===id);if(m)return {epoch:p.epoch,until:p.until,site:g.site,member:{...m,...enemyActivity(g,m,now)}};}return null;}
+const roomPoints=new Map(),roomCache=new Map();let roomEpoch=null;
+function pointsForRoom(room){if(roomPoints.has(room.id))return roomPoints.get(room.id);const points=[];for(let x=10;x<=90;x+=5)for(let y=15;y<=70;y+=5){const p={x,y};if(validInteriorPoint(room,p)&&interiorPath(room,entryPoint(),p))points.push(p);}roomPoints.set(room.id,points);return points;}
+export function roomEnemyPopulation(roomId,now){
+ const profile=roomPopulationProfile(roomId);if(!profile)return null;const epoch=Math.floor(now/ENEMY_CYCLE);if(roomEpoch!==epoch){roomEpoch=epoch;roomCache.clear();}if(roomCache.has(roomId))return roomCache.get(roomId);
+ const room=buildingById(roomId),p=sites.find(p=>p.id===profile.site),points=pointsForRoom(room),available=[...points],members=[];
+ for(let i=0;i<profile.count&&available.length;i++){const m=member({...p,id:roomId},profile.types,epoch,i),pos=available.splice(hash(m.id+":room")%available.length,1)[0];members.push(Object.freeze({...m,building:roomId,position:Object.freeze(pos),activity:"idle"}));}
+ const group=Object.freeze({site:roomId,location:p.id,building:roomId,hold:p.hold,name:room.name,position:Object.freeze(entryPoint()),members:Object.freeze(members)});roomCache.set(roomId,group);return group;
+}
+export function currentEnemy(id,now,roomId=null){if(roomId){const g=roomEnemyPopulation(roomId,now),m=g?.members.find(m=>m.id===id);return m?{epoch:Math.floor(now/ENEMY_CYCLE),until:(Math.floor(now/ENEMY_CYCLE)+1)*ENEMY_CYCLE,site:g.location,member:m}:null;}
+if(typeof id!=="string"||id.length>100)return null;const p=generateEnemyPopulation(now);for(const g of p.groups){const m=g.members.find(m=>m.id===id);if(m)return {epoch:p.epoch,until:p.until,site:g.site,member:{...m,...enemyActivity(g,m,now)}};}return null;}
+function publicRoomGroup(g){return g?{...g,members:g.members.map(({possessions,...m})=>m)}:null;}
 export function enemyPopulationSnapshot(hero,now,visitors=hero?[hero]:[]){
  const p=generateEnemyPopulation(now),point=hero&&!hero.interior?worldPosition(hero,now):null;
  const presence=ambientPositions(visitors,now);
  // Shared movement is derived from world time. Presence changes only the ambient label.
- return {epoch:p.epoch,until:p.until,sampledAt:now,siteCount:p.siteCount,total:p.total,counts:p.counts,nearby:point?p.groups.filter(g=>distance(g.position,point)<=3.5).map(g=>({...g,members:g.members.map(({possessions,...m})=>({...m,...enemyActivity(g,m,now,presence)}))})):[]};
+ return {epoch:p.epoch,until:p.until,sampledAt:now,roomCount:roomPopulationProfiles.length,room:hero?.interior?publicRoomGroup(roomEnemyPopulation(hero.interior.building,now)):null,siteCount:p.siteCount,total:p.total,counts:p.counts,nearby:point?p.groups.filter(g=>distance(g.position,point)<=3.5).map(g=>({...g,members:g.members.map(({possessions,...m})=>({...m,...enemyActivity(g,m,now,presence)}))})):[]};
 }
