@@ -1,6 +1,6 @@
 import {advanceHeroClock} from "./game/hero-clock.js";
 import {roadEncounters} from "../public/road-encounters.js";
-import {enemyPopulationSnapshot} from "./game/enemy-population.js";
+import {sharedPopulationSnapshot,usesSharedEncounter,sharedEnemyAction} from "./game/enemy-encounter-store.js";
 import {roadEncounterSnapshot,sharedEncounterAction} from "./game/road-encounter-store.js";
 import {coopSnapshot,coopAction} from "./game/coop-store.js";
 import {settleJustice} from "./game/justice.js";
@@ -140,7 +140,7 @@ export async function snapshot(req, db, touch = true, attempt = 0) {
     ).all()
   ).results.reverse();
   const [coop,roadProgress,market]=await Promise.all([coopSnapshot(db,row,now,visitors),roadEncounterSnapshot(db,row,now),readMarket(db,hero,now)]);
-  return { hero, heroRevision, visitors, chat, coop, roadEncounters:roadProgress, enemyPopulation:enemyPopulationSnapshot(hero,now,visitors), now, wildlife:{nearby:nearbyWildlife(hero,now),encounter:wildlifeEncounter(hero,now)}, calendar:calendarAt(now), climate:regionalClimate(now,hero?worldPosition(hero,now):null), market };
+  return { hero, heroRevision, visitors, chat, coop, roadEncounters:roadProgress, enemyPopulation:await sharedPopulationSnapshot(db,hero,now,visitors,row?.id), now, wildlife:{nearby:nearbyWildlife(hero,now),encounter:wildlifeEncounter(hero,now)}, calendar:calendarAt(now), climate:regionalClimate(now,hero?worldPosition(hero,now):null), market };
 }
 export async function api(req, db) {
   try {
@@ -249,6 +249,7 @@ export async function api(req, db) {
     if (url.pathname === "/api/action") {
       check(typeof b.type==="string"&&b.type.length>0&&b.type.length<=80,"Неизвестное действие.");
       const hero=JSON.parse(row.state),context={};
+      if(usesSharedEncounter(hero,b))return json(await sharedEnemyAction(db,row,b,now));
       if(b.type==="buy"||b.type==="sell"){advanceHeroClock(hero,now);context.market=await readMarket(db,hero,now);}
       if(developmentTypes.includes(b.type)){advanceHeroClock(hero,now);context.development=await readDevelopment(db,currentLocation(hero)?.id,now);}
       act(hero,b,now,context);
