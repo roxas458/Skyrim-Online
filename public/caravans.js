@@ -1,6 +1,7 @@
 import {caravans} from "./data/caravans.js";
 import {location,pointOf,distance,goods} from "./world.js";
 import {pointAlong} from "./npc-travel.js";
+import {routeDelay} from "./world-events.js";
 export {caravans};
 export const CARAVAN_DAY=1440000,CARAVAN_CYCLE=5*CARAVAN_DAY,CARAVAN_SPEED=.035;
 const mod=(n,m)=>((n%m)+m)%m;
@@ -20,19 +21,29 @@ const plans=new Map(caravans.map(c=>{
 }));
 export const caravanById=id=>caravans.find(c=>c.id===id);
 export const caravanPlan=c=>plans.get(c.id);
+export function scheduledCaravanPlan(c,now){
+ const p=caravanPlan(c),phase=mod(now+p.offset,CARAVAN_CYCLE),start=now-phase;
+ const delay=routeDelay(c.id,start,CARAVAN_CYCLE-p.homeAt);
+ return {...p,start,phase,delay,arrive:p.arrive+delay,returnAt:p.returnAt+delay,homeAt:p.homeAt+delay};
+}
 export function caravanMotion(c,now){
- const p=caravanPlan(c),phase=mod(now+p.offset,CARAVAN_CYCLE);
+ const p=scheduledCaravanPlan(c,now),phase=p.phase;
+ const travelElapsed=phase-p.depart,mid=Math.floor(p.duration/2);
+ const delayed=!!p.delay&&travelElapsed>=mid&&travelElapsed<mid+p.delay;
+ const outboundElapsed=travelElapsed<mid?travelElapsed:Math.max(mid,travelElapsed-p.delay);
  const stage=phase<p.depart||phase>=p.homeAt?"home":phase<p.arrive?"outbound":phase<p.returnAt?"unloading":"return";
  const nextIn=stage==="home"?(phase<p.depart?p.depart-phase:CARAVAN_CYCLE-phase+p.depart):stage==="outbound"?p.arrive-phase:stage==="unloading"?p.returnAt-phase:p.homeAt-phase;
  const moving=stage==="outbound"||stage==="return";
- const position=stage==="outbound"?pointAlong(p.outbound,(phase-p.depart)/p.duration):stage==="return"?pointAlong(p.inbound,(phase-p.returnAt)/p.duration):stage==="unloading"?{...p.outbound.points.at(-1)}:{...p.outbound.points[0]};
- return {id:c.id,stage,moving,position,nextIn,from:stage==="return"?c.to:c.from,to:stage==="return"?c.from:c.to,loaded:stage==="home"||stage==="outbound",cargo:stage==="home"||stage==="outbound"?c.cargo:{},activity:{home:"Подготовка груза",outbound:"Доставка товаров",unloading:"Груз доставлен",return:"Возвращается без груза"}[stage]};
+ const position=stage==="outbound"?pointAlong(p.outbound,outboundElapsed/p.duration):stage==="return"?pointAlong(p.inbound,(phase-p.returnAt)/p.duration):stage==="unloading"?{...p.outbound.points.at(-1)}:{...p.outbound.points[0]};
+ return {id:c.id,stage,moving,position,nextIn,...(p.delay?{delay:p.delay,delayed:stage==="outbound"&&delayed}:{}),from:stage==="return"?c.to:c.from,to:stage==="return"?c.from:c.to,loaded:stage==="home"||stage==="outbound",cargo:stage==="home"||stage==="outbound"?c.cargo:{},activity:stage==="outbound"&&delayed?"Задержка в пути":{home:"Подготовка груза",outbound:"Доставка товаров",unloading:"Груз доставлен",return:"Возвращается без груза"}[stage]};
 }
 // Arrival is a pure event derived from the shared clock, never an increment on read.
 // Only deliveries in the current game day are included in the daily market stock.
 export function arrivalAtOrBefore(c,now){
- const p=caravanPlan(c),epoch=p.arrive-p.offset;
- return epoch+Math.floor((now-epoch)/CARAVAN_CYCLE)*CARAVAN_CYCLE;
+ const p=scheduledCaravanPlan(c,now);
+ if(p.phase>=p.arrive)return p.start+p.arrive;
+ const previous=scheduledCaravanPlan(c,p.start-1);
+ return previous.start+previous.arrive;
 }
 export function deliveredToday(c,now){
  return arrivalAtOrBefore(c,now)>=Math.floor(now/CARAVAN_DAY)*CARAVAN_DAY;

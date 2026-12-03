@@ -5,6 +5,7 @@ import {npcMotion,npcsPresent} from "./npc-movement.js";
 import {economyProfiles} from "./data/settlement-economy.js";
 import {deliveryStock} from "./caravans.js";
 import {householdPresence} from "./households.js";
+import {eventAt} from "./world-events.js";
 export const economyDay=now=>Math.floor(now/1440000);
 export const categories={food:"Пища",ingredients:"Ингредиенты",materials:"Материалы",equipment:"Броня и одежда",weapons:"Оружие",potions:"Зелья",books:"Книги",misc:"Прочее"};
 const hash=s=>[...s].reduce((n,c)=>(Math.imul(n,31)+c.charCodeAt(0))>>>0,0);
@@ -28,8 +29,10 @@ export function economyQuote(item,place,shop,now,hero,delta=0){
  const base=tradeQuote(item,place,now,hero),stock=stockState(place,shop,item,now,delta);
  const ratio=stock.base?stock.count/stock.base:1;
  const factor=ratio<.35?1.25:ratio<.7?1.10:ratio>1.5?.85:ratio>1.2?.95:1;
- const buy=Math.max(2,Math.round(base.buy*factor));
- return {buy,sell:Math.min(buy-1,Math.max(1,Math.round(base.sell*factor)))};
+ const event=eventAt(place,now),pressure=event?(event.demand[item.category]||0)*.05-(Math.max(0,(event.supply[item.category]??1)-1)*.12):0;
+ const modifier=Math.max(.85,Math.min(1.15,1+pressure));
+ const buy=Math.max(2,Math.round(base.buy*factor*modifier));
+ return {buy,sell:Math.min(buy-1,Math.max(1,Math.round(base.sell*factor*modifier)))};
 }
 export const stockKey=(shop,item)=>shop+":"+item;
 export function settlementSummary(place,now){

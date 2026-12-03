@@ -3,6 +3,7 @@ import {location,distance,mapAspect} from "./world.js";
 import {npcs,npcSchedule,npcsAt,roles} from "./npcs.js";
 import {travellerMotion,travellerPlan} from "./npc-travel.js";
 import {householdFor,socialEvent} from "./households.js";
+import {eventAt} from "./world-events.js";
 export const NPC_WALK_SPEED=0.025;
 export const NPC_DETAIL_ZOOM=4;
 const HOUR=60000,TAU=2*Math.PI;
@@ -22,13 +23,15 @@ for(const npc of npcs){
 }
 export function npcAnchors(npc){return anchors.get(npc.id);}
 function socialPoint(npc,event){
+ if(event.kind==="celebration"){const center=location(npc.place),p=anchors.get(npc.id).leisure1;return {x:center.x+(p.x-center.x)*.36,y:center.y+(p.y-center.y)*.36};}
  const p=anchors.get(event.anchor).leisure1,i=householdFor(npc.id).members.indexOf(npc);
  // Offsets point inward so all positions remain within the local radius.
  const center=location(npc.place),factor=event.kind==="friend"?(npc.id===event.anchor?.84:.96):.84+i*.035;
  return {x:center.x+(p.x-center.x)*factor,y:center.y+(p.y-center.y)*factor};
 }
 function localSocial(npc,t){
- const s=npcSchedule(npc,t);
+ const s=npcSchedule(npc,t),event=eventAt(npc.place,t),hour=Math.floor(t/HOUR)%24;
+ if(npc.generated&&s.available&&s.activity!==roles[npc.role].work&&hour>=16&&hour<19&&["fair","festival","harvest"].includes(event?.type))return {kind:"celebration",label:event.title,anchor:npc.id};
  return s.available&&s.activity!==roles[npc.role].work?socialEvent(npc,Math.floor(t/HOUR)%24):null;
 }
 function destination(npc,t){
@@ -50,7 +53,7 @@ export function npcMotion(npc,now){
   position:moving?{x:from.x+(to.x-from.x)*progress,y:from.y+(to.y-from.y)*progress}:{...to},
   moving,visible:s.available||moving,available:s.available,place:npc.place,home:npc.place,guest:false,travelling:false,
   activity:moving?(s.available?"Идёт · "+(event?.label||s.location):"Возвращается домой"):(event?.label||s.activity),
-  location:event?event.kind==="family"?"Семейный двор":"Место встречи":s.location,...(event?{social:event.kind}:{}),until:s.until,destination:{...to},remainingMs:moving?Math.max(0,hour+duration-now):0
+  location:event?event.kind==="family"?"Семейный двор":event.kind==="celebration"?"Площадь":"Место встречи":s.location,...(event?{social:event.kind}:{}),until:s.until,destination:{...to},remainingMs:moving?Math.max(0,hour+duration-now):0
  };
 }
 export function npcsPresent(place,now){return npcs.filter(n=>npcMotion(n,now).place===place);}
