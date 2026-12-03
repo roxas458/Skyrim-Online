@@ -6,6 +6,7 @@ import {npcMotion} from "../npc-movement.js";
 import {households} from "../households.js";
 import {caravans,caravanMotion} from "../caravans.js";
 import {economyProfiles} from "../data/settlement-economy.js";
+import {eventAt,activeEvents} from "../world-events.js";
 const timeText=n=>String(n).padStart(2,"0")+":00";
 export const temperatureText=t=>(t>0?"+":"")+t+" °C";
 export function regionalPanel(place,time,esc){
@@ -17,10 +18,10 @@ export function simulationMarkup(data,esc,btn){
  const motions=npcs.map(n=>npcMotion(n,time)),onRoad=motions.filter(m=>m.travelling).length,visitors=motions.filter(m=>m.guest).length;
  const activeCaravans=caravans.filter(c=>caravanMotion(c,time).moving).length;
  const metric=(label,n)=>'<div><small>'+esc(label)+'</small><b>'+esc(n)+'</b></div>';
- const totals=[["Население",npcs.length],["Поселения",Object.keys(economyProfiles).length],["Домохозяйства",households.length],["Жители в дороге",onRoad],["Гости",visitors],["Караваны в пути",activeCaravans]];
+ const totals=[["Население",npcs.length],["Поселения",Object.keys(economyProfiles).length],["Домохозяйства",households.length],["Жители в дороге",onRoad],["Гости",visitors],["Караваны в пути",activeCaravans],["Местные события",activeEvents(time).length]];
  return '<div class="world-calendar-card"><div class="kicker">'+esc(date.weekday)+' · '+esc(date.season)+'</div><h3>'+esc(date.date)+'</h3><span>'+timeText(date.hour)+' · '+(date.dayOfYear+1)+' / 360 дней</span><div class="world-year-track"><i style="width:'+((date.dayOfYear+1)/360*100).toFixed(2)+'%"></i></div></div><div class="settlement-metrics">'+totals.map(([k,v])=>metric(k,v)).join("")+'</div><h3>Владения Скайрима</h3><div class="world-region-list">'+cities.map(c=>{
   const count=motions.filter(m=>m.place===c.id).length,row=rows.get(c.id),f=row?.flow;
   const stats=f?'<div class="world-flow"><span>Производство <b>'+Number(f.produced||0)+'</b></span><span>Потребление <b>'+Number(f.consumed||0)+'</b></span><span>Дефицит <b>'+Number(f.shortages||0)+'</b></span></div><small class="subtle">'+(row.revision===0?"Начальные запасы · первый суточный расчёт ещё не выполнен":"Последний обработанный игровой день")+'</small>':"<p class=\"subtle\">Нет данных склада.</p>";
-  return '<article class="world-region"><h4>'+esc(c.name)+'</h4>'+regionalPanel(c.id,time,esc)+'<div class="row"><span>Жители в городе</span><b>'+count+'</b></div>'+stats+btn("Жизнь поселения","settlement:"+c.id)+'</article>';
+  return '<article class="world-region"><h4>'+esc(c.name)+'</h4>'+regionalPanel(c.id,time,esc)+'<div class="row"><span>Жители в городе</span><b>'+count+'</b></div>'+stats+(eventAt(c.id,time)?'<p class="event-region-label">'+esc(eventAt(c.id,time).title)+'</p>'+btn("Новости","events:"+c.id):"")+btn("Жизнь поселения","settlement:"+c.id)+'</article>';
  }).join("")+'</div><p class="subtle">Склады обновляются независимо от присутствия игроков. Календарь использует условные 30-дневные месяцы. Погода определяется приблизительными границами ближайшего владения.</p><div class="dlg-actions">'+btn("Обновить","world-simulation")+btn("Закрыть","close")+'</div>';
 }

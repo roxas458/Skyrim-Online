@@ -17,7 +17,7 @@ export function createCaravanMap({layer,now,enabled}){
     const mark=document.createElement("i");mark.setAttribute("aria-hidden","true");mark.textContent="▣";node.append(mark);
     const label=document.createElement("span");node.append(label);layer.append(node);nodes.set(caravan.id,node);
    }
-   node.hidden=!m.moving;node.classList.toggle("empty",!m.loaded);
+   node.hidden=!m.moving;node.classList.toggle("empty",!m.loaded);node.classList.toggle("delayed",!!m.delayed);
    node.style.left=m.position.x+"%";node.style.top=m.position.y+"%";
    const title=caravan.name+" · "+m.activity+" · "+location(m.to).name;
    node.children[1].textContent=title;node.setAttribute("aria-label",title);

@@ -1,5 +1,6 @@
 import {city,races,goods,reward,cityContract,contractDay,holdReputation,reputationTitle,factions,messages,currentLocation} from "../world.js";
 import {npcsAt} from "../npcs.js";
+import {localEventsPanel} from "./event-view.js";
 import {shopHours} from "../economy.js";
 import {hoursText} from "./settlement-view.js";
 import {sites,site,siteTypes,guardianNames,siteCooldown} from "../locations.js";
@@ -73,7 +74,7 @@ export function renderDialog(key,ctx) {
     );
   } else if(key==="inn"){
     const inn=inns[local.id],hours=shopHours({id:"inn"},now());
-    shell(inn[0],'<p>'+esc(inn[1])+' · '+esc(local.name)+'</p><p>Здесь можно восстановить силы и купить провизию.</p><div class="row"><span>Отдых</span><b>10 септимов</b></div><div class="dlg-actions">'+(hours.available?btn("Снять комнату","rest-inn","btn")+btn("Купить провизию","shop-inn"):"<p>Таверна закрыта · "+hoursText(hours)+"</p>")+btn("Вернуться в город","city")+'</div>',"Таверна");
+    shell(inn[0],'<p>'+esc(inn[1])+' · '+esc(local.name)+'</p><p>Здесь можно восстановить силы и купить провизию.</p><div class="row"><span>Отдых</span><b>10 септимов</b></div><div class="dlg-actions">'+(hours.available?btn("Снять комнату","rest-inn","btn")+btn("Купить провизию","shop-inn"):"<p>Таверна закрыта · "+hoursText(hours)+"</p>")+btn("Вернуться в город","city")+'</div>'+localEventsPanel(local.id,hero,now(),esc,btn),"Таверна");
   } else if(key==="trainers"){
     shell("Наставники",'<p>На каждом уровне доступно пять платных занятий. Осталось: '+availableTraining(hero)+'</p>'+trainers[local.id].map(id=>'<div class="row"><span>'+esc(skillName(id))+' · '+skillValue(hero,id)+'</span><b>'+trainingPrice(hero,id)+' септ.</b></div><div class="dlg-actions">'+(availableTraining(hero)&&skillValue(hero,id)<75?btn("Обучиться","train-"+id):"")+'</div>').join("")+'<div class="dlg-actions">'+btn("Вернуться в город","city")+'</div>',esc(local.name));
   } else if(key==="housing"){

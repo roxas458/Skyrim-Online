@@ -1,4 +1,5 @@
 import {goods} from "../world.js";
+import {eventAt} from "../world-events.js";
 import {economyDay,stockState,stockKey,economyQuote,shopHours} from "../economy.js";
 import {hoursText} from "./settlement-view.js";
 import {shopAllows} from "../settlements.js";
@@ -9,7 +10,8 @@ export function marketItems(hero,merchant,place,{marketSearch,marketCategory,now
  const deltas=market?.place===place&&market.day===economyDay(time)?market.deltas:{};
  const header='<div class="settlement-service"><b>'+(hours.available?"Открыто":"Закрыто")+'</b><span>'+hoursText(hours)+' · Постоянный общий склад</span></div>';
  const list=goods.filter(g=>shopAllows(merchant,g)&&(marketCategory==="all"||g.category===marketCategory)&&g.name.toLocaleLowerCase("ru").includes(query));
- return header+(list.length?Object.entries(categories).map(([id,name])=>{
+ const event=eventAt(place,time),news=event?'<div class="market-event"><b>'+esc(event.title)+'</b> · Местные цены и запасы меняются. '+btn("Новости","events:"+place)+'</div>':"";
+ return header+news+(list.length?Object.entries(categories).map(([id,name])=>{
  const items=list.filter(g=>g.category===id);
  return items.length?'<h3>'+esc(name)+'</h3>'+items.map(g=>{const delta=deltas[stockKey(merchant.id,g.id)]||0,stock=stockState(place,merchant,g,time,delta),q=economyQuote(g,place,merchant,time,hero,delta);const buy=hours.available&&stock.count>0?btn("Купить · "+q.buy,"buy-"+g.id):'<button disabled>Купить · '+q.buy+'</button>';const sell=hours.available&&stock.count<stock.capacity?btn("Продать · "+q.sell,"sell-"+g.id):'<button disabled>Продать · '+q.sell+'</button>';return '<div class="market-entry"><div><b>'+esc(g.name)+'</b><small>В сумке '+(hero.inventory[g.id]||0)+' · Вес '+itemWeight(g.id)+'</small><small class="'+(stock.count===0?"service-closed":"service-open")+'">В продаже: '+stock.count+'</small>'+(stock.delivered?'<small class="caravan-delivery">Поставка сегодня: +'+stock.delivered+' ед.</small>':"")+'</div><div class="dlg-actions">'+buy+sell+'</div></div>';}).join(""):"";
  }).join(""):"<p>Предметы не найдены.</p>");

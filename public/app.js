@@ -1,6 +1,7 @@
 import {householdDialog} from "./ui/household-view.js";
 import {simulationMarkup,temperatureText} from "./ui/world-simulation-view.js";
 import {calendarAt} from "./world-calendar.js";
+import {eventDialog} from "./ui/event-view.js";
 import {householdById} from "./households.js";
 import {npcAnchors} from "./npc-movement.js";
 import {creatorMarkup,renderCreator,creatorClick,creatorChange,creatorAppearance} from "./ui/creator.js";
@@ -336,7 +337,7 @@ function updateRace(id){
  input.value=String(id);$("#race-info").innerHTML=raceDetails(id);
  for(const card of document.querySelectorAll("[data-race]")){const selected=Number(card.dataset.race)===id;card.classList.toggle("chosen",selected);card.setAttribute("aria-pressed",String(selected));}
 }
-function show(key){dialog=key;if(key.startsWith("household:")||key.startsWith("households:"))return householdDialog(key,{now,esc,btn,shell,notify});if(key==="register"||key==="appearance"){if(key==="appearance"&&!h())return notify("Сначала создай персонажа.",true);shell(key==="appearance"?"Внешность":"Создание персонажа",creatorMarkup(key==="appearance"?h():null),"Персонаж");$("#modal").classList.add("creator-modal");renderCreator($("#modal"),esc);return;}if(key==="survival"){if(!h())return notify("Сначала создай персонажа.",true);return survivalDialog(h(),{now,esc,btn,shell});}if(key==="caravan-directory"||key.startsWith("caravan:"))return caravanDialog(key,{now,esc,btn,shell,notify});if(key.startsWith("settlement:"))return settlementDialog(key.slice(11),{hero:h(),now,esc,btn,shell,notify,market:state.market});if(key.startsWith("npc-map:"))return npcMapDialog(key.slice(8),{hero:h(),now,esc,btn,shell,notify,show});if(key==="npc-list"||key.startsWith("npc-list:")||key.startsWith("npc:"))return npcDialog(key,{hero:h(),now,esc,btn,shell,notify,show});return renderDialog(key,{hero:h(),selected,shell,esc,btn,show,notify,now,atCity,chatScope,chatBody,updateChat,raceDetails,raceGallery,directoryBody,activeShop,marketCategory,marketSearch,marketQuantity,marketItems});}
+function show(key){dialog=key;if(key==="world-events"||key.startsWith("events:"))return eventDialog(key,{hero:h(),now,esc,btn,shell,notify});if(key.startsWith("household:")||key.startsWith("households:"))return householdDialog(key,{now,esc,btn,shell,notify});if(key==="register"||key==="appearance"){if(key==="appearance"&&!h())return notify("Сначала создай персонажа.",true);shell(key==="appearance"?"Внешность":"Создание персонажа",creatorMarkup(key==="appearance"?h():null),"Персонаж");$("#modal").classList.add("creator-modal");renderCreator($("#modal"),esc);return;}if(key==="survival"){if(!h())return notify("Сначала создай персонажа.",true);return survivalDialog(h(),{now,esc,btn,shell});}if(key==="caravan-directory"||key.startsWith("caravan:"))return caravanDialog(key,{now,esc,btn,shell,notify});if(key.startsWith("settlement:"))return settlementDialog(key.slice(11),{hero:h(),now,esc,btn,shell,notify,market:state.market});if(key.startsWith("npc-map:"))return npcMapDialog(key.slice(8),{hero:h(),now,esc,btn,shell,notify,show});if(key==="npc-list"||key.startsWith("npc-list:")||key.startsWith("npc:"))return npcDialog(key,{hero:h(),now,esc,btn,shell,notify,show});return renderDialog(key,{hero:h(),selected,shell,esc,btn,show,notify,now,atCity,chatScope,chatBody,updateChat,raceDetails,raceGallery,directoryBody,activeShop,marketCategory,marketSearch,marketQuantity,marketItems});}
 function updateChat() {
   if (dialog !== "chat") return;
   $("#who").textContent = state.visitors.length
@@ -398,7 +399,7 @@ async function dispatch(key) {
   if(key==="close-location"){locationOpen=false;syncLocationPanel();return;}
   if(key==="game-menu"){menuOpen=!menuOpen;syncMenu();return;}
   if(menuOpen){menuOpen=false;syncMenu();}
-  if(key==="world-directory")return show(key);
+  if(key==="world-directory"||key==="world-events"||key.startsWith("events:"))return show(key);
   if(key==="world-simulation"){const data=await request("simulation");dialog=key;return shell("Состояние мира",simulationMarkup(data,esc,btn),"Хроники Скайрима");}
   if(key.startsWith("caravan-locate:")){const c=caravanById(key.slice(15));if(!c)return;close();go("atlas");focusPoint(caravanMotion(c,now()).position);return;}
   if(key==="caravan-directory"||key.startsWith("caravan:"))return show(key);
@@ -434,6 +435,7 @@ async function dispatch(key) {
   const hero = h();
   if (!hero) return show("register");
   if(key==="survival"||key==="appearance")return show(key);
+  if(key.startsWith("event-accept:")||key.startsWith("event-deliver:")){const [type,event]=key.split(":");await action(type,{event});show("events:"+event.split("~")[0]);if(type==="event-deliver")notify("Поручение выполнено. Награда получена!");return;}
   if(key==="survival-toggle"){await action("survival-mode",{enabled:!survivalEnabled(hero)});return show("survival");}
   if(key==="survival-camp"){await action("camp-rest");return show("survival");}
   if(key.startsWith("survival-food:")){await action("consume",{item:key.slice(14)});return show("survival");}

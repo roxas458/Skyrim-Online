@@ -14,3 +14,5 @@
 .caravan-detail h3{margin:8px 0;color:#ead6b0}.caravan-detail p{font-size:12px;color:#bbc6cd}
 .caravan-delivery{color:#d5bb89!important}
 @media(prefers-reduced-motion:reduce){#caravan-layer .caravan-marker{transition:none}}
+
+#caravan-layer .caravan-marker.delayed{border-color:#e0bb78;background:#84613c;outline:1px dashed #e0bb78;outline-offset:2px}

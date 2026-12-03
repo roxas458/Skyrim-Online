@@ -1,7 +1,7 @@
 import {calendarAt,CALENDAR_EPOCH,WORLD_DAY,WORLD_HOUR} from "./world-calendar.js";
 import {economyProfiles} from "./data/settlement-economy.js";
 // Shared, deterministic world news. Original local stories, not copied Skyrim quests.
-export const EVENT_EPOCH=CALENDAR_EPOCH+3*60;
+export const EVENT_EPOCH=CALENDAR_EPOCH+2*60;
 const hash=s=>[...s].reduce((n,c)=>Math.imul(n^c.charCodeAt(0),16777619)>>>0,2166136261);
 export const eventTypes=Object.freeze({
  fair:{title:"Торговая ярмарка",news:"На площади собираются торговцы из окрестных хозяйств. Местные мастера готовят товары к ярмарке.",item:"linen",quantity:2,gold:24,xp:12,supply:{materials:1.35,food:1.15},demand:{materials:1,food:1}},
