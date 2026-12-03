@@ -1,5 +1,8 @@
+import {currentEnemy} from "./enemy-population.js";
+import {canStartEnemyChallenge,enemyChallengeProfile} from "../../public/enemy-challenges.js";
+import {basePosition,distance} from "../../public/world.js";
 import {perkBonus} from "../../public/data/perks.js";
-import {combatActions,combatPlace,combatProfile,trialById,ROUND_DELAY,TRIAL_COOLDOWN} from "../../public/combat.js";
+import {combatActions,combatPlace,combatProfile,trialById,combatDefinition,ROUND_DELAY,TRIAL_COOLDOWN} from "../../public/combat.js";
 import {activeMagic,spellById} from "../../public/spells.js";
 import {improveSkill} from "../../public/character.js";
 import {check,log} from "./core.js";
@@ -11,6 +14,15 @@ function train(h,key){
 }
 function finish(h,status,now){
  h.combat.status=status;h.combat.finishedAt=now;h.combat.readyAt=now;
+ if(h.combat.kind==="enemy"){
+  const s=h.combat;
+  if(status==="won"){
+   if(h.enemyChallenges?.epoch!==s.epoch)h.enemyChallenges={epoch:s.epoch,completed:[]};
+   if(!h.enemyChallenges.completed.includes(s.enemy.id)){h.enemyChallenges.completed.push(s.enemy.id);h.xp+=enemyChallengeProfile(s.enemy).xp;h.enemyChallengeWins=(h.enemyChallengeWins||0)+1;}
+   log(h,now,"Игровая встреча завершена: "+s.enemy.name);
+  }else log(h,now,"Игровая встреча окончена.");
+  return h;
+ }
  if(status==="won"){h.xp+=12;h.combatWins=(h.combatWins||0)+1;log(h,now,"Учебное испытание завершено.");}
  else log(h,now,status==="left"?"Учебное испытание прервано.":"Учебное испытание окончено.");
  return h;
@@ -20,6 +32,14 @@ export function combatAction(h,a,now,spell=null){
  const type=a.type;
  if(!combatActions.includes(type)&&!(type==="combat-magic"&&spell?.trial))return null;
  const s=h.combat,v=h.vitals;
+ if(type==="combat-enemy-start"){
+  const e=currentEnemy(a.enemy,now);
+  check(e&&canStartEnemyChallenge(h,e.member,e.epoch,now),"Выбери доступное существо поблизости.",409);
+  check(v.health>=25&&(!s?.finishedAt||now>=s.finishedAt+TRIAL_COOLDOWN),"Восстанови силы или дождись следующей встречи.",409);
+  const {id,type,name,level,race}=e.member,enemy={id,type,name,level,race},p=enemyChallengeProfile(enemy);
+  h.combat={kind:"enemy",trial:null,enemy,epoch:e.epoch,until:e.until,origin:basePosition(h),place:e.site,status:"active",points:p.points,maxPoints:p.points,round:0,readyAt:now,startedAt:now,last:"Игровая встреча началась."};
+  log(h,now,"Встреча: "+name);return h;
+ }
  if(type==="combat-start"){
   const t=trialById(a.trial),place=combatPlace(h);
   check(t&&place,"Выбери испытание на городской площадке.",409);
@@ -31,9 +51,10 @@ export function combatAction(h,a,now,spell=null){
  }
  check(s?.status==="active","Нет активного испытания.",409);
  if(type==="combat-leave")return finish(h,"left",now);
- check(combatPlace(h)===s.place,"Испытание доступно только на площадке.",409);
+ if(s.kind==="enemy"){if(now>=s.until)return finish(h,"ended",now);check(!h.journey&&!h.interior&&!h.justice?.sentence&&distance(basePosition(h),s.origin)<.01,"Вернись к месту встречи.",409);}
+ else check(combatPlace(h)===s.place,"Испытание доступно только на площадке.",409);
  check(now>=s.readyAt,"Дождись следующего раунда.",409);
- const t=trialById(s.trial),p=combatProfile(h);
+ const t=combatDefinition(s),p=combatProfile(h);
  check(t,"Испытание недоступно.",409);
  let score=0,loss=0,cost=0;
  if(type==="combat-magic"){score=Math.round(spell.trial*(1+perkBonus(h,"trialMagic","destruction")));}

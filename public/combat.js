@@ -1,3 +1,4 @@
+import {activeChallengeProfile} from "./enemy-challenges.js";
 import {enhancedValue} from "./data/crafting.js";
 import {perkBonus} from "./data/perks.js";
 // Abstract turn-based fantasy training. Shared by UI and authoritative server.
@@ -10,7 +11,7 @@ export const trials=Object.freeze([
  {id:"expert",name:"Древний конструкт",points:175,pressure:18,guard:20}
 ].map(Object.freeze));
 export const trialById=id=>trials.find(t=>t.id===id);
-export const combatActions=Object.freeze(["combat-start","combat-strike","combat-power","combat-guard","combat-recover","combat-leave"]);
+export const combatActions=Object.freeze(["combat-start","combat-enemy-start","combat-strike","combat-power","combat-guard","combat-recover","combat-leave"]);
 export const ROUND_DELAY=900,TRIAL_COOLDOWN=30000;
 export function combatProfile(h){
  const id=h?.equipped?.weapon,item=goods.find(g=>g.id===id),art=item?.art;
@@ -30,10 +31,11 @@ export function combatProfile(h){
   shield:!!(h.equipped?.shield&&equipment[h.equipped.shield]?.slot==="shield"&&h.inventory?.[h.equipped.shield]>0)};
 }
 export function combatPlace(h){return h&&!h.journey&&!h.interior?nearbyCity(basePosition(h))?.id||null:null;}
+export function combatDefinition(s){return activeChallengeProfile(s)||trialById(s?.trial);}
 export function combatStatus(h,now){
  const s=h?.combat;
  if(!s)return null;
- return {trial:s.trial,place:s.place,status:s.status,points:s.points,maxPoints:s.maxPoints,round:s.round,readyAt:s.readyAt,finishedAt:s.finishedAt||null};
+ return {trial:s.trial,kind:s.kind||"training",enemyType:s.enemy?.type||null,place:s.place,status:s.status,points:s.points,maxPoints:s.maxPoints,round:s.round,readyAt:s.readyAt,finishedAt:s.finishedAt||null};
 }
 export function combatReady(h,now){
  const s=h?.combat,v=vitalsAt(h,now);

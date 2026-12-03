@@ -35,7 +35,7 @@ export function spellAvailability(hero,s,now){
   return {status:"learn",reason:s.tome?"Прочитать том":"Можно изучить"};
  }
  const v=vitalsAt(hero,now),active=hero.combat?.status==="active";
- if(s.trial&&!active)return {status:"known",reason:"Только в учебном испытании",canCast:false};
+ if(s.trial&&!active)return {status:"known",reason:"Только в игровом испытании",canCast:false};
  if(active&&!s.trial)return {status:"known",reason:"Доступно вне испытания",canCast:false};
  if(s.trial&&now<hero.combat.readyAt)return {status:"known",reason:"Дождись следующего раунда",canCast:false};
  if(s.summon&&hero.interior)return {status:"known",reason:"Призыв доступен снаружи",canCast:false};

@@ -55,6 +55,7 @@ export function generateEnemyPopulation(now){
  cachedEpoch=epoch;cached=Object.freeze({epoch,until:(epoch+1)*ENEMY_CYCLE,siteCount:groups.length,total:groups.reduce((n,g)=>n+g.members.length,0),counts:Object.freeze(counts),groups:Object.freeze(groups)});
  return cached;
 }
+export function currentEnemy(id,now){if(typeof id!=="string"||id.length>100)return null;const p=generateEnemyPopulation(now);for(const g of p.groups){const m=g.members.find(m=>m.id===id);if(m)return {epoch:p.epoch,until:p.until,site:g.site,member:{...m,...enemyActivity(g,m,now)}};}return null;}
 export function enemyPopulationSnapshot(hero,now,visitors=hero?[hero]:[]){
  const p=generateEnemyPopulation(now),point=hero&&!hero.interior?worldPosition(hero,now):null;
  const presence=ambientPositions(visitors,now);

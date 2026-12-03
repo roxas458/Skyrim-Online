@@ -27,7 +27,7 @@ export function enemyActivity(group,member,now,positions=[]){
  const slot=20000,step=Math.floor((age+offset)/slot),f=((age+offset)%slot)/slot;
  // Every slot is continuous, with pauses at its beginning or end. No tactical pathfinding.
  const a=points[step%points.length],b=points[(step+1)%points.length];
- const hour=calendarAt(now).hour,night=hour<6||hour>=21;
+ const hour=calendarAt(now-((age+offset)%slot)).hour,night=hour<6||hour>=21;
  const rest=profile==="nocturnal"?!night:profile==="humanoid"?night:profile==="quiet"?step%3!==0:false;
  const pause=rest?.65:profile==="construct"?.12:.35;
  const progress=f<=pause?0:(f-pause)/(1-pause);

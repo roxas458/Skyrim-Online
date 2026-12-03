@@ -1,4 +1,4 @@
-export const GAME_VERSION="0.25.2";
+export const GAME_VERSION="0.25.3";
 export const DEFAULT_SETTINGS=Object.freeze({fog:true,labels:true,holdBorders:true,routes:false,npcMarkers:true,caravanMarkers:true,subtitles:true,npcVoices:false,interactionRadius:true,brightness:100});
 export function normalizeSettings(raw={}){
  raw=raw&&typeof raw==="object"?raw:{};
