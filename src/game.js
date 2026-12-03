@@ -1,6 +1,6 @@
 // Stable server entry point. Domain systems return the hero if handled, null otherwise.
 import {basePosition,nearbyCity,nearbySite,level} from "../public/world.js";
-import {vitalsAt,createSkills} from "../public/character.js";
+import {advanceHeroClock} from "./game/hero-clock.js";
 import {GameError,check} from "./game/core.js";
 import {arrive,travelAction} from "./game/travel.js";
 import {settleJustice,justiceAction} from "./game/justice.js";
@@ -23,7 +23,6 @@ import {npcAction} from "./game/npcs.js";
 import {roadEncounterAction} from "./game/road-encounters.js";
 import {eventAction} from "./game/events.js";
 import {developmentAction} from "./game/development.js";
-import {survivalAt,survivalEnabled} from "../public/survival.js";
 import {survivalAction} from "./game/survival.js";
 import {wildlifeAction} from "./game/wildlife.js";
 import {combatAction} from "./game/combat.js";
@@ -35,12 +34,7 @@ export {createHero} from "./game/hero.js";
 export {arrive} from "./game/travel.js";
 const cityActions=[servicesAction,questsAction,courtAction,commerceAction,factionsAction];
 export function act(h,action,now,context={}){
- h.vitals=vitalsAt(h,now);
- if(survivalEnabled(h))h.survival=survivalAt(h,now);
- arrive(h,now);
- settleInterior(h,now);
- settleJustice(h,now);
- h.skills={...createSkills(h.race),...h.skills};
+ advanceHeroClock(h,now);
  if(combatAction(h,action,now))return h;
  if(h.combat?.status==="active"&&["spell-cast","spell-equip"].includes(action.type)&&magicAction(h,action,now))return h;
  check(h.combat?.status!=="active","Заверши или покинь учебное испытание.",409);

@@ -13,16 +13,16 @@ export default {
       if(origin&&origin!==new URL(req.url).origin)return new Response("Forbidden",{status:403});
       const [client, server] = Object.values(new WebSocketPair());
       server.accept();
-      let busy = false;
+      let busy = false,closed=false;
       const update = async () => {
-        if (busy) return;
+        if (busy||closed) return;
         busy = true;
         try {
-          server.send(JSON.stringify(await snapshot(req, env.DB)));
+          const data=await snapshot(req,env.DB);if(!closed)server.send(JSON.stringify(data));
         } catch(e) {
           if(e.status===409)return;
-          clearInterval(timer);
-          server.close(1011);
+          closed=true;clearInterval(timer);
+          try{server.close(1011);}catch{}
         } finally {
           busy = false;
         }
@@ -39,8 +39,9 @@ export default {
           update();
         }
       });
-      server.addEventListener("close", () => clearInterval(timer));
-      server.addEventListener("error", () => clearInterval(timer));
+      const stop=()=>{closed=true;clearInterval(timer);};
+      server.addEventListener("close",stop);
+      server.addEventListener("error",stop);
       update();
       return new Response(null, { status: 101, webSocket: client });
     }

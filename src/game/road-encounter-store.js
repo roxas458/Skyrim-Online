@@ -2,8 +2,8 @@ import {roadEncounters,encounterById,nearRoadEncounter,encounterRecord} from "..
 import {availableCount} from "../../public/settlements.js";
 import {prepareCivicDelivery} from "./civic-world.js";
 import {check,log} from "./core.js";
-import {arrive} from "./travel.js";
-import {settleJustice} from "./justice.js";
+import {advanceHeroClock} from "./hero-clock.js";
+import {recordOnline} from "./statistics.js";
 import {rememberEncounter} from "./road-encounters.js";
 const q=(db,sql,...args)=>db.prepare(sql).bind(...args);
 const empty=()=>({contributors:[],claimed:[]});
@@ -16,7 +16,7 @@ export async function roadEncounterSnapshot(db,row,now){
 export async function sharedEncounterAction(db,row,a,now){
  check(["contribute","claim"].includes(a.type),"Неизвестное действие события.",409);
  const e=encounterById(a.encounter,now);check(e?.shared,"Общее событие завершилось или не найдено.",409);
- const h=JSON.parse(row.state);arrive(h,now);settleJustice(h,now);
+ const h=JSON.parse(row.state);advanceHeroClock(h,now);
  check(!h.journey&&nearRoadEncounter(h,e,now),"Остановись у места события.",409);
  await q(db,"DELETE FROM road_encounter_world WHERE ends<=?",now).run();
  await q(db,"INSERT OR IGNORE INTO road_encounter_world(id,ends,revision,state) VALUES(?,?,0,?)",e.id,e.end,JSON.stringify(empty())).run();
@@ -35,6 +35,7 @@ export async function sharedEncounterAction(db,row,a,now){
  }
  const warehouseGuard=delivery?" AND EXISTS (SELECT 1 FROM market_warehouse WHERE place=? AND day=? AND revision=?)":"";
  const first=q(db,"UPDATE road_encounter_world SET state=?,revision=revision+1 WHERE id=? AND revision=? AND ends>? AND EXISTS (SELECT 1 FROM users WHERE id=? AND version=?)"+warehouseGuard,JSON.stringify(state),e.id,current.revision,now,row.id,row.version,...(delivery?[delivery.place,delivery.day,delivery.revision]:[]));
+ recordOnline(h,row.seen,now);
  const second=q(db,"UPDATE users SET state=?,version=version+1,seen=? WHERE id=? AND version=? AND changes()=1",JSON.stringify(h),now,row.id,row.version);
  const writes=[first,second];
  if(delivery)writes.push(q(db,"UPDATE market_warehouse SET state=?,revision=revision+1 WHERE place=? AND day=? AND revision=? AND changes()=1",JSON.stringify(delivery.state),delivery.place,delivery.day,delivery.revision));

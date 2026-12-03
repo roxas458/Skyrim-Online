@@ -1,3 +1,4 @@
+import {advanceHeroClock} from "./game/hero-clock.js";
 import {roadEncounters} from "../public/road-encounters.js";
 import {roadEncounterSnapshot,sharedEncounterAction} from "./game/road-encounter-store.js";
 import {coopSnapshot,coopAction} from "./game/coop-store.js";
@@ -97,15 +98,13 @@ export async function snapshot(req, db, touch = true, attempt = 0) {
   if (row) {
     hero = JSON.parse(row.state);
     heroRevision=Number(row.version);
-    hero.skills={...createSkills(hero.race),...hero.skills};
-    hero.vitals ||= initialVitals(hero.race,now);
-    const pendingSurvival=survivalEnabled(hero)?survivalAt(hero,now):null;
-    const survivalTick=pendingSurvival&&touch&&now-(hero.survival.updatedAt??now)>=60000;
-    const arrived=arrive(hero,now),interiorArrived=settleInterior(hero,now),justiceTick=settleJustice(hero,now);
+    const clock=advanceHeroClock(hero,now,{persistVitals:false});
+    const survivalTick=clock.survival&&touch&&now-(hero.survival.updatedAt??now)>=60000;
+    const {arrived,interiorArrived,justiceTick}=clock;
     const presenceTick=touch&&now-row.seen>12000;
     if(arrived||interiorArrived||justiceTick||survivalTick||presenceTick){
       if(touch)recordOnline(hero,row.seen,now);
-      if(pendingSurvival){hero.vitals=vitalsAt(hero,now);hero.survival=pendingSurvival;}
+      clock.commit();
       const save = await q(
         db,
         "UPDATE users SET state=?,version=version+1,seen=? WHERE id=? AND version=?",
@@ -128,7 +127,7 @@ export async function snapshot(req, db, touch = true, attempt = 0) {
       now - 45000,
     ).all()
   ).results.flatMap(u=>{
-    const peer=JSON.parse(u.state);
+    const peer=u.id===row?.id&&hero?structuredClone(hero):JSON.parse(u.state);
     // Private homes are personal instances: do not expose another owner's room or path.
     if(["home","jail"].includes(interiorRoom(peer)?.kind)&&u.id!==row?.id)return [];
     return [{...publicHero(peer,now),...(row?{playerId:u.id}:{})}];
@@ -249,8 +248,8 @@ export async function api(req, db) {
     if (url.pathname === "/api/action") {
       check(typeof b.type==="string"&&b.type.length>0&&b.type.length<=80,"Неизвестное действие.");
       const hero=JSON.parse(row.state),context={};
-      if(b.type==="buy"||b.type==="sell"){if(survivalEnabled(hero)&&hero.journey?.end<=now){hero.vitals=vitalsAt(hero,now);hero.survival=survivalAt(hero,now);}arrive(hero,now);context.market=await readMarket(db,hero,now);}
-      if(developmentTypes.includes(b.type)){arrive(hero,now);context.development=await readDevelopment(db,currentLocation(hero)?.id,now);}
+      if(b.type==="buy"||b.type==="sell"){advanceHeroClock(hero,now);context.market=await readMarket(db,hero,now);}
+      if(developmentTypes.includes(b.type)){advanceHeroClock(hero,now);context.development=await readDevelopment(db,currentLocation(hero)?.id,now);}
       act(hero,b,now,context);
       recordOnline(hero,row.seen,now);
       if(context.developmentWrite){check(await saveDevelopment(db,row,hero,context.developmentWrite,now),"Поселение или состояние героя изменились. Повтори действие.",409);return json({hero});}

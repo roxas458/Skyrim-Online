@@ -739,6 +739,7 @@ async function run(fn) {
   try {
     await fn();
   } catch (e) {
+    if(e.status===409)await refresh().catch(()=>{});
     if ($("#modal").open && $("#form-error"))
       $("#form-error").textContent = e.message;
     else notify(e.message, true);

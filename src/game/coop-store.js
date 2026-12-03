@@ -1,3 +1,5 @@
+import {advanceHeroClock} from "./hero-clock.js";
+import {recordOnline} from "./statistics.js";
 import {check} from "./core.js";
 import {arrive,publicHero} from "../game.js";
 import {settleInterior} from "./interiors.js";
@@ -15,18 +17,18 @@ const uid=()=>crypto.randomUUID();
 const rowById=(db,id)=>q(db,"SELECT id,state,version,seen FROM users WHERE id=?",id).first();
 const load=async db=>{const r=await q(db,"SELECT revision,state FROM coop_world WHERE id=1").first();check(r,"Не применена миграция мультиплеера.",503);return {revision:r.revision,state:JSON.parse(r.state)};};
 const prune=(s,now)=>{s.invites=s.invites.filter(i=>i.until>now);s.trades=s.trades.filter(i=>i.until>now);s.inviteCooldown=Object.fromEntries(Object.entries(s.inviteCooldown||{}).filter(([,until])=>until>now));};
-function hero(r,now){const h=JSON.parse(r.state);arrive(h,now);settleInterior(h,now);return h;}
+function hero(r,now){const h=JSON.parse(r.state);advanceHeroClock(h,now);return h;}
 function person(r,now){const h=hero(r,now);return {id:r.id,name:h.name,online:online(r,now)};}
 function member(r,now){const h=hero(r,now),p=person(r,now),visible=p.online&&!privateRoom(h),v=vitalsAt(h,now);return {...p,place:visible?currentLocation(h)?.name||"В пути":null,dungeon:visible?publicHero(h,now).dungeon:null,health:visible?Math.round(v.health/v.maxHealth*100):null,magicka:visible?Math.round(v.magicka/v.maxMagicka*100):null,stamina:visible?Math.round(v.stamina/v.maxStamina*100):null};}
 export async function coopSnapshot(db,row,now,visitors=[]){
  if(!row)return null;
- const {state:s}=await load(db);prune(s,now);
+ const {revision,state:s}=await load(db);prune(s,now);
  const me=row.id,p=findParty(s,me),friends=friendIds(s,me),invites=s.invites.filter(i=>i.from===me||i.to===me),trades=s.trades.filter(i=>i.from===me||i.to===me);
  const ids=[...new Set([...friends,...(p?.members||[]),...invites.flatMap(i=>[i.from,i.to]),...trades.flatMap(i=>[i.from,i.to])])];
  const rows=ids.length?(await q(db,"SELECT id,state,version,seen FROM users WHERE id IN ("+ids.map(()=>"?").join(",")+")",...ids).all()).results:[];
  const names=Object.fromEntries(rows.map(r=>[r.id,person(r,now)]));
  const roster=p?{id:p.id,leader:p.leader,members:p.members.map(id=>rows.find(r=>r.id===id)).filter(Boolean).map(r=>member(r,now)),chat:p.chat.filter(m=>m.time>=(p.joined[me]||0)).slice(-20),quest:p.quest||null}:null;
- return {me,party:roster,friends:friends.map(id=>names[id]).filter(Boolean),invites:invites.map(i=>({...i,fromName:names[i.from]?.name,toName:names[i.to]?.name})),trades:trades.map(i=>({...i,fromName:names[i.from]?.name,toName:names[i.to]?.name})),directory:visitors.filter(v=>v.playerId!==me&&Number.isSafeInteger(v.playerId)).map(v=>({id:v.playerId,name:v.name,level:v.level}))};
+ return {me,revision,party:roster,friends:friends.map(id=>names[id]).filter(Boolean),invites:invites.map(i=>({...i,fromName:names[i.from]?.name,toName:names[i.to]?.name})),trades:trades.map(i=>({...i,fromName:names[i.from]?.name,toName:names[i.to]?.name})),directory:visitors.filter(v=>v.playerId!==me&&Number.isSafeInteger(v.playerId)).map(v=>({id:v.playerId,name:v.name,level:v.level}))};
 }
 const assertItem=id=>check(typeof id==="string"&&goods.some(g=>g.id===id),"Предмет не найден.",409);
 const qty=n=>{check(Number.isSafeInteger(n)&&n>=1&&n<=20,"Количество от 1 до 20.",409);return n;};
@@ -37,14 +39,15 @@ function leave(s,p,me){
 }
 function moveItem(a,b,id,n){check(availableCount(a,id)>=n,"Предметы недоступны для обмена.",409);a.inventory[id]-=n;b.inventory[id]=(b.inventory[id]||0)+n;}
 // Shared state CAS and all participant versions are tested before any write. SQLite/D1 batch is atomic.
-async function save(db,rev,s,updates,guards){
+async function save(db,rev,s,updates,guards,actor,now){
  const versions=[...new Map([...updates.map(x=>x.row),...guards].map(r=>[r.id,r])).values()];
  const condition=versions.map(()=> " AND EXISTS (SELECT 1 FROM users WHERE id=? AND version=?)").join("");
  const args=versions.flatMap(r=>[r.id,r.version]);
  const first=q(db,"UPDATE coop_world SET state=?,revision=revision+1 WHERE id=1 AND revision=?"+condition,JSON.stringify(s),rev,...args);
  if(!updates.length){const r=await first.run();check(Number(r.meta.changes)===1,"Состояние группы изменилось. Повтори действие.",409);return;}
  const cases=updates.map(()=> "WHEN ? THEN ?").join(" "),ids=updates.map(()=>"?").join(",");
- const second=q(db,"UPDATE users SET state=CASE id "+cases+" ELSE state END,version=version+1 WHERE id IN ("+ids+") AND changes()=1",...updates.flatMap(x=>[x.row.id,JSON.stringify(x.hero)]),...updates.map(x=>x.row.id));
+ for(const x of updates)if(x.row.id===actor)recordOnline(x.hero,x.row.seen,now);
+ const second=q(db,"UPDATE users SET state=CASE id "+cases+" ELSE state END,version=version+1,seen=CASE WHEN id=? THEN ? ELSE seen END WHERE id IN ("+ids+") AND changes()=1",...updates.flatMap(x=>[x.row.id,JSON.stringify(x.hero)]),actor,now,...updates.map(x=>x.row.id));
  const results=await db.batch([first,second]);check(Number(results[0].meta.changes)===1&&Number(results[1].meta.changes)===updates.length,"Состояние игроков изменилось. Повтори действие.",409);
 }
 export async function coopAction(db,row,a,now){
@@ -128,6 +131,6 @@ export async function coopAction(db,row,a,now){
  }
  default:check(false,"Неизвестное действие группы.",409);
  }
- await save(db,revision,s,updates,guards);
+ await save(db,revision,s,updates,guards,me,now);
  return {ok:true};
 }

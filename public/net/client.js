@@ -9,8 +9,8 @@ export async function request(path, data) {
         }
       : { cache: "no-store" },
   );
-  const body = await res.json();
-  if (!res.ok) throw Error(body.error || "Ошибка сервера.");
+  let body;try{body=await res.json();}catch{const e=Error("Сервер вернул некорректный ответ.");e.status=res.status;throw e;}
+  if (!res.ok) {const e=Error(body.error || "Ошибка сервера.");e.status=res.status;throw e;}
   return body;
 }
 
@@ -25,8 +25,10 @@ export function createSnapshotGate(){
       if(last){
         if(next.now<last.now)return false;
         if(next.hero?.name&&next.hero.name===last.hero?.name&&Number.isInteger(next.heroRevision)&&Number.isInteger(last.heroRevision)&&next.heroRevision<last.heroRevision)return false;
+        if(next.coop?.me===last.coop?.me&&Number.isInteger(next.coop?.revision)&&Number.isInteger(last.coop?.revision)&&next.coop.revision<last.coop.revision)return false;
+        if(next.market?.place&&next.market.place===last.market?.place&&Number.isInteger(next.market.revision)&&Number.isInteger(last.market.revision)&&next.market.revision<last.market.revision)return false;
       }
-      last={now:next.now,hero:next.hero?{name:next.hero.name}:null,heroRevision:next.heroRevision};
+      last={now:next.now,hero:next.hero?{name:next.hero.name}:null,heroRevision:next.heroRevision,coop:next.coop?{me:next.coop.me,revision:next.coop.revision}:null,market:next.market?{place:next.market.place,revision:next.market.revision}:null};
       return true;
     }
   };
