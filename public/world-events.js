@@ -21,7 +21,8 @@ export function eventAt(place,now){
  let type=keys[hash(place+":"+block)%keys.length];
  if(type==="harvest"&&season==="winter")type="shortage";
  const def=eventTypes[type],id=place+"~"+start+"~"+type;
- return {id,place,type,start:start*WORLD_DAY,end:(start+2)*WORLD_DAY,...def};
+ const title=type==="festival"?({winter:"Праздник у очага",spring:"Праздник первых всходов",summer:"Праздник долгого дня",autumn:"Праздник урожая"})[season]:def.title;
+ return {id,place,type,start:start*WORLD_DAY,end:(start+2)*WORLD_DAY,...def,title};
 }
 export function eventById(id,now){
  if(typeof id!=="string"||id.length>100)return null;

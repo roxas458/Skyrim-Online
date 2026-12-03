@@ -1,7 +1,7 @@
 import {dialogueView} from "../dialogue.js";
-export function advancedDialogue(hero,npc,esc,btn){
- const v=dialogueView(hero,npc);
- return '<section class="advanced-dialogue"><div class="dialogue-eyebrow"><span>Разговор</span><span>'+esc(v.personality)+'</span></div><div class="dialogue-reply">«'+esc(v.line)+'»</div><div class="dialogue-choices">'+v.choices.map(o=>o.locked?'<button disabled class="dialogue-locked" title="'+esc(o.locked)+'"><span>'+esc(o.label)+'</span><small>'+esc(o.locked)+'</small></button>':btn(o.label,"npc-dialogue:"+npc.id+":"+o.id,"outline")).join("")+'</div>'+(v.clueName?'<div class="dialogue-clue"><span>Наводка · '+esc(v.clueName)+'</span>'+btn("На карте","locate:"+v.state.clue)+'</div>':"")+'</section>';
+export function advancedDialogue(hero,npc,esc,btn,now=Date.now()){
+ const v=dialogueView(hero,npc,now);
+ return '<section class="advanced-dialogue"><div class="dialogue-eyebrow"><span>Разговор</span><span>'+esc(v.personality)+'</span></div><div class="dialogue-reply">«'+esc(v.line)+'»</div><div class="dialogue-choices">'+v.choices.map(o=>o.locked?'<button disabled class="dialogue-locked" title="'+esc(o.locked)+'"><span>'+esc(o.label)+'</span><small>'+esc(o.locked)+'</small></button>':btn(o.label,"npc-dialogue:"+npc.id+":"+o.id,"outline")).join("")+'</div>'+(v.news?'<div class="dialogue-clue"><span>'+esc(v.news.title)+'</span>'+btn("Узнать о событии","events:"+v.news.place)+'</div>':"")+(v.clueName?'<div class="dialogue-clue"><span>Наводка · '+esc(v.clueName)+'</span>'+btn("На карте","locate:"+v.state.clue)+'</div>':"")+'</section>';
 }
 export function dialogueJournal(hero,npcs,location,esc,btn){
  const clues=new Map();

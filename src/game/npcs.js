@@ -16,7 +16,7 @@ export function npcAction(h,action,now){
  const m={...memoryFor(h,npc.id)};
  if(t==="npc-dialogue"){
   check(typeof action.choice==="string","Неизвестный ответ.");
-  const result=dialogueTransition(h,npc,action.choice);
+  const result=dialogueTransition(h,npc,action.choice,now);
   check(result,"Этот ответ сейчас недоступен. Вернись к темам разговора.",409);
   const day=worldDay(now);
   if(m.lastDay!==day){m.meetings++;m.trust=Math.min(20,m.trust+1);m.lastDay=day;}
