@@ -1,5 +1,6 @@
 import {location,pointOf,distance,mapAspect,climate} from "./world.js";
 import {inns} from "./settlements.js";
+import {npcSchedule} from "./npcs.js";
 export const TRAVEL_HOUR=60000;
 export const TRAVEL_DAY=24*TRAVEL_HOUR;
 export const TRAVEL_CYCLE=7*TRAVEL_DAY;
@@ -27,16 +28,16 @@ export function pointAlong(path,progress){
  return {x:segment.from.x+(segment.to.x-segment.from.x)*f,y:segment.from.y+(segment.to.y-segment.from.y)*f};
 }
 export function travellerPlan(npc,home){
- if(!npc.travel)return null;
+ if(!npc.travel&&!npc.migration)return null;
  if(plans.has(npc.id))return plans.get(npc.id);
- const {route,index,purpose}=npc.travel,to=route.at(-1);
+ const {route,index,purpose,stayDays=1}=npc.travel||npc.migration,to=route.at(-1);
  const guest=guestAnchor(to,index);
  const points=[{...home},...route.slice(1,-1).map(id=>pointOf(location(id))),guest];
  const outbound=makePath(points),inbound=makePath([...points].reverse());
  const duration=Math.ceil(outbound.length/TRAVEL_SPEED*1000);
  // Stagger by seven days and six hours. At least one complete day at the destination.
  const offset=(index%7)*TRAVEL_DAY+(index%6)*TRAVEL_HOUR;
- const depart=8*TRAVEL_HOUR,arrive=depart+duration,returnAt=arrive+TRAVEL_DAY,homeAt=returnAt+duration;
+ const depart=8*TRAVEL_HOUR,arrive=depart+duration,returnAt=arrive+stayDays*TRAVEL_DAY,homeAt=returnAt+duration;
  if(homeAt>=TRAVEL_CYCLE)throw new Error("NPC route exceeds its travel cycle: "+npc.id);
  const plan={from:npc.place,to,route,purpose,home:{...home},guest,outbound,inbound,duration,offset,depart,arrive,returnAt,homeAt};
  plans.set(npc.id,plan);return plan;
@@ -51,12 +52,13 @@ export function travellerMotion(npc,now,home){
  const visiting=phase>=p.arrive&&phase<p.returnAt;
  const stage=outbound?"outbound":inbound?"return":visiting?"visit":"home";
  const nextIn=outbound?p.arrive-phase:inbound?p.homeAt-phase:visiting?p.returnAt-phase:phase<p.depart?p.depart-phase:TRAVEL_CYCLE-phase+p.depart;
- const trip={from:p.from,to:p.to,route:p.route,purpose:p.purpose,stage,nextIn};
+ const trip={from:p.from,to:p.to,route:p.route,purpose:p.purpose,stage,nextIn,...(npc.migration?{migration:true}:{})};
  if(outbound||inbound){
   const from=outbound?p.from:p.to,to=outbound?p.to:p.from;
   const path=outbound?p.outbound:p.inbound,start=outbound?p.depart:p.returnAt;
   return {position:pointAlong(path,(phase-start)/p.duration),moving:true,visible:true,available:false,travelling:true,guest:false,place:null,home:p.from,activity:outbound?"Путешествует":"Возвращается домой",location:"Дорога: "+location(from).name+" → "+location(to).name,until:null,destination:{...path.points.at(-1)},remainingMs:nextIn,trip};
  }
  const place=visiting?p.to:p.from,position=visiting?p.guest:p.home;
+ if(npc.migration){const s=npcSchedule(npc,now);return {position:{...position},moving:false,visible:s.available,available:s.available,travelling:false,guest:visiting,place,home:p.from,activity:s.activity,location:s.location,until:s.until,destination:{...position},remainingMs:0,trip,migrant:true};}
  return {position:{...position},moving:false,visible:!sleeping,available:!sleeping,travelling:false,guest:visiting,place,home:p.from,activity:sleeping?"Отдыхает":visiting?"В гостях":"Готовится к путешествию",location:visiting?(inns[place]?.[0]||"Гостевой двор"):sleeping?"Дом":"Окрестности поселения",until:sleeping?6:22,destination:{...position},remainingMs:0,trip};
 }

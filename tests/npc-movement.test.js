@@ -7,7 +7,7 @@ import {npcMapDialog} from "../public/ui/npc-view.js";
 import {createHero,act} from "../src/game.js";
 const H=60000,DAY=24*H,npc=npcById("whiterun-merchant");
 test("all NPC anchors and motion stay in valid local settlement bounds",()=>{
- for(const n of npcs.filter(n=>!n.travel)){
+ for(const n of npcs.filter(n=>!n.travel&&!n.migration)){
   const center=location(n.place);
   for(const p of Object.values(npcAnchors(n))){assert.ok(validPoint(p));assert.ok(distance(center,p)<=.65);}
   for(let hour=0;hour<24;hour++)for(const elapsed of [0,500,7000,30000,59999]){
@@ -19,7 +19,7 @@ test("all NPC anchors and motion stay in valid local settlement bounds",()=>{
  }
 });
 test("local path is continuous at hour and midnight boundaries with bounded speed",()=>{
- for(const n of npcs.filter(n=>!n.travel))for(let hour=0;hour<=24;hour++){
+ for(const n of npcs.filter(n=>!n.travel&&!n.migration))for(let hour=0;hour<=24;hour++){
   const t=hour*H,before=npcMotion(n,t-1),after=npcMotion(n,t);
   assert.ok(distance(before.position,after.position)<.001);
   const a=npcMotion(n,t+1000),b=npcMotion(n,t+2000);

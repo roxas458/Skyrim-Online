@@ -3,8 +3,10 @@ import {courts,merchants} from "./lore.js";
 import {inns} from "./settlements.js";
 import {villageResidents} from "./data/npcs/villages.js";
 import {travellerProfiles} from "./data/npcs/travellers.js";
+import {professions,generatedPopulation} from "./data/npcs/population.js";
 // All dialogue and daily schedules are original adaptations; capital names reuse existing lore.
 export const roles={
+ ...professions,
  jarl:{name:"Ярл",work:"Приём посетителей",bio:"Управляет владением и принимает обращения жителей.",start:9,end:17,topic:"Владению нужны спокойные дороги и надёжные поставки."},
  steward:{name:"Управляющий",work:"Дела владения",bio:"Ведёт хозяйственные дела двора и следит за поставками.",start:8,end:18,topic:"Каждый контракт важен для благополучия владения."},
  guard:{name:"Хускарл",work:"Дежурство",bio:"Служит при дворе и следит за порядком.",start:7,end:19,topic:"Держись известных дорог и учитывай погоду."},
@@ -35,9 +37,13 @@ for(const c of cities){
 }
 for(const [place,list] of Object.entries(villageResidents))for(const [id,name,role,workplace] of list)add(place,id,name,role,workplace);
 for(const travel of travellerProfiles)add(travel.place,"traveller",travel.name,"resident","Окрестности поселения",{travel,bio:"Путешественник из родного поселения. "+travel.purpose+" — часть обычной жизни."});
+const places=[...cities.map(c=>c.id),...Object.keys(villageResidents)];
+for(const [i,place] of places.entries())residents.push(...generatedPopulation(place,i,i<cities.length));
 export const npcs=Object.freeze(residents);
-export const npcById=id=>npcs.find(n=>n.id===id);
-export const npcsAt=place=>npcs.filter(n=>n.place===place);
+const byId=new Map(npcs.map(n=>[n.id,n])),byPlace=new Map(places.map(p=>[p,Object.freeze(npcs.filter(n=>n.place===p))]));
+export const npcById=id=>byId.get(id);
+export const npcsAt=place=>byPlace.get(place)||[];
+
 export const worldDay=now=>Math.floor(now/1440000);
 export const npcSchedule=(npc,now)=>{
  const r=roles[npc.role],hour=climate(now).hour;

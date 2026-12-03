@@ -2,6 +2,7 @@ import {personalities,roleDialogue,localStories,individualDialogue} from "./data
 import {city,location,holdReputation} from "./world.js";
 import {skillValue} from "./character.js";
 import {npcReply,memoryFor,npcTask} from "./npcs.js";
+import {professionDialogue} from "./data/npcs/population.js";
 export const DIALOGUE_NODES=Object.freeze(["root","profession","advice","local","story","values","helpful","independent","trust","reputation","speech","task"]);
 const temperamentKeys=Object.keys(personalities);
 export function personalityFor(npc){
@@ -14,7 +15,7 @@ export function dialogueState(hero,npc){
 }
 function option(id,label,to,locked=null){return {id,label,to,locked};}
 export function dialogueView(hero,npc){
- const m=memoryFor(hero,npc.id),state=dialogueState(hero,npc),p=personalityFor(npc),role=roleDialogue[npc.role],story=localStories[npc.place];
+ const m=memoryFor(hero,npc.id),state=dialogueState(hero,npc),p=personalityFor(npc),role=roleDialogue[npc.role]||professionDialogue[npc.role],story=localStories[npc.place];
  const rep=holdReputation(hero,city(npc.place)?npc.place:location(npc.place)?.hold);
  const speech=skillValue(hero,"speech");
  const choices=[],add=(...args)=>choices.push(option(...args));
@@ -22,7 +23,7 @@ export function dialogueView(hero,npc){
  switch(state.node){
   case "root":
    line=m.trust>=10?"Друг, рад нашей новой встрече.":m.meetings>0?"С возвращением, путник. "+p.patient:p.welcome;
-   add("profession",role[0],"profession");add("local",npc.travel?"Расскажи о родных местах":"Расскажи о здешних местах","local");add("values","Что ты ценишь в людях?","values");
+   add("profession",role[0],"profession");add("local",(npc.travel||npc.migration)?"Расскажи о родных местах":"Расскажи о здешних местах","local");add("values","Что ты ценишь в людях?","values");
    add("trust","Можем поговорить откровенно?","trust",m.trust<5?"Доверие 5":null);
    add("reputation","Что говорят о моих заслугах?","reputation",rep<5?"Репутация владения 5":null);
    add("speech","Поделись особым советом","speech",speech<30?"Красноречие 30":null);
@@ -30,7 +31,7 @@ export function dialogueView(hero,npc){
    break;
   case "profession":line=individualDialogue[npc.id]?.line||role[1];add("advice",role[2],"advice");break;
   case "advice":line=role[3];break;
-  case "local":line=(npc.travel?"У моего родного поселения много историй. ":"У нашего поселения много историй. ")+(story?"Особенно часто вспоминают место под названием «"+story[0]+"».":"Спроси местных о дороге.");if(story)add("story","Расскажи подробнее","story");break;
+  case "local":line=((npc.travel||npc.migration)?"У моего родного поселения много историй. ":"У нашего поселения много историй. ")+(story?"Особенно часто вспоминают место под названием «"+story[0]+"».":"Спроси местных о дороге.");if(story)add("story","Расскажи подробнее","story");break;
   case "story":line=story?.[2]||p.patient;break;
   case "values":line=state.stance?"Помню наш разговор о том, что для тебя важно.":p.respect;if(!state.stance){add("helpful","Мне важно помогать жителям","helpful");add("independent","Я предпочитаю собственный путь","independent");}else add("recall","Напомни о нашем разговоре",state.stance);break;
   case "helpful":line="Добрые дела остаются в памяти. Спасибо, что считаешь это важным.";break;

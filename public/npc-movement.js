@@ -8,8 +8,8 @@ const HOUR=60000,TAU=2*Math.PI;
 const anchors=new Map(),groups=new Map();
 for(const npc of npcs){
  if(!groups.has(npc.place))groups.set(npc.place,npcsAt(npc.place));
- const group=groups.get(npc.place),center=location(npc.place);
- const i=group.indexOf(npc),a=TAU*(i+.35)/group.length;
+ const all=groups.get(npc.place),group=all.filter(n=>!!n.generated===!!npc.generated),center=location(npc.place);
+ const i=group.indexOf(npc),a=TAU*(i+.35)/group.length+(npc.generated?.17:0);
  const point=(angle,r)=>Object.freeze({x:center.x+Math.cos(angle)*r/mapAspect,y:center.y+Math.sin(angle)*r});
  anchors.set(npc.id,Object.freeze({home:point(a,.64),work:point(a+.55,.32),leisure0:point(a+1.30,.56),leisure1:point(a+2.10,.48)}));
 }
@@ -22,7 +22,7 @@ function destination(npc,t){
 }
 export function npcTravelPlan(npc){return travellerPlan(npc,npcAnchors(npc)?.home);}
 export function npcMotion(npc,now){
- if(npc.travel)return travellerMotion(npc,now,npcAnchors(npc).home);
+ if(npc.travel||npc.migration)return travellerMotion(npc,now,npcAnchors(npc).home);
  const hour=Math.floor(now/HOUR)*HOUR,s=npcSchedule(npc,now);
  const from=destination(npc,hour-1),to=destination(npc,hour);
  const duration=Math.ceil(distance(from,to)/NPC_WALK_SPEED*1000);

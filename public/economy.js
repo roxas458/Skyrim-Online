@@ -36,6 +36,8 @@ export function settlementSummary(place,now){
  if(!p||!profile)return null;
  const residents=npcsPresent(place,now).map(n=>({npc:n,motion:npcMotion(n,now)}));
  const homeTotal=npcsAt(place).length,guests=residents.filter(x=>x.motion.guest).length,away=homeTotal-residents.filter(x=>!x.motion.guest).length;
+ const migrants=residents.filter(x=>x.motion.guest&&x.npc.migration).length;
+ const professions=Object.fromEntries([...new Set(residents.map(x=>x.npc.role))].map(role=>[role,residents.filter(x=>x.npc.role===role).length]));
  const working=residents.filter(({npc,motion})=>motion.available&&!motion.moving&&motion.location===npc.workplace).length;
- return {name:p.name,industry:profile[0],production:categories[profile[1]],demand:categories[profile[2]],day:economyDay(now),hour:climate(now).hour,total:residents.length,homeTotal,guests,away,working,moving:residents.filter(x=>x.motion.moving).length,resting:residents.filter(x=>!x.motion.available&&!x.motion.moving).length,shops:shops(place).map(s=>({...s,...shopHours(s,now)}))};
+ return {name:p.name,industry:profile[0],production:categories[profile[1]],demand:categories[profile[2]],day:economyDay(now),hour:climate(now).hour,total:residents.length,homeTotal,guests,away,migrants,professions,working,moving:residents.filter(x=>x.motion.moving).length,resting:residents.filter(x=>!x.motion.available&&!x.motion.moving).length,shops:shops(place).map(s=>({...s,...shopHours(s,now)}))};
 }
