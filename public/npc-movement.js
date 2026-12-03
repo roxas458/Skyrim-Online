@@ -4,6 +4,7 @@ import {npcs,npcSchedule,npcsAt,roles} from "./npcs.js";
 import {travellerMotion,travellerPlan} from "./npc-travel.js";
 import {householdFor,socialEvent} from "./households.js";
 import {eventAt} from "./world-events.js";
+import {roomNPC} from "./interiors.js";
 export const NPC_WALK_SPEED=0.025;
 export const NPC_DETAIL_ZOOM=4;
 const HOUR=60000,TAU=2*Math.PI;
@@ -42,7 +43,7 @@ function destination(npc,t){
  return Math.floor(t/HOUR)%2===0?a.leisure0:a.leisure1;
 }
 export function npcTravelPlan(npc){return travellerPlan(npc,npcAnchors(npc)?.home);}
-export function npcMotion(npc,now){
+function outdoorMotion(npc,now){
  if(npc.travel||npc.migration)return travellerMotion(npc,now,npcAnchors(npc).home);
  const hour=Math.floor(now/HOUR)*HOUR,s=npcSchedule(npc,now);
  const from=destination(npc,hour-1),to=destination(npc,hour);
@@ -56,6 +57,7 @@ export function npcMotion(npc,now){
   location:event?event.kind==="family"?"Семейный двор":event.kind==="celebration"?"Площадь":"Место встречи":s.location,...(event?{social:event.kind}:{}),until:s.until,destination:{...to},remainingMs:moving?Math.max(0,hour+duration-now):0
  };
 }
+export function npcMotion(npc,now){const m=outdoorMotion(npc,now),inside=roomNPC(npc,m,now,m.activity===roles[npc.role].work);return inside?{...m,interior:inside,location:inside.name}:m;}
 export function npcsPresent(place,now){return npcs.filter(n=>npcMotion(n,now).place===place);}
 export function npcMapEntries(now,zoom){
  const entries=[],motions=new Map([...groups.keys()].map(place=>[place,[]])),travelling=[];
@@ -67,9 +69,9 @@ export function npcMapEntries(now,zoom){
  const marker=({npc,motion})=>({kind:"resident",id:npc.id,name:npc.name,role:roles[npc.role].name,...motion});
  for(const [place,present] of motions){
   if(zoom<NPC_DETAIL_ZOOM){
-   const count=present.filter(x=>x.motion.visible).length;
+   const count=present.filter(x=>x.motion.visible&&!x.motion.interior).length;
    entries.push({kind:"cluster",id:"group:"+place,place,name:location(place).name,position:location(place),count,total:present.length});
-  }else for(const entry of present)if(entry.motion.visible)entries.push(marker(entry));
+  }else for(const entry of present)if(entry.motion.visible&&!entry.motion.interior)entries.push(marker(entry));
  }
  // Long-distance travelers remain individually visible at every zoom level.
  for(const entry of travelling)entries.push(marker(entry));

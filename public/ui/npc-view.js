@@ -6,6 +6,7 @@ import {advancedDialogue,dialogueJournal} from "./dialogue-view.js";
 import {residentPortrait,populationPage,residentFilters,residentPagination} from "./population-view.js";
 import {familyPanel} from "./household-view.js";
 import {interactionState,TALK_RADIUS} from "../proximity.js";
+import {buildingById,sameRoom} from "../interiors.js";
 const timeText=n=>String(n).padStart(2,"0")+":00";
 export function tripDetails(npc,m,esc,btn){
  if(!m.trip)return "";
@@ -35,6 +36,7 @@ export function npcDialog(key,{hero,now,esc,btn,shell,notify,show}){
  let body='<div class="npc-dossier">'+residentPortrait(npc,esc,true)+'<div><div class="kicker">'+esc(roles[npc.role].name)+'</div><p>'+esc(npc.bio||roles[npc.role].bio)+'</p><small>'+esc(s.location)+' · '+esc(s.activity)+'</small></div></div><div class="npc-trust"><span>Отношения · '+esc(trustName(m.trust))+'</span><span>'+m.trust+' / 20</span><div><i style="width:'+m.trust*5+'%"></i></div></div>';
  body+=tripDetails(npc,s,esc,btn)+familyPanel(npc,time,esc,btn);
  if(!s.available)body+='<p>Сейчас житель отдыхает. В следующий раз будет доступен с '+timeText(s.until)+'.</p>';
+ else if(!sameRoom(hero,s))body+='<p>Житель находится '+(s.interior?esc(buildingById(s.interior.building).name):"на улице")+'</p>'+(s.interior?btn("К зданию","building:"+s.interior.building):btn("Вернуться к выходу","interior-return")); 
  else if(!proximity.canTalk)body+='<div class="npc-proximity-note"><h3>Подойди ближе</h3><p>Разговор и передача предметов доступны только рядом с жителем.</p>'+(proximity.canApproach?btn("Подойти к жителю","npc-approach:"+npc.id,"btn"):"")+btn("Найти на карте","npc-locate:"+npc.id)+'</div>';
  else {
   body+=advancedDialogue(hero,npc,esc,btn,time);

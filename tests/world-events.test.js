@@ -35,7 +35,7 @@ test("delayed caravan pauses continuously and supplies arrive only at actual arr
 });
 
 test("event news comes from the actual local NPC and remains a validated dialogue branch",()=>{
- const t=epoch+4*WORLD_DAY+720000,e=activeEvents(t)[0],n=npcs.find(n=>npcMotion(n,t).place===e.place&&npcMotion(n,t).available),h=createHero("Путник",0);
+ const t=epoch+4*WORLD_DAY+720000,e=activeEvents(t)[0],n=npcs.find(n=>npcMotion(n,t).place===e.place&&npcMotion(n,t).available&&!npcMotion(n,t).interior),h=createHero("Путник",0);
  assert.ok(n);h.position=pointOf(npcMotion(n,t).position);act(h,{type:"npc-dialogue",npc:n.id,choice:"news"},t);
  const view=dialogueView(h,n,t);assert.equal(view.news.id,e.id);assert.equal(view.line,e.news);
 });

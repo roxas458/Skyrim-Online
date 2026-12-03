@@ -1,8 +1,8 @@
 import {worldPosition,location,currentLocation,formatTravel} from "../world.js";
 import {routeSample,journeyFraction} from "../route-geometry.js";
 export function renderPlayers({$,h,state,now}){
- const layer=$("#player-layer"),hero=h(),players=state.visitors.filter(v=>v.name!==hero?.name);
- if(hero)players.push(hero);
+ const layer=$("#player-layer"),hero=h(),players=state.visitors.filter(v=>v.name!==hero?.name&&!v.interior);
+ if(hero&&!hero.interior)players.push(hero);
  const wanted=new Set(players.map(v=>v.name));
  for(const node of [...layer.children])if(!wanted.has(node.dataset.player))node.remove();
  for(const player of players){
@@ -14,6 +14,6 @@ export function renderPlayers({$,h,state,now}){
  const route=$("#active-route"),j=hero?.journey;
  if(j){const p=worldPosition(hero,now()),target=j.target||location(j.to);const points=j.path?.length>=2?routeSample(j.path,journeyFraction(j,now())).remaining:[p,target];route.setAttribute("points",points.map(p=>p.x+","+p.y).join(" "));route.style.display="";}
  else route.style.display="none";
- $("#world-status").textContent=hero?(j?(j.mode==="carriage"?"На повозке":j.mode==="road"?"По дороге":"В пути")+" · "+formatTravel((j.end-now())/1000):currentLocation(hero)?.name||"Дикая местность"):"Создай персонажа";
+ $("#world-status").textContent=hero?(hero.interior?"В помещении":j?(j.mode==="carriage"?"На повозке":j.mode==="road"?"По дороге":"В пути")+" · "+formatTravel((j.end-now())/1000):currentLocation(hero)?.name||"Дикая местность"):"Создай персонажа";
  $("#stop-world").disabled=!j;
 }

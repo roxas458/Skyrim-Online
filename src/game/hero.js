@@ -19,6 +19,7 @@ export function createHero(name, race, appearance) {
     place: "whiterun",
     position: pointOf(city("whiterun")),
     journey: null,
+    interior:null,
     gold: 25,
     xp: 0,
     inventory: {},

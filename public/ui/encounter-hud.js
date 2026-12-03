@@ -21,8 +21,9 @@ export function createEncounterHud({root,rings,hero,now,visible,preferences}){
   const wall=Date.now();if(!force&&wall-last<180)return;last=wall;
   const h=hero(),t=now(),prefs=preferences(),shown=!!h&&visible(),pos=h?worldPosition(h,t):null,place=pos?nearbyLocation(pos):null;
   if(who!==h?.name){who=h?.name;cooldown.clear();topics.clear();pending.clear();inside.clear();history=[];lastPlace=null;clear();nextAt=wall+500;}
-  if(lastPlace!==place?.id){lastPlace=place?.id;pending.clear();inside.clear();topics.clear();clear();nextAt=wall+500;}
-  rings.hidden=!shown||!place||!prefs.interactionRadius;
+  const scope=place?.id+":"+(h?.interior?.building||"street");
+  if(lastPlace!==scope){lastPlace=scope;pending.clear();inside.clear();topics.clear();clear();nextAt=wall+500;}
+  rings.hidden=!shown||!place||!!h?.interior||!prefs.interactionRadius;
   if(!rings.hidden){for(const el of rings.children){el.style.left=pos.x+"%";el.style.top=pos.y+"%";}}
   root.hidden=!shown;if(!shown||!place){prompt.hidden=true;clear();return;}
   const residents=nearbyResidents(h,t),nearest=residents.find(e=>e.range<=TALK_RADIUS);
