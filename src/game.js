@@ -20,6 +20,7 @@ import {guildAction} from "./game/guilds.js";
 import {guilds,guildRecord} from "../public/data/guilds.js";
 import {factionsAction} from "./game/factions.js";
 import {npcAction} from "./game/npcs.js";
+import {roadEncounterAction} from "./game/road-encounters.js";
 import {eventAction} from "./game/events.js";
 import {developmentAction} from "./game/development.js";
 import {survivalAt,survivalEnabled} from "../public/survival.js";
@@ -54,7 +55,7 @@ export function act(h,action,now,context={}){
  if(h.interior&&action.type.startsWith("npc-"))check(!interiorMoving(h,now),"Сначала остановись.",409);
  if(survivalAction(h,action,now)||magicAction(h,action,now)||personalAction(h,action,now)||travelAction(h,action,now))return h;
  check(!h.journey,"Дождись окончания путешествия.",409);
- if(developmentAction(h,action,now,context)||eventAction(h,action,now)||npcAction(h,action,now)||explorationAction(h,action,now))return h;
+ if(roadEncounterAction(h,action,now)||developmentAction(h,action,now,context)||eventAction(h,action,now)||npcAction(h,action,now)||explorationAction(h,action,now))return h;
  const c=nearbyCity(basePosition(h));
  check(c,"Для этого действия нужно прибыть в город.",409);
  for(const handler of cityActions)if(handler(h,action,now,c,context))return h;

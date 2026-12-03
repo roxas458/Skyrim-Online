@@ -1,3 +1,5 @@
+import {encounterDirectory,encounterMarkup,createRoadEncounterMap} from "./ui/road-encounter-view.js";
+import {encounterById,nearbyRoadEncounters,encounterRecord} from "./road-encounters.js";
 import {coopMarkup,tradeMarkup} from "./ui/coop-view.js";
 import {guildDirectory,guildMarkup} from "./ui/guild-view.js";
 import {guildById} from "./guilds.js";
@@ -94,7 +96,7 @@ const escapeHTML = (v) =>
 const esc = escapeHTML;
 let state = {
     hero: null,
-    visitors: [],coop:null,
+    visitors: [],coop:null,roadEncounters:[],
     chat: [],
     now: Date.now(),
     climate: climate(),
@@ -163,7 +165,8 @@ function choose(id) {
 }
 const encounterHud=createEncounterHud({root:$("#encounter-overlay"),rings:$("#interaction-rings"),hero:h,now,visible:()=>!titleOpen&&page==="atlas"&&!menuOpen&&!crossOpen&&!$("#modal").open,preferences:()=>preferences});
 const wildlifeMap=createWildlifeMap({layer:$("#wildlife-layer"),terrain:$("#terrain"),now,enabled:()=>$("#show-wildlife").checked&&!h()?.interior});
-let lastWildlifeEncounter=null,lastWildlifeNotice=-Infinity;
+let lastWildlifeEncounter=null,lastWildlifeNotice=-Infinity,lastRoadNotice=null;
+const roadEncounterMap=createRoadEncounterMap({layer:$("#road-encounter-layer"),hero:h,now,shared:()=>state.roadEncounters||[],visible:()=>!titleOpen&&page==="atlas"});
 const npcMap=createNpcMap({layer:$("#npc-layer"),terrain:$("#terrain"),now,enabled:()=>preferences.npcMarkers,speaker:encounterHud.speaker});
 const caravanMap=createCaravanMap({layer:$("#caravan-layer"),now,enabled:()=>preferences.caravanMarkers});
 const interiorView=createInteriorView({root:$("#interior-world"),pins:$("#building-layer"),terrain:$("#terrain"),hero:h,visitors:()=>state.visitors,partyIds:()=>state.coop?.party?.members.map(m=>m.id)||[],now,esc,visible:()=>!titleOpen&&page==="atlas",selected:()=>selected,walk:point=>run(()=>action("interior-walk",{point})),speaker:encounterHud.speaker});
@@ -347,6 +350,7 @@ function close() {
   $("#modal").close();
 }
 function tick() {
+  for(const el of $("[data-road-until]"))el.textContent=Math.max(0,Math.ceil((Number(el.dataset.roadUntil)-now())/1000));
   for(const el of $("[data-justice-until]"))el.textContent=durationText(Number(el.dataset.justiceUntil)-now());
   renderVitals();
   if(crossOpen)updateCrossMenu($("#cross-menu"),h(),now(),crossSelected);
@@ -413,6 +417,7 @@ function updateRace(id){
  for(const card of document.querySelectorAll("[data-race]")){const selected=Number(card.dataset.race)===id;card.classList.toggle("chosen",selected);card.setAttribute("aria-pressed",String(selected));}
 }
 function show(key){dialog=key;
+ if(key==="road-encounters"||key.startsWith("road-event:")){if(!h())return notify("Сначала создай персонажа.",true);return key==="road-encounters"?shell("Дорожные встречи",encounterDirectory(h(),state.roadEncounters||[],now(),esc,btn),"Живой мир"):shell("Встреча в пути",encounterMarkup(h(),encounterById(key.slice(11),now()),state.roadEncounters||[],now(),esc,btn),"Живой мир");}
  if(key==="coop-directory"||key.startsWith("coop-trade:")){if(!h())return notify("Сначала создай персонажа.",true);return key==="coop-directory"?shell("Совместная игра",coopMarkup(h(),state.coop,state.visitors,now(),esc,btn),"Multiplayer"):shell("Обмен предметами",tradeMarkup(h(),state.coop,Number(key.slice(11)),state.visitors,now(),esc,btn),"Multiplayer");}
  if(key==="guild-directory"||key==="factions"||key.startsWith("guild-info:")){if(!h())return notify("Сначала создай персонажа.",true);if(key.startsWith("guild-info:")){const g=guildById(key.slice(11));if(g)return shell(g.name,guildMarkup(h(),g,now(),esc,btn),"Гильдии и фракции");return;}return shell("Гильдии и фракции",guildDirectory(h(),now(),esc,btn),"Организации");}
  if(key==="justice-directory"||key.startsWith("justice-guard:")){if(!h())return notify("Сначала создай персонажа.",true);return shell("Правосудие Скайрима",justiceMarkup(h(),now(),esc,btn,key.startsWith("justice-guard:")?key.slice(14):null),"Законы владений");}
@@ -456,12 +461,15 @@ function apply(next,token=snapshotGate.token()) {
     !next.hero?.journey &&
     next.hero && (!prev.journey.to || currentLocation(next.hero)?.id === prev.journey.to);
   if(prev?.name!==next.hero?.name){journalState=defaultJournalState();magicUI=defaultMagicState();selectedSkill="restoration";selectedPerk=null;if(!next.hero)setCross(false);}
+  const roadChanged=JSON.stringify(state.roadEncounters)!==JSON.stringify(next.roadEncounters);
   const coopChanged=JSON.stringify(state.coop)!==JSON.stringify(next.coop);
   state = next;
-  if(prev?.name!==next.hero?.name){lastWildlifeEncounter=null;lastWildlifeNotice=-Infinity;}
+  if(prev?.name!==next.hero?.name){lastWildlifeEncounter=null;lastWildlifeNotice=-Infinity;lastRoadNotice=null;}
   const encounter=next.wildlife?.encounter;
   if(!activeMagic(next.hero,next.now).some(e=>e.group==="calm")&&encounter&&encounter.id!==lastWildlifeEncounter&&next.now-lastWildlifeNotice>=20000&&!titleOpen){notify("Встреча в пути: "+encounter.name);lastWildlifeNotice=next.now;}
   lastWildlifeEncounter=encounter?.id||null;
+  const road=nearbyRoadEncounters(next.hero,next.now).find(e=>!encounterRecord(next.hero,e.id));
+  if(road&&road.id!==lastRoadNotice&&!titleOpen){notify("Дорожная встреча: "+road.title);lastRoadNotice=road.id;}
   delta = next.now - Date.now();
   connected = true;
   titleReady=true;
@@ -477,6 +485,7 @@ function apply(next,token=snapshotGate.token()) {
     if (page !== "atlas" && (page!=="inventory"||changed)) other();
   }
   updateChat();
+  if($("#modal").open&&!waiting&&h()&&(roadChanged||changed)&&(dialog==="road-encounters"||dialog.startsWith("road-event:")))show(dialog);
   if(dialog==="coop-directory"&&$("#modal").open&&(coopChanged||changed||peers)&&!$("#modal form :focus")&&!waiting&&h())show("coop-directory");
   if(dialog==="combat"&&$( "#modal").open&&(changed||peers)&&h())show("combat");
   if(dialog==="market"&&$("#modal").open&&(marketChanged||changed))updateMarketResults();
@@ -492,6 +501,17 @@ async function action(type, extra = {}) {
   await refresh();
 }
 async function dispatch(key) {
+ if(key==="road-encounters"||key.startsWith("road-event:"))return show(key);
+ if(key.startsWith("road-event-")){
+  const [type,id]=key.split(":");const e=encounterById(id,now());if(!e)return notify("Встреча завершилась.",true);
+  if(type==="road-event-focus"){close();go("atlas");focusPoint(e.position,6);return;}
+  if(type==="road-event-walk"){await action("walk",{point:e.position});close();go("atlas");focusPoint(e.position,6);return;}
+  if(type==="road-event-stop"){await action("stop");return show("road-event:"+id);}
+  if(type==="road-event-act")await action("road-encounter",{encounter:id});
+  else if(type==="road-event-contribute"||type==="road-event-claim"){await request("road-encounter",{type:type==="road-event-claim"?"claim":"contribute",encounter:id});await refresh();}
+  else return;
+  return show("road-event:"+id);
+ }
  if(key==="coop-directory"||key.startsWith("coop-trade:"))return show(key);
  if(key.startsWith("coop:")){
   const [,type,arg]=key.split(":");const extra=["party-invite","friend-invite","friend-remove","party-kick"].includes(type)?{target:Number(arg)}:arg?{id:arg}:{};
@@ -847,5 +867,5 @@ focusPoint(location(selected));
 refresh().catch(() => {titleReady=true;renderHeader();notify("Связь с миром прервана. Пробуем снова.", true);});
 connect();
 setInterval(tick, 500);
-function frame(){interiorView.render();encounterHud.render();if(!titleOpen){drawPlayers();if(page==="atlas"){npcMap.render();caravanMap.render();wildlifeMap.render();}}requestAnimationFrame(frame);}
+function frame(){interiorView.render();encounterHud.render();if(!titleOpen){drawPlayers();if(page==="atlas"){npcMap.render();caravanMap.render();wildlifeMap.render();roadEncounterMap.render();}}requestAnimationFrame(frame);}
 requestAnimationFrame(frame);

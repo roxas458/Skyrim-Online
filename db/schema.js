@@ -32,3 +32,5 @@ export const marketWarehouse = sqliteTable("market_warehouse", {
 });
 
 export const coopWorld=sqliteTable("coop_world",{id:integer("id").primaryKey(),revision:integer("revision").notNull().default(0),state:text("state").notNull()});
+
+export const roadEncounterWorld=sqliteTable("road_encounter_world",{id:text("id").primaryKey(),ends:integer("ends").notNull(),revision:integer("revision").notNull().default(0),state:text("state").notNull()});

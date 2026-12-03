@@ -1,3 +1,4 @@
+import {roadEncounterSnapshot,sharedEncounterAction} from "./game/road-encounter-store.js";
 import {coopSnapshot,coopAction} from "./game/coop-store.js";
 import {settleJustice} from "./game/justice.js";
 import {
@@ -137,7 +138,7 @@ export async function snapshot(req, db, touch = true, attempt = 0) {
       "SELECT id,name,place,message,time FROM chat ORDER BY id DESC LIMIT 24",
     ).all()
   ).results.reverse();
-  return { hero, heroRevision, visitors, chat, coop:await coopSnapshot(db,row,now,visitors), now, wildlife:{nearby:nearbyWildlife(hero,now),encounter:wildlifeEncounter(hero,now)}, calendar:calendarAt(now), climate:regionalClimate(now,hero?worldPosition(hero,now):null), market:await readMarket(db,hero,now) };
+  return { hero, heroRevision, visitors, chat, coop:await coopSnapshot(db,row,now,visitors), roadEncounters:await roadEncounterSnapshot(db,row,now), now, wildlife:{nearby:nearbyWildlife(hero,now),encounter:wildlifeEncounter(hero,now)}, calendar:calendarAt(now), climate:regionalClimate(now,hero?worldPosition(hero,now):null), market:await readMarket(db,hero,now) };
 }
 export async function api(req, db) {
   try {
@@ -238,6 +239,7 @@ export async function api(req, db) {
       ).run();
       return json({ ok: true }, 200, { "set-cookie": cookie(req, "", 0) });
     }
+    if (url.pathname === "/api/road-encounter") return json(await sharedEncounterAction(db,row,b,now));
     if (url.pathname === "/api/coop") return json(await coopAction(db,row,b,now));
     if (url.pathname === "/api/action") {
       check(typeof b.type==="string"&&b.type.length>0&&b.type.length<=80,"Неизвестное действие.");
