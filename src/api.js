@@ -7,7 +7,7 @@ import {
   publicHero,
 } from "./game.js";
 import { messages, climate } from "../public/world.js";
-import {createSkills,initialVitals} from "../public/character.js";
+import {createSkills,initialVitals,vitalsAt} from "../public/character.js";
 import {readMarket,saveTrade} from "./game/market-store.js";
 import {survivalAt,survivalEnabled} from "../public/survival.js";
 const encode = new TextEncoder();
@@ -86,8 +86,10 @@ export async function snapshot(req, db, touch = true) {
     hero.skills={...createSkills(hero.race),...hero.skills};
     hero.vitals ||= initialVitals(hero.race,now);
     const pendingSurvival=survivalEnabled(hero)?survivalAt(hero,now):null;
-    if (arrive(hero, now)) {
-      if(pendingSurvival)hero.survival=pendingSurvival;
+    const survivalTick=pendingSurvival&&touch&&now-(hero.survival.updatedAt??now)>=60000;
+    const arrived=arrive(hero,now);
+    if(arrived||survivalTick){
+      if(pendingSurvival){hero.vitals=vitalsAt(hero,now);hero.survival=pendingSurvival;}
       const save = await q(
         db,
         "UPDATE users SET state=?,version=version+1,seen=? WHERE id=? AND version=?",
@@ -215,7 +217,7 @@ export async function api(req, db) {
     }
     if (url.pathname === "/api/action") {
       const hero=JSON.parse(row.state),context={};
-      if(b.type==="buy"||b.type==="sell"){arrive(hero,now);context.market=await readMarket(db,hero,now);}
+      if(b.type==="buy"||b.type==="sell"){if(survivalEnabled(hero)&&hero.journey?.end<=now){hero.vitals=vitalsAt(hero,now);hero.survival=survivalAt(hero,now);}arrive(hero,now);context.market=await readMarket(db,hero,now);}
       act(hero,b,now,context);
       if(context.trade){check(await saveTrade(db,row,hero,context.trade,now),"Склад или состояние героя изменились. Повтори действие.",409);return json({hero});}
       const save = await q(

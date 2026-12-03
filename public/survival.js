@@ -9,10 +9,11 @@ export function survivalAt(h,now){
  const elapsed=Math.max(0,Math.min(SURVIVAL_LIMIT,now-(s.updatedAt??now))),hours=elapsed/60000;
  const town=!!nearbyCity(worldPosition(h,now)),weather=climate(now).weather;
  const walking=!!h.journey&&h.journey.end>now;
+ const journey=h.journey,walkingHours=journey?Math.max(0,Math.min(now,journey.end)-Math.max(now-elapsed,journey.start))/60000:0;
  const warm=town&&!walking;
  const weatherRate=weather==="Северный ветер"||weather==="Лёгкий снег"?9:4;
  const insulation=h.equipped?.body==="furClothes"?.5:1;
- return {...s,enabled:true,hunger:clamp(s.hunger+hours*3),fatigue:clamp(s.fatigue+hours*(walking?5:2)),cold:clamp(s.cold+hours*(warm?-8:weatherRate*insulation*(h.race===0?.5:1))),updatedAt:now};
+ return {...s,enabled:true,hunger:clamp(s.hunger+hours*3),fatigue:clamp(s.fatigue+hours*2+walkingHours*3),cold:clamp(s.cold+hours*(warm?-8:weatherRate*insulation*(h.race===0?.5:1))),updatedAt:now};
 }
 export function survivalFood(item){
  const g=goods.find(g=>g.id===item);

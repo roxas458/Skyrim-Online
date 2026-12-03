@@ -11,7 +11,7 @@ async function ensureWarehouse(db,place,day){
    const old=(await q(db,"SELECT shop,item,day,delta FROM market_stock WHERE place=?",place).all()).results;
    const seed=seedWarehouse(place,day);
    // Preserve the last recorded legacy trade delta as far as the current stock allows.
-   for(const r of old){const key=stockKey(r.shop,r.item);if(Object.hasOwn(seed.counts,key)&&r.day<=day)seed.counts[key]=Math.max(0,seed.counts[key]+r.delta);}
+   for(const r of old){const key=stockKey(r.shop,r.item);if(Object.hasOwn(seed.counts,key)&&r.day===day)seed.counts[key]+=r.delta;}
    await q(db,"INSERT OR IGNORE INTO market_warehouse(place,day,revision,state) VALUES(?,?,0,?)",place,day,JSON.stringify(seed)).run();
    continue;
   }
@@ -32,7 +32,8 @@ export async function saveTrade(db,row,hero,trade,now){
  const warehouse=await get(db,place);
  if(!warehouse||warehouse.day!==day||warehouse.revision!==revision)return false;
  const state=JSON.parse(warehouse.state),key=stockKey(shop,item);
- if(!Object.hasOwn(state.counts,key))return false;
+ if(!Object.hasOwn(state.counts,key))state.counts[key]=seedWarehouse(place,day).counts[key];
+ if(!Number.isFinite(state.counts[key]))return false;
  state.counts[key]+=nextDelta-delta;
  const update=q(db,`UPDATE users SET state=?,version=version+1,seen=? WHERE id=? AND version=?
   AND EXISTS (SELECT 1 FROM market_warehouse WHERE place=? AND day=? AND revision=?)`,

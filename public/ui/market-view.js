@@ -7,7 +7,7 @@ export function marketItems(hero,merchant,place,{marketSearch,marketCategory,now
  const categories={weapons:"Оружие",equipment:"Одежда и броня",potions:"Зелья",food:"Пища",ingredients:"Ингредиенты",materials:"Материалы",books:"Книги",misc:"Прочее"};
  const query=marketSearch.trim().toLocaleLowerCase("ru"),time=now(),hours=shopHours(merchant,time);
  const deltas=market?.place===place&&market.day===economyDay(time)?market.deltas:{};
- const header='<div class="settlement-service"><b>'+(hours.available?"Открыто":"Закрыто")+'</b><span>'+hoursText(hours)+' · Общий склад</span></div>';
+ const header='<div class="settlement-service"><b>'+(hours.available?"Открыто":"Закрыто")+'</b><span>'+hoursText(hours)+' · Постоянный общий склад</span></div>';
  const list=goods.filter(g=>shopAllows(merchant,g)&&(marketCategory==="all"||g.category===marketCategory)&&g.name.toLocaleLowerCase("ru").includes(query));
  return header+(list.length?Object.entries(categories).map(([id,name])=>{
  const items=list.filter(g=>g.category===id);

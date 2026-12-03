@@ -20,7 +20,7 @@ export function seedWarehouse(place,day){
 // counts exclude deliveries occurring during the current day; these are added at read time.
 // A negative stored count can represent purchases against that day's arriving cargo.
 export function warehouseDeltas(place,warehouse,day){
- return Object.fromEntries(entries(place).map(({shop,item,key})=>[key,warehouse.counts[key]-stockBase(place,shop,item,day*CARAVAN_DAY)]));
+ return Object.fromEntries(entries(place).map(({shop,item,key})=>[key,(warehouse.counts[key]??stockBase(place,shop,item,day*CARAVAN_DAY))-stockBase(place,shop,item,day*CARAVAN_DAY)]));
 }
 export function dailyWarehouse(place,warehouse,day){
  const now=day*CARAVAN_DAY,prevEnd=now-1,profile=economyProfiles[place],population=npcsAt(place).length;
@@ -52,6 +52,7 @@ export function dailyWarehouse(place,warehouse,day){
 export function advanceWarehouse(place,state,fromDay,toDay){
  let next=state;
  // Long-offline catch-up is deliberately bounded, preserving the previous inventory as starting stock.
+ if(toDay-fromDay>MAX_CATCHUP_DAYS){next=dailyWarehouse(place,next,fromDay+1);}
  for(let day=Math.max(fromDay+1,toDay-MAX_CATCHUP_DAYS+1);day<=toDay;day++)next=dailyWarehouse(place,next,day);
  return next;
 }
