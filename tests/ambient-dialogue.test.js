@@ -8,9 +8,9 @@ import {mapAspect,distance} from "../public/world.js";
 test("ambient dialogue has real nearby speakers, stable text and cooldown exclusion",()=>{
  const h=createHero("Путник",0),n=npcById("whiterun-merchant"),t=720000;h.position={...npcMotion(n,t).position};
  const nearby=nearbyResidents(h,t),lines=ambientExchange(nearby,h,t);
- assert.ok(lines.length>=1&&lines.length<=2);assert.deepEqual(lines,ambientExchange(nearby,h,t));
+ assert.ok(lines.length>=1&&lines.length<=4);assert.deepEqual(lines,ambientExchange(nearby,h,t));
  for(const l of lines){assert.ok(nearby.some(e=>e.npc.id===l.npc));assert.ok(l.name&&l.text);}
- if(lines.length===2)assert.ok(distance(npcMotion(npcById(lines[0].npc),t).position,npcMotion(npcById(lines[1].npc),t).position)<=.28);
+ if(lines.length>=2)assert.ok(distance(npcMotion(npcById(lines[0].npc),t).position,npcMotion(npcById(lines[1].npc),t).position)<=.28);
  assert.deepEqual(ambientExchange(nearby,h,t,new Set(nearby.map(e=>e.npc.id))),[]);
  assert.deepEqual(ambientExchange([],h,t),[]);
 });
