@@ -9,7 +9,8 @@ export function createNpcMap({layer,terrain,now,enabled}){
   previous=time;lastZoom=zoom;lastEnabled=active;
   layer.hidden=!active;
   if(!active)return;
-  const entries=npcMapEntries(time,zoom),wanted=new Set(entries.map(e=>e.id));
+  const bounds=layer.getBoundingClientRect(),width=document.documentElement.clientWidth,height=document.documentElement.clientHeight;
+  const entries=npcMapEntries(time,zoom).filter(e=>{if(e.kind==="cluster"||e.travelling)return true;const x=bounds.left+bounds.width*e.position.x/100,y=bounds.top+bounds.height*e.position.y/100;return x>=-100&&x<=width+100&&y>=-100&&y<=height+100;}),wanted=new Set(entries.map(e=>e.id));
   for(const [id,node] of nodes)if(!wanted.has(id)){node.remove();nodes.delete(id);}
   for(const entry of entries){
    let node=nodes.get(entry.id);
@@ -30,7 +31,7 @@ export function createNpcMap({layer,terrain,now,enabled}){
     node.setAttribute("aria-label",entry.name+": жители "+entry.count+" из "+entry.total+". Приблизить");
    }else{
     mark.textContent=entry.travelling?"◇":entry.moving?"›":"•";
-    node.classList.toggle("travelling",!!entry.travelling);node.classList.toggle("guest",!!entry.guest);
+    node.classList.toggle("travelling",!!entry.travelling);node.classList.toggle("guest",!!entry.guest);node.classList.toggle("migrant",!!entry.trip?.migration);
     label.textContent=entry.name+" · "+(entry.travelling?entry.location:entry.activity);
     node.classList.toggle("moving",entry.moving);node.classList.toggle("resting",!entry.available);
     node.setAttribute("aria-label",entry.name+", "+entry.role+", "+entry.activity);

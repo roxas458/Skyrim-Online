@@ -73,3 +73,7 @@ appearance-presets.js builds deterministic style presets; creator.js shares one 
 ## Character Visual Overhaul (0.8.9)
 
 portrait-materials.js encapsulates SVG paint definitions, textures, and clipped decorative geometry. avatar.js keeps the existing cosmetic silhouette logic and unique per-instance SVG IDs. creator.js owns preview-only lighting/motion state; creator.css handles optional CSS animation and reduced-motion preferences. No change to appearance serialization or server game state.
+
+## Dynamic Population (0.9.0)
+
+public/data/npcs/population.js adds stable generated roster and profession data. npcs.js indexes by id and home; npc-travel.js shares the same route interpolation for seasonal migration with longer visits and work schedules. Warehouse uses actual presence at daily rollover. npc-appearance.js generates stable cosmetic portraits from resident IDs; population-view.js handles pagination and profession summaries. Map UI culls local offscreen markers. Existing persisted NPC memory stays keyed by immutable IDs, no new migration.
