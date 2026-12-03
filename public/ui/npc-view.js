@@ -5,6 +5,7 @@ import {npcMotion,npcsPresent} from "../npc-movement.js";
 import {advancedDialogue,dialogueJournal} from "./dialogue-view.js";
 import {residentPortrait,populationPage,residentFilters,residentPagination} from "./population-view.js";
 import {familyPanel} from "./household-view.js";
+import {interactionState,TALK_RADIUS} from "../proximity.js";
 const timeText=n=>String(n).padStart(2,"0")+":00";
 export function tripDetails(npc,m,esc,btn){
  if(!m.trip)return "";
@@ -22,18 +23,19 @@ export function npcDialog(key,{hero,now,esc,btn,shell,notify,show}){
   if(!list.length&&!away.length)return notify("Здесь нет жителей.",true);
   const [,role="all",index="0"]=key.split(":"),page=populationPage(list,role,Number(index));
   shell("Жители · "+place.name,'<div class="npc-world-clock"><span>Местное время</span><strong>'+timeText(climate(time).hour)+'</strong><span>'+list.length+' сейчас в поселении</span></div>'+residentFilters(page,esc,btn)+'<div class="npc-list">'+page.items.map(n=>{
-   const s=npcMotion(n,time),m=memoryFor(hero,n.id);
-   return '<button class="npc-row" data-do="npc:'+n.id+'">'+residentPortrait(n,esc)+'<span class="npc-info"><b>'+esc(n.name)+'</b><small>'+esc(n.migration?(s.guest?"Сезонный работник · "+roles[n.role].name:roles[n.role].name):n.travel?(s.guest?"Гость":"Путешественник"):roles[n.role].name)+' · '+esc(s.location)+'</small><small>'+esc(s.activity)+'</small></span><span class="npc-status '+(s.available?"available":"")+'">'+(s.available?esc(trustName(m.trust)):"Отдыхает")+'</span></button>';
+   const s=npcMotion(n,time),m=memoryFor(hero,n.id),near=interactionState(hero,n,time,s).canTalk;
+   return '<button class="npc-row" data-do="npc:'+n.id+'">'+residentPortrait(n,esc)+'<span class="npc-info"><b>'+esc(n.name)+'</b><small>'+esc(n.migration?(s.guest?"Сезонный работник · "+roles[n.role].name:roles[n.role].name):n.travel?(s.guest?"Гость":"Путешественник"):roles[n.role].name)+' · '+esc(s.location)+'</small><small>'+esc(s.activity)+'</small></span><span class="npc-status '+(s.available?"available":"")+'">'+(s.available?(near?"Рядом · "+esc(trustName(m.trust)):"Подойти"):"Отдыхает")+'</span></button>';
   }).join("")+'</div>'+residentPagination(page,btn)+(away.length?'<h3>В отъезде · '+away.length+'</h3>'+away.map(n=>{const m=npcMotion(n,time);return '<div class="row"><span>'+esc(n.name)+' · '+esc(m.location)+'</span>'+btn("Найти","npc-map:"+n.id)+'</div>';}).join(""):"")+'<div class="dlg-actions">'+btn("Обновить список","npc-list")+btn("Закрыть","close")+'</div>',"Живой мир");
   return;
  }
  const npc=npcById(key.slice(4));
  if(!npc)return notify("Житель не найден.",true);
- const s=npcMotion(npc,time),m=memoryFor(hero,npc.id),task=npcTask(npc);
+ const s=npcMotion(npc,time),m=memoryFor(hero,npc.id),task=npcTask(npc),proximity=interactionState(hero,npc,time,s);
  if(s.place!==place.id)return npcMapDialog(npc.id,{hero,now,esc,btn,shell,notify,show});
  let body='<div class="npc-dossier">'+residentPortrait(npc,esc,true)+'<div><div class="kicker">'+esc(roles[npc.role].name)+'</div><p>'+esc(npc.bio||roles[npc.role].bio)+'</p><small>'+esc(s.location)+' · '+esc(s.activity)+'</small></div></div><div class="npc-trust"><span>Отношения · '+esc(trustName(m.trust))+'</span><span>'+m.trust+' / 20</span><div><i style="width:'+m.trust*5+'%"></i></div></div>';
  body+=tripDetails(npc,s,esc,btn)+familyPanel(npc,time,esc,btn);
  if(!s.available)body+='<p>Сейчас житель отдыхает. В следующий раз будет доступен с '+timeText(s.until)+'.</p>';
+ else if(!proximity.canTalk)body+='<div class="npc-proximity-note"><h3>Подойди ближе</h3><p>Разговор и передача предметов доступны только рядом с жителем.</p>'+(proximity.canApproach?btn("Подойти к жителю","npc-approach:"+npc.id,"btn"):"")+btn("Найти на карте","npc-locate:"+npc.id)+'</div>';
  else {
   body+=advancedDialogue(hero,npc,esc,btn,time);
   body+='<details class="npc-quick"><summary>Короткие вопросы</summary><div class="npc-speech">«'+esc(npcReply(npc,m,m.lastTopic||"greeting"))+'»</div><div class="npc-topics">'+Object.entries(topics).map(([id,name])=>btn(name,"npc-talk:"+npc.id+":"+id)).join("")+'</div></details>';
@@ -46,7 +48,7 @@ export function npcDialog(key,{hero,now,esc,btn,shell,notify,show}){
    body+='</div>';
   }
  }
- if(npc.legacy&&s.available)body+='<div class="dlg-actions">'+btn("Городское поручение","talk")+'</div>';
+ if(npc.legacy&&proximity.canTalk)body+='<div class="dlg-actions">'+btn("Городское поручение","talk")+'</div>';
  body+='<div class="dlg-actions">'+btn("К списку жителей","npc-list")+'</div>';
  shell(npc.name,body,place.name+(s.guest&&npc.migration?" · Сезонный работник":s.guest?" · Гость":npc.travel?" · Путешественник":" · Житель"));
 }
@@ -61,9 +63,9 @@ export function npcJournal(hero,esc,btn,now=Date.now){
 export function npcMapDialog(id,ctx){
  const {hero,now,esc,btn,shell,notify}=ctx,npc=npcById(id);
  if(!npc)return notify("Житель не найден.",true);
- const m=npcMotion(npc,now()),local=currentLocation(hero);
+ const m=npcMotion(npc,now()),local=currentLocation(hero),proximity=interactionState(hero,npc,now(),m);
  if(m.place&&local?.id===m.place)return npcDialog("npc:"+id,ctx);
  const p=location(m.place||npc.place);
  const description=m.travelling?"Житель сейчас в дороге. Поговорить можно после прибытия.":"Чтобы поговорить с жителем, сначала доберись до поселения, где он находится.";
- shell(npc.name,'<div class="npc-dossier">'+residentPortrait(npc,esc,true)+'<div><div class="kicker">'+esc(npc.migration?"Сезонный работник · "+roles[npc.role].name:npc.travel?"Путешественник":roles[npc.role].name)+'</div><p>'+esc(npc.bio||roles[npc.role].bio)+'</p><small>'+esc(m.travelling?m.location:p.name+' · '+m.activity)+'</small></div></div>'+tripDetails(npc,m,esc,btn)+familyPanel(npc,now(),esc,btn)+'<p>'+description+'</p><div class="dlg-actions">'+(!m.travelling?btn("К поселению","locate:"+p.id,"btn"):"")+btn("Закрыть","close")+'</div>',"Жители Скайрима");
+ shell(npc.name,'<div class="npc-dossier">'+residentPortrait(npc,esc,true)+'<div><div class="kicker">'+esc(npc.migration?"Сезонный работник · "+roles[npc.role].name:npc.travel?"Путешественник":roles[npc.role].name)+'</div><p>'+esc(npc.bio||roles[npc.role].bio)+'</p><small>'+esc(m.travelling?m.location:p.name+' · '+m.activity)+'</small></div></div>'+tripDetails(npc,m,esc,btn)+familyPanel(npc,now(),esc,btn)+'<p>'+description+'</p><div class="dlg-actions">'+(proximity.near&&hero?.journey?btn("Остановиться и поговорить","npc-interact:"+npc.id,"btn"):proximity.canApproach?btn("Подойти к жителю","npc-approach:"+npc.id,"btn"):!m.travelling?btn("К поселению","locate:"+p.id,"btn"):"")+btn("Закрыть","close")+'</div>',"Жители Скайрима");
 }

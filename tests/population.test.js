@@ -31,5 +31,5 @@ test("seasonal worker dialogue and memory follow actual settlement",()=>{
  const n=npcs.find(n=>n.migration&&n.place==="riverwood"),p=npcTravelPlan(n),h=createHero("Путник",0);let t=10*TRAVEL_CYCLE+p.arrive-p.offset;
  while(!npcMotion(n,t).available)t+=60000;
  h.position=pointOf(location(p.from));assert.throws(()=>act(h,{type:"npc-talk",npc:n.id,topic:"greeting"},t),/другом/);
- h.position=pointOf(location(p.to));act(h,{type:"npc-talk",npc:n.id,topic:"greeting"},t);assert.equal(memoryFor(h,n.id).trust,1);
+ h.position=pointOf(npcMotion(n,t).position);act(h,{type:"npc-talk",npc:n.id,topic:"greeting"},t);assert.equal(memoryFor(h,n.id).trust,1);
 });

@@ -1,6 +1,7 @@
 import {currentLocation} from "../../public/world.js";
 import {npcById,memoryFor,npcTask,topics,worldDay} from "../../public/npcs.js";
 import {npcMotion} from "../../public/npc-movement.js";
+import {interactionState} from "../../public/proximity.js";
 import {availableCount} from "../../public/settlements.js";
 import {dialogueTransition} from "../../public/dialogue.js";
 import {check,log} from "./core.js";
@@ -13,6 +14,7 @@ export function npcAction(h,action,now){
  check(!motion.travelling,"Житель сейчас в дороге. Встреться с ним после прибытия.",409);
  check(!h.journey&&currentLocation(h)?.id===motion.place,"Житель сейчас в другом поселении.",409);
  check(motion.available,"Житель сейчас отдыхает. Возвращайся позже.",409);
+ check(interactionState(h,npc,now,motion).canTalk,"Подойди ближе к жителю.",409);
  const m={...memoryFor(h,npc.id)};
  if(t==="npc-dialogue"){
   check(typeof action.choice==="string","Неизвестный ответ.");

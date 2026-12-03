@@ -4,10 +4,11 @@ import {createHero,act,arrive} from "../src/game.js";
 import {npcs,npcsAt,npcById,npcSchedule,memoryFor,npcTask,worldDay,trustName} from "../public/npcs.js";
 import {cities,location,pointOf,goods} from "../public/world.js";
 import {sites} from "../public/locations.js";
+import {npcMotion} from "../public/npc-movement.js";
 import {npcDialog,npcJournal} from "../public/ui/npc-view.js";
 const noon=12*60000,night=3*60000;
 const id="whiterun-merchant",npc=npcById(id);
-function talk(h,time=noon,topic="greeting"){act(h,{type:"npc-talk",npc:id,topic},time);}
+function talk(h,time=noon,topic="greeting"){if(!h.journey&&h.place==="whiterun"&&h.position.x===location("whiterun").x)h.position=pointOf(npcMotion(npc,noon).position);act(h,{type:"npc-talk",npc:id,topic},time);}
 test("unique residents, valid settlements, tasks and synchronized schedules",()=>{
  assert.equal(new Set(npcs.map(n=>n.id)).size,npcs.length);
  for(const p of [...cities,...sites.filter(s=>s.type==="village")])assert.ok(npcsAt(p.id).length>=3);
@@ -27,7 +28,7 @@ test("sleep, wrong location, unknown topics and traveling are rejected",()=>{
  act(h,{type:"travel",to:"riverwood"},noon);assert.throws(()=>talk(h,noon+1));arrive(h,h.journey.end);assert.throws(()=>talk(h,noon+1440000));
 });
 test("village interaction works without city privileges and old saves migrate",()=>{
- const h=createHero("Путник",0);delete h.npcMemory;h.position=pointOf(location("riverwood"));const n=npcsAt("riverwood")[0];act(h,{type:"npc-talk",npc:n.id,topic:"greeting"},noon);assert.equal(h.npcMemory[n.id].meetings,1);assert.throws(()=>act(h,{type:"buy",item:"bread"},noon));
+ const h=createHero("Путник",0);delete h.npcMemory;h.position=pointOf(location("riverwood"));const n=npcsAt("riverwood")[0];h.position=pointOf(npcMotion(n,noon).position);act(h,{type:"npc-talk",npc:n.id,topic:"greeting"},noon);assert.equal(h.npcMemory[n.id].meetings,1);assert.throws(()=>act(h,{type:"buy",item:"bread"},noon));
 });
 test("NPC views render list, biography and journal",()=>{
  const h=createHero("Путник",0);talk(h);let html="";

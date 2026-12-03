@@ -32,7 +32,7 @@ test("household demand is bounded by occupied homes and does not apply to other 
 test("family dialogue follows server transitions and no remote action is granted",()=>{
  const h=createHero("Путник",0),n=npcById("whiterun-population-00"),t=12*H;
  assert.ok(dialogueView(h,n).choices.some(c=>c.id==="family"));
- act(h,{type:"npc-dialogue",npc:n.id,choice:"family"},t);
+ h.position={...npcMotion(n,t).position};act(h,{type:"npc-dialogue",npc:n.id,choice:"family"},t);
  assert.ok(dialogueView(h,n).line.includes(householdFor(n.id).name));
  assert.throws(()=>act(h,{type:"npc-dialogue",npc:"riften-population-00",choice:"family"},t));
 });

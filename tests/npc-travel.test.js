@@ -56,7 +56,7 @@ test("server allows conversation and task delivery at the guest settlement only"
  let t=absolute(p,p.arrive);while(!npcMotion(n,t).available)t+=60000;
  assert.ok(t<absolute(p,p.returnAt));
  h.position=pointOf(location(p.from));assert.throws(()=>act(h,{type:"npc-talk",npc:n.id,topic:"greeting"},t),/другом/);
- h.position=pointOf(location(p.to));act(h,{type:"npc-talk",npc:n.id,topic:"greeting"},t);
+ h.position=pointOf(npcMotion(n,t).position);act(h,{type:"npc-talk",npc:n.id,topic:"greeting"},t);
  act(h,{type:"npc-accept",npc:n.id},t);h.inventory[task.item]=task.quantity;
  act(h,{type:"npc-deliver",npc:n.id},t);assert.equal(memoryFor(h,n.id).task,"done");
  assert.throws(()=>act(h,{type:"npc-talk",npc:n.id,topic:"greeting"},absolute(p,p.returnAt+1000)),/дороге/);
