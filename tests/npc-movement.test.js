@@ -47,5 +47,5 @@ test("remote map inspection is read only; local conversation is still authoritat
  const ctx={hero,now:()=>12*H,esc:String,btn:(label,key)=>label+":"+key,shell:(title,body)=>{html=title+body;},notify:()=>{throw Error("unexpected notification")}};
  npcMapDialog("riften-merchant",ctx);assert.ok(html.includes("locate:riften"));assert.ok(!html.includes("npc-talk:"));
  assert.throws(()=>act(hero,{type:"npc-talk",npc:"riften-merchant",topic:"greeting"},12*H));
- npcMapDialog(npc.id,ctx);assert.ok(html.includes("npc-talk:"+npc.id));assert.throws(()=>act(hero,{type:"npc-talk",npc:npc.id,topic:"greeting"},22*H));
+ npcMapDialog(npc.id,ctx);assert.ok(html.includes("npc-approach:"+npc.id));assert.ok(!html.includes("npc-talk:"));hero.position={...npcMotion(npc,12*H).position};npcMapDialog(npc.id,ctx);assert.ok(html.includes("npc-talk:"+npc.id));assert.throws(()=>act(hero,{type:"npc-talk",npc:npc.id,topic:"greeting"},22*H));
 });

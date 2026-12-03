@@ -16,6 +16,8 @@ import {survivalEnabled,survivalCanSprint} from "./survival.js";
 import {survivalMeters,survivalDialog} from "./ui/survival-view.js";
 import {npcById} from "./npcs.js";
 import {npcMotion} from "./npc-movement.js";
+import {interactionState,nearbyResidents,TALK_RADIUS} from "./proximity.js";
+import {createEncounterHud} from "./ui/encounter-hud.js";
 import {renderProfile} from "./ui/profile-view.js";
 import {renderPlayers} from "./ui/player-view.js";
 import {request,createConnection} from "./net/client.js";
@@ -149,7 +151,8 @@ function choose(id) {
   locationOpen=true;
   renderMap();
 }
-const npcMap=createNpcMap({layer:$("#npc-layer"),terrain:$("#terrain"),now,enabled:()=>preferences.npcMarkers});
+const encounterHud=createEncounterHud({root:$("#encounter-overlay"),rings:$("#interaction-rings"),hero:h,now,visible:()=>!titleOpen&&page==="atlas"&&!menuOpen&&!$("#modal").open,preferences:()=>preferences});
+const npcMap=createNpcMap({layer:$("#npc-layer"),terrain:$("#terrain"),now,enabled:()=>preferences.npcMarkers,speaker:encounterHud.speaker});
 const caravanMap=createCaravanMap({layer:$("#caravan-layer"),now,enabled:()=>preferences.caravanMarkers});
 const {renderMap,directoryBody}=createMapView({$,h,now,getSelected:()=>selected,getState:()=>state,esc,btn,note,atCity,syncLocationPanel,tick});
 function syncLocationPanel(){
@@ -186,7 +189,7 @@ function applyPreferences(){
 }
 function persistPreferences(next){try{preferences=saveSettings(window.localStorage,next);}catch{preferences={...next};}applyPreferences();}
 function settingsDialog(){
- shell("Настройки",'<form id="settings-form" class="title-settings-form"><h3>Изображение</h3><label class="setting-line"><span>Анимация тумана</span><input type="checkbox" name="fog" '+(preferences.fog?"checked":"")+'></label><label class="setting-line"><span>Названия локаций</span><input type="checkbox" name="labels" '+(preferences.labels?"checked":"")+'></label><label class="setting-line"><span>Торговые пути</span><input type="checkbox" name="routes" '+(preferences.routes?"checked":"")+'></label><label class="setting-line"><span>Жители на карте</span><input type="checkbox" name="npcMarkers" '+(preferences.npcMarkers?"checked":"")+'></label><label class="setting-line"><span>Караваны на карте</span><input type="checkbox" name="caravanMarkers" '+(preferences.caravanMarkers?"checked":"")+'></label><label>Яркость карты <output id="brightness-value">'+preferences.brightness+'%</output><input name="brightness" type="range" min="70" max="130" step="5" value="'+preferences.brightness+'"></label><div class="dlg-actions"><button class="btn" type="submit">Применить</button><button type="button" class="outline" data-do="title-defaults">По умолчанию</button><button type="button" class="outline" data-do="title-fullscreen">Полный экран</button></div></form><p class="subtle">Настройки сохраняются в этом браузере. Esc — меню, M — карта, F11 — полный экран.</p>',"Skyrim Online · "+GAME_VERSION);
+ shell("Настройки",'<form id="settings-form" class="title-settings-form"><h3>Изображение</h3><label class="setting-line"><span>Анимация тумана</span><input type="checkbox" name="fog" '+(preferences.fog?"checked":"")+'></label><label class="setting-line"><span>Названия локаций</span><input type="checkbox" name="labels" '+(preferences.labels?"checked":"")+'></label><label class="setting-line"><span>Торговые пути</span><input type="checkbox" name="routes" '+(preferences.routes?"checked":"")+'></label><label class="setting-line"><span>Жители на карте</span><input type="checkbox" name="npcMarkers" '+(preferences.npcMarkers?"checked":"")+'></label><label class="setting-line"><span>Караваны на карте</span><input type="checkbox" name="caravanMarkers" '+(preferences.caravanMarkers?"checked":"")+'></label><h3>Живой мир</h3><label class="setting-line"><span>Субтитры NPC</span><input type="checkbox" name="subtitles" '+(preferences.subtitles?"checked":"")+'></label><label class="setting-line"><span>Голоса NPC (если есть локальный русский голос)</span><input type="checkbox" name="npcVoices" '+(preferences.npcVoices?"checked":"")+'></label><label class="setting-line"><span>Радиусы взаимодействия</span><input type="checkbox" name="interactionRadius" '+(preferences.interactionRadius?"checked":"")+'></label><label>Яркость карты <output id="brightness-value">'+preferences.brightness+'%</output><input name="brightness" type="range" min="70" max="130" step="5" value="'+preferences.brightness+'"></label><div class="dlg-actions"><button class="btn" type="submit">Применить</button><button type="button" class="outline" data-do="title-defaults">По умолчанию</button><button type="button" class="outline" data-do="title-fullscreen">Полный экран</button></div></form><p class="subtle">Настройки сохраняются в этом браузере. Esc — меню, M — карта, F11 — полный экран.</p>',"Skyrim Online · "+GAME_VERSION);
 }
 function renderHeader() {
   const cl = state.climate;
@@ -439,6 +442,9 @@ async function dispatch(key) {
   if(key==="survival-toggle"){await action("survival-mode",{enabled:!survivalEnabled(hero)});return show("survival");}
   if(key==="survival-camp"){await action("camp-rest");return show("survival");}
   if(key.startsWith("survival-food:")){await action("consume",{item:key.slice(14)});return show("survival");}
+  if(key==="nearby-talk"){const e=nearbyResidents(hero,now(),TALK_RADIUS)[0];if(!e)return notify("Рядом нет свободного жителя.",true);return dispatch("npc-interact:"+e.npc.id);}
+  if(key.startsWith("npc-interact:")){const id=key.slice(13),npc=npcById(id);if(!npc)return;const s=interactionState(hero,npc,now());if(!s.near)return show("npc-map:"+id);if(hero.journey){if(hero.journey.end>now())await action("stop");else await refresh();}return show("npc-map:"+id);}
+  if(key.startsWith("npc-approach:")){const id=key.slice(13);await action("approach-npc",{npc:id});close();go("atlas");locationOpen=false;syncLocationPanel();focusPoint(worldPosition(h(),now()),10);notify("Подходишь к жителю");return;}
   if(key==="npc-list"||key.startsWith("npc-list:")||key.startsWith("npc:"))return show(key);
   if(["npc-talk:","npc-accept:","npc-deliver:","npc-dialogue:"].some(prefix=>key.startsWith(prefix))){const [type,npc,topic]=key.split(":");await action(type,{npc,topic,choice:topic});show("npc:"+npc);if(type==="npc-deliver")notify("Просьба выполнена. Доверие выросло!");return;}
   if(key.startsWith("favorite:")){await action("favorite",{item:key.slice(9)});redrawInventory();return;}
@@ -571,7 +577,7 @@ document.addEventListener("submit", (e) => {
       notify("Добро пожаловать, " + h().name);
       if(openChat)show("chat");
     } else if(f.id==="settings-form"){
-      persistPreferences({fog:data.has("fog"),labels:data.has("labels"),routes:data.has("routes"),npcMarkers:data.has("npcMarkers"),caravanMarkers:data.has("caravanMarkers"),brightness:Number(data.get("brightness"))});close();notify("Настройки сохранены");
+      persistPreferences({fog:data.has("fog"),labels:data.has("labels"),routes:data.has("routes"),npcMarkers:data.has("npcMarkers"),caravanMarkers:data.has("caravanMarkers"),subtitles:data.has("subtitles"),npcVoices:data.has("npcVoices"),interactionRadius:data.has("interactionRadius"),brightness:Number(data.get("brightness"))});close();notify("Настройки сохранены");
     } else if (f.id === "faction-form") {
       await action("join", { faction: data.get("faction") });
       close();
@@ -617,7 +623,7 @@ async function toggleFullscreen() {
 }
 $("#expand").onclick=toggleFullscreen;
 $("#online").onclick = () => show("chat");
-document.addEventListener("keydown",e=>{if(e.target.closest?.("input,textarea,select")||$("#modal").open||e.repeat||titleOpen)return;if(e.key==="Escape"){if(page!=="atlas")go("atlas");else if(menuOpen){menuOpen=false;syncMenu();}else if(locationOpen){locationOpen=false;syncLocationPanel();}else{menuOpen=true;syncMenu();}}else if(e.key.toLowerCase()==="m"||e.key.toLowerCase()==="ь"){go("atlas");}});
+document.addEventListener("keydown",e=>{if(e.target.closest?.("input,textarea,select")||$("#modal").open||e.repeat||titleOpen)return;if(e.key==="Escape"){if(page!=="atlas")go("atlas");else if(menuOpen){menuOpen=false;syncMenu();}else if(locationOpen){locationOpen=false;syncLocationPanel();}else{menuOpen=true;syncMenu();}}else if(e.key.toLowerCase()==="m"||e.key.toLowerCase()==="ь"){go("atlas");}else if(!menuOpen&&page==="atlas"&&(e.key.toLowerCase()==="e"||e.key.toLowerCase()==="у")){e.preventDefault();run(()=>dispatch("nearby-talk"));}});
 window.addEventListener("resize", transform);
 renderMap();
 applyPreferences();
@@ -628,5 +634,5 @@ focusPoint(location(selected));
 refresh().catch(() => {titleReady=true;renderHeader();notify("Связь с миром прервана. Пробуем снова.", true);});
 connect();
 setInterval(tick, 500);
-function frame(){if(!titleOpen){drawPlayers();if(page==="atlas"){npcMap.render();caravanMap.render();}}requestAnimationFrame(frame);}
+function frame(){encounterHud.render();if(!titleOpen){drawPlayers();if(page==="atlas"){npcMap.render();caravanMap.render();}}requestAnimationFrame(frame);}
 requestAnimationFrame(frame);

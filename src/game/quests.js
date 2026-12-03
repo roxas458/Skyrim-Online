@@ -1,9 +1,12 @@
 import {city, cities, goods, reward, cityContract, contractDay} from "../../public/world.js";
 import {check,log} from "./core.js";
+import {npcById} from "../../public/npcs.js";
+import {interactionState} from "../../public/proximity.js";
 export function questsAction(h,action,now,c){
  const t=action.type;
  if(!["talk","accept","deliver","contract","gather"].includes(t))return null;
   if(t==="talk"){
+    const npc=npcById(c.id+"-resident");check(npc&&interactionState(h,npc,now).canTalk,"Подойди ближе к жителю.",409);
     if (!h.talked.includes(c.id)) h.talked.push(c.id);
   } else if (t === "accept") {
     check(

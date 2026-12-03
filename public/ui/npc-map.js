@@ -1,7 +1,7 @@
 import {npcMapEntries,npcAnchors} from "../npc-movement.js";
 import {households} from "../households.js";
 // Reuse DOM nodes, update at 10 Hz. No NPC-specific network requests.
-export function createNpcMap({layer,terrain,now,enabled}){
+export function createNpcMap({layer,terrain,now,enabled,speaker=()=>null}){
  const nodes=new Map();
  let previous=-Infinity,lastZoom=0,lastEnabled=null;
  function render(force=false){
@@ -37,7 +37,7 @@ export function createNpcMap({layer,terrain,now,enabled}){
     mark.textContent=entry.travelling?"◇":entry.moving?"›":"•";
     node.classList.toggle("travelling",!!entry.travelling);node.classList.toggle("guest",!!entry.guest);node.classList.toggle("migrant",!!entry.trip?.migration);
     label.textContent=entry.name+" · "+(entry.travelling?entry.location:entry.activity);
-    node.classList.toggle("moving",entry.moving);node.classList.toggle("resting",!entry.available);
+    node.classList.toggle("speaking",entry.id===speaker());node.classList.toggle("moving",entry.moving);node.classList.toggle("resting",!entry.available);
     node.setAttribute("aria-label",entry.name+", "+entry.role+", "+entry.activity);
    }
   }

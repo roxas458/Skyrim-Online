@@ -60,7 +60,7 @@ export function renderDialog(key,ctx) {
         '</p><div class="dlg-actions">' +
         btn("Жизнь города","settlement:"+local.id,"btn","compass") +
         btn("Жители города · "+npcsAt(local.id).length, "npc-list", "outline", "chat") +
-        btn("Городское поручение · " + local.npc, "talk", "outline", "chat") +
+        btn("Городское поручение · " + local.npc, "npc:" + local.id + "-resident", "outline", "chat") +
         btn("Торговцы и магазины", "market", "outline", "coin") +
         btn(inns[local.id][0], "inn", "outline", "moon") +
         btn("Наставники", "trainers", "outline", "book") +
