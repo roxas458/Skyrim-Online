@@ -1,3 +1,4 @@
+import {visibleAtlasPins} from "./atlas-detail.js";
 import {createMapQuality} from "./ui/map-quality.js";
 import {boundaryMarkup} from "./hold-boundaries.js";
 import {followerDirectory} from "./ui/follower-view.js";
@@ -130,7 +131,9 @@ const terrainImage=$("#terrain > img");
 const mapQuality=createMapQuality({image:terrainImage,warning:$("#map-warning"),status:$("#map-quality-status")});
 $("#hold-layer").innerHTML=boundaryMarkup();
 const h = () => state.hero;
-const {transform,focusPoint,focusPin,focusSelected}=createMapController({$,h,now,onViewport:mapQuality.update,getSelected:()=>selected,isBlocked:()=>!!h()?.interior||crossOpen||menuOpen||page!=="atlas"||titleOpen,onWalk:point=>run(async()=>{if(!h())return show("register");await action("walk",{point});locationOpen=false;syncLocationPanel();})});
+let atlasViewport=null;
+function syncAtlasDetail(view=atlasViewport){if(!view)return;atlasViewport=view;const nodes=[...$("#pins").querySelectorAll("[data-city]")],entries=nodes.map(n=>location(n.dataset.city)).filter(Boolean).map(p=>({...p,type:p.type||"capital"})),filtered=$("#site-filter").value!=="all"||$("#hold-filter").value!=="all";const shown=visibleAtlasPins(entries,view,{selected,filtered,known:h()?.discovered||[]});for(const n of nodes)n.hidden=!shown.has(n.dataset.city);$("#atlas-pin-count").textContent="В области карты: "+shown.size+" / "+entries.length+" · всего "+(sites.length+cities.length);}
+const {transform,focusPoint,focusPin,focusSelected}=createMapController({$,h,now,onViewport:view=>{mapQuality.update(view);syncAtlasDetail(view);},getSelected:()=>selected,isBlocked:()=>!!h()?.interior||crossOpen||menuOpen||page!=="atlas"||titleOpen,onWalk:point=>run(async()=>{if(!h())return show("register");await action("walk",{point});locationOpen=false;syncLocationPanel();})});
 const btn = (label, action, style = "outline", symbol = "") =>
   '<button class="' +
   style +
@@ -174,7 +177,7 @@ const roadEncounterMap=createRoadEncounterMap({layer:$("#road-encounter-layer"),
 const npcMap=createNpcMap({layer:$("#npc-layer"),terrain:$("#terrain"),now,enabled:()=>preferences.npcMarkers,speaker:encounterHud.speaker});
 const caravanMap=createCaravanMap({layer:$("#caravan-layer"),now,enabled:()=>preferences.caravanMarkers});
 const interiorView=createInteriorView({root:$("#interior-world"),pins:$("#building-layer"),terrain:$("#terrain"),hero:h,visitors:()=>state.visitors,partyIds:()=>state.coop?.party?.members.map(m=>m.id)||[],now,esc,visible:()=>!titleOpen&&page==="atlas",selected:()=>selected,walk:point=>run(()=>action("interior-walk",{point})),speaker:encounterHud.speaker});
-const {renderMap,directoryBody}=createMapView({$,h,now,getSelected:()=>selected,getState:()=>state,esc,btn,note,atCity,syncLocationPanel,tick});
+const {renderMap,directoryBody}=createMapView({$,h,now,getSelected:()=>selected,getState:()=>state,esc,btn,note,atCity,syncLocationPanel,tick,onPins:()=>syncAtlasDetail()});
 function syncLocationPanel(){
  $("#location").hidden=!locationOpen;
  $("#toggle-location").setAttribute("aria-expanded",String(locationOpen));
@@ -860,6 +863,8 @@ $("#show-wildlife").onchange=()=>wildlifeMap.render(true);
 $("#show-caravans").onchange=e=>persistPreferences({...preferences,caravanMarkers:e.target.checked});
 $("#show-routes").onchange = (e) => persistPreferences({...preferences,routes:e.target.checked});
 $("#site-filter").onchange=()=>renderMap();
+$("#hold-filter").onchange=()=>renderMap();
+document.addEventListener("change",e=>{if(["directory-hold","directory-type"].includes(e.target.id)&&$("#directory-results"))$("#directory-results").innerHTML=directoryBody($("#directory-search").value);});
 document.addEventListener("input",e=>{if(e.target.id==="market-search"){marketSearch=e.target.value;updateMarketResults();}if(e.target.id==="directory-search")$("#directory-results").innerHTML=directoryBody(e.target.value);if(e.target.name==="brightness"&&$("#brightness-value"))$("#brightness-value").textContent=e.target.value+"%";});
 $("#show-holds").onchange=e=>persistPreferences({...preferences,holdBorders:e.target.checked});
 $("#show-names").onchange = (e) => persistPreferences({...preferences,labels:e.target.checked});

@@ -9,7 +9,7 @@ function transform(){
  terrain.style.transform="translate(-50%, -50%) translate("+pan.x+"px,"+pan.y+"px) scale("+zoom+")";
  terrain.dataset.zoom=String(zoom);terrain.style.setProperty("--counter-zoom",1/zoom);f.classList.toggle("enlarged",size.width*zoom>f.clientWidth||size.height*zoom>f.clientHeight);
  $("#zoom-in").disabled=zoom>=12;$("#zoom-out").disabled=zoom<=1;
- onViewport({...size,zoom,dpr:globalThis.devicePixelRatio||1});
+ onViewport({...size,zoom,fieldWidth:f.clientWidth,fieldHeight:f.clientHeight,panX:pan.x,panY:pan.y,dpr:globalThis.devicePixelRatio||1});
 }
 function focusPoint(c,minZoom=1){zoom=Math.max(zoom,Math.min(12,minZoom));const size=mapSize();pan={x:(0.5-c.x/100)*size.width*zoom,y:(0.5-c.y/100)*size.height*zoom};transform();}
 function focusPin(){focusPoint(location(getSelected())||city("whiterun"));}

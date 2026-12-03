@@ -1,3 +1,4 @@
+import {atlasMatches} from "../atlas-detail.js";
 import {cities,city,worldPosition,walkingSeconds,formatTravel,currentLocation,location} from "../world.js";
 import {sites,site,siteTypes} from "../locations.js";
 import {courts} from "../lore.js";
@@ -5,7 +6,7 @@ import {icon} from "../icons.js";
 import {npcsAt} from "../npcs.js";
 import {planRoadTrip,roadSeconds,carriageStops} from "../roads.js";
 import {routeDetails} from "./road-view.js";
-export function createMapView({$,h,now,getSelected,getState,esc,btn,note,atCity,syncLocationPanel,tick}){
+export function createMapView({$,h,now,getSelected,getState,esc,btn,note,atCity,syncLocationPanel,tick,onPins=()=>{}}){
 function renderMap() {
   const selected=getSelected(),state=getState();
   const psite=site(selected);
@@ -39,6 +40,7 @@ function renderMap() {
       );
     })
     .join("") + sitePins(hero);
+  onPins();
   const current = atCity(hero)?.id === c.id,
     trip = hero?.journey;
   const action = !hero
@@ -101,8 +103,9 @@ function renderMap() {
 }
 function sitePins(hero){
  const selected=getSelected();
- const filter=$("#site-filter").value;
- return sites.filter(p=>filter==="all"||p.id===selected||p.type===filter||(filter==="discovered"&&(hero?.discovered||[]).includes(p.id))).map(p=>{
+ const filter=$("#site-filter").value,hold=$("#hold-filter").value;
+ const matches=new Set(atlasMatches("",filter,hold,hero?.discovered||[],hero?.visited||[]).map(p=>p.id));
+ return sites.filter(p=>p.id===selected||matches.has(p.id)).map(p=>{
  const known=(hero?.discovered||[]).includes(p.id);
  return '<button class="site-pin '+p.type+(known?' known':'')+(selected===p.id?' active':'')+'" style="left:'+p.x+'%;top:'+p.y+'%" data-city="'+p.id+'" aria-label="'+esc(p.name)+'" title="'+esc(p.name)+'"><i aria-hidden="true">'+siteTypes[p.type].symbol+'</i><span>'+esc(p.name)+'</span></button>';
  }).join("");
@@ -113,8 +116,8 @@ function renderSitePanel(p,hero){
 }
 function directoryBody(query=""){
  const hero=h(),q=query.trim().toLocaleLowerCase("ru");
- const matches=[...cities.map(c=>({...c,type:"capital"})),...sites].filter(p=>p.name.toLocaleLowerCase("ru").includes(q));
- return matches.length?matches.map(p=>'<button class="directory-row" data-do="locate:'+p.id+'"><i>'+(p.type==="capital"?"♜":siteTypes[p.type].symbol)+'</i><span><b>'+esc(p.name)+'</b><small>'+esc(p.type==="capital"?"Столица владения":siteTypes[p.type].name)+'</small></span><small>'+((p.type==="capital"?hero?.visited:hero?.discovered)?.includes(p.id)?"Открыто":"")+'</small></button>').join(""):"<p>Ничего не найдено.</p>";
+ const matches=atlasMatches(q,$("#directory-type")?.value||"all",$("#directory-hold")?.value||"all",hero?.discovered||[],hero?.visited||[]);
+ return matches.length?matches.map(p=>'<button class="directory-row" data-do="locate:'+p.id+'"><i>'+(p.type==="capital"?"♜":siteTypes[p.type].symbol)+'</i><span><b>'+esc(p.name)+'</b><small>'+esc((p.type==="capital"?"Столица владения":siteTypes[p.type].name)+" · "+(city(p.hold)?.hold||"")+(p.origin==="fan"?" · Авторское место":""))+'</small></span><small>'+((p.type==="capital"?hero?.visited:hero?.discovered)?.includes(p.id)?"Открыто":"")+'</small></button>').join(""):"<p>Ничего не найдено.</p>";
 }
 
 return {renderMap,directoryBody};

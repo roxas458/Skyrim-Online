@@ -58,7 +58,7 @@ export function roadPath(from,to){
  if(!dist.has(to))return null;
  const ids=[to],legs=[];for(let cur=to;cur!==from;){const p=prev.get(cur);legs.unshift(p.edge.points);cur=p.from;ids.unshift(cur);}
  const points=[pointOf(g.nodes.get(from)),...legs.flatMap(p=>p.slice(1))];
- const result={ids,points,length:routeLength(points)};pathCache.set(key,result);return result;
+ const result={ids,points,length:routeLength(points)};if(pathCache.size>=2048)pathCache.delete(pathCache.keys().next().value);pathCache.set(key,result);return result;
 }
 export function routeVia(ids){const points=[];for(let i=1;i<ids.length;i++){const p=roadPath(ids[i-1],ids[i]);if(!p)throw Error("Disconnected road: "+ids[i-1]+" / "+ids[i]);points.push(...(i===1?p.points:p.points.slice(1)));}return points;}
 // For arbitrary positions, choose the best total connector + road distance among the closest four nodes.

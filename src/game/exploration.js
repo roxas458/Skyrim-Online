@@ -1,7 +1,7 @@
 import {basePosition, nearbySite} from "../../public/world.js";
 
 
-import {guardianNames, siteCooldown} from "../../public/locations.js";
+import {guardianNames, siteCooldown, canSurveySite} from "../../public/locations.js";
 import {check,log} from "./core.js";
 import {addStat} from "./statistics.js";
 export function explorationAction(h,action,now){
@@ -21,7 +21,7 @@ export function explorationAction(h,action,now){
       addStat(h,"gathered",[5,6,7].includes(h.race)?2:1);
       log(h,now,"Сбор ресурсов: "+p.name);
     }else{
-      check(["fort","ruin","cave","landmark"].includes(p.type),"Здесь недоступно исследование.");
+      check(canSurveySite(p),"Здесь недоступно исследование.");
       h.surveyed||=[];check(!h.surveyed.includes(p.id),"Локация уже исследована.",409);
       h.surveyed.push(p.id);h.xp+=12;h.gold+=10;
       log(h,now,"Исследована локация: "+p.name);
