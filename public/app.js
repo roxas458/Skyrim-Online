@@ -19,6 +19,8 @@ import {npcMotion} from "./npc-movement.js";
 import {interactionState,nearbyResidents,TALK_RADIUS} from "./proximity.js";
 import {createEncounterHud} from "./ui/encounter-hud.js";
 import {renderProfile} from "./ui/profile-view.js";
+import {defaultJournalState,journalSelection} from "./ui/journal-view.js";
+import {journalTabs,questCategories,statCategories,journalDate} from "./quest-journal.js";
 import {renderPlayers} from "./ui/player-view.js";
 import {request,createConnection} from "./net/client.js";
 import {createMapController} from "./ui/map-controller.js";
@@ -165,7 +167,7 @@ function syncMenu(){
 }
 function titleSync(){
  const hero=h();
- $("#title-version").textContent=GAME_VERSION;
+ $("#title-version").textContent=GAME_VERSION.replace("+",".");
  $("#title-continue").disabled=!titleReady||!hero;
  $("#title-logout").disabled=!titleReady||!hero;
  $("#title-session").textContent=!titleReady?"Проверка сохранённого героя…":hero?"Сохранённый герой: "+hero.name+" · Ур. "+level(hero.xp):"Создай героя или войди в существующий аккаунт.";
@@ -242,7 +244,32 @@ function inventoryKey(e){
  else if(key==="r"||key==="к"){e.preventDefault();run(()=>dispatch("discard:"+inventorySelected));}
  else if(key==="enter"&&!e.target.closest?.("button")){const action=inventoryAction(h(),inventorySelected);if(action){e.preventDefault();run(()=>dispatch(action[1]+"-"+inventorySelected));}}
 }
-function other(){return renderProfile({hero:h(),page,$,esc,btn,qname,skillsView,inventoryView,now});}
+let journalState=defaultJournalState();
+function other(){return renderProfile({hero:h(),page,$,esc,btn,qname,skillsView,inventoryView,now,journalState});}
+function journalAction(key){
+ if(key==="journal-back"){go("atlas");return true;}
+ if(!key.startsWith("journal-"))return false;
+ const sep=key.indexOf(":"),type=key.slice(0,sep),value=key.slice(sep+1);
+ if(type==="journal-tab"&&journalTabs.some(([id])=>id===value))journalState.tab=value;
+ else if(type==="journal-category"&&questCategories.some(([id])=>id===value)){journalState.category=value;journalState.selected=null;}
+ else if(type==="journal-stat"&&statCategories.some(([id])=>id===value))journalState.stat=value;
+ else if(type==="journal-select"&&journalSelection(h(),now(),journalState).entries.some(q=>q.id===value))journalState.selected=value;
+ else return false;
+ const same=page==="journal";if(same){other();if(type==="journal-select")$(".journal-right")?.scrollTo(0,0);else {if($(".journal-list"))$(".journal-list").scrollTop=0;if($(".journal-right"))$(".journal-right").scrollTop=0;}}
+ else go("journal");return true;
+}
+function journalKey(e){
+ if(titleOpen||$("#modal").open||e.repeat||e.target.closest?.("input,textarea,select")||e.altKey||e.ctrlKey||e.metaKey)return;
+ const key=e.key.toLowerCase();
+ if(key==="j"||key==="о"){e.preventDefault();go(page==="journal"?"atlas":"journal");return;}
+ if(page!=="journal")return;
+ if(["arrowleft","arrowright","a","d","ф","в"].includes(key)){e.preventDefault();const step=["arrowright","d","в"].includes(key)?1:-1,i=journalTabs.findIndex(([id])=>id===journalState.tab);journalAction("journal-tab:"+journalTabs[(i+step+journalTabs.length)%journalTabs.length][0]);return;}
+ if(!["arrowup","arrowdown","w","s","ц","ы"].includes(key))return;
+ const controls=[...$$("#other .journal-list button")];if(!controls.length)return;e.preventDefault();
+ const i=Math.max(0,controls.findIndex(b=>b===document.activeElement||b.classList.contains("chosen"))),next=controls[Math.max(0,Math.min(controls.length-1,i+(["arrowdown","s","ы"].includes(key)?1:-1)))];
+ if(journalState.tab!=="system"){const action=next.dataset.do;journalAction(action);const el=$$("#other .journal-list button").find(b=>b.dataset.do===action);el?.focus({preventScroll:true});el?.scrollIntoView({block:"nearest"});}
+ else{next.focus({preventScroll:true});next.scrollIntoView({block:"nearest"});}
+}
 function go(next) {
   page = next;
   menuOpen=false;syncMenu();
@@ -257,6 +284,7 @@ function go(next) {
   $("#atlas").hidden = false;
   document.body.classList.toggle("menu-page",page!=="atlas");
   document.body.classList.toggle("inventory-page",page==="inventory");
+  document.body.classList.toggle("journal-page",page==="journal");
   $("#other").hidden = page === "atlas";
   $("#return-map").hidden=page==="atlas";
   renderHeader();
@@ -284,6 +312,7 @@ function close() {
 }
 function tick() {
   renderVitals();
+  if(page==="journal"&&$("#journal-date"))$("#journal-date").textContent=journalDate(now());
   const j = h()?.journey;
   if (j)
     $$("[data-timer]").forEach(
@@ -360,6 +389,7 @@ function apply(next) {
     prev?.journey &&
     !next.hero?.journey &&
     next.hero && (!prev.journey.to || currentLocation(next.hero)?.id === prev.journey.to);
+  if(prev?.name!==next.hero?.name)journalState=defaultJournalState();
   state = next;
   delta = next.now - Date.now();
   connected = true;
@@ -388,6 +418,7 @@ async function action(type, extra = {}) {
   await refresh();
 }
 async function dispatch(key) {
+  if(journalAction(key))return;
   if (key === "close") return close();
   if(key==="title-return"){close();networkAfterLogin=false;setTitle(true);return;}
   if(key==="title-continue"){if(!h()||!titleReady)return;setTitle(false);return;}
@@ -546,6 +577,7 @@ document.addEventListener("click", (e) => {
   if (b.dataset.do) run(() => dispatch(b.dataset.do));
 });
 document.addEventListener("keydown",inventoryKey);
+document.addEventListener("keydown",journalKey);
 document.addEventListener("keydown",e=>{
  if(!titleOpen||$("#modal").open||e.repeat)return;
  const list=$$("#title-nav button:not(:disabled)"),index=list.findIndex(b=>b===document.activeElement||b.classList.contains("chosen"));

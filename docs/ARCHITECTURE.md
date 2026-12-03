@@ -89,3 +89,7 @@ world-calendar.js is pure arithmetic over the existing shared game clock. region
 ## Dynamic Events (0.9.3)
 
 world-events.js derives stable local event IDs and bounded modifiers from the shared clock, with an explicit activation epoch. npc-movement.js adds free-time celebration gathering anchors. warehouse.js applies daily demand and supply modifiers and economy.js applies bounded price pressure; caravan cycle plans include deterministic pauses and actual arrival time drives deliveryStock. src/game/events.js validates event ID, local presence, expiry, item availability, active task limits and one-time rewards; hero CAS persists task state without new schema. Dialogue news resolves the actual NPC location at the server timestamp. event-view.js renders news, task cards, route notices and the journal. Ordinary snapshots remain compact; no per-event database writes. Event task state is pruned only after expiry. No migration.
+
+## Quest Journal & Statistics (0.9.4+1)
+
+quest-journal.js builds read-only quest/objective projections from authoritative hero state and current world time; ui/journal-view.js renders the three-tab journal. Selection is client-side, reset on hero change. New counters are JSON fields; game/statistics.js records actual completed movement legs, trade and resource units, and bounded online observations via existing CAS state writes. Event completion totals survive pruning, and up to 80 expired/completed tasks are archived. No schema migration.

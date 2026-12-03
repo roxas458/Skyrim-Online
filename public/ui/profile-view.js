@@ -2,11 +2,11 @@ import {city,cities,races,goods,level,holdReputation,reputationTitle} from "../w
 import {site,sites} from "../locations.js";
 import {portraitPath} from "../lore.js";
 import {icon} from "../icons.js";
-import {npcJournal} from "./npc-view.js";
-import {eventJournal} from "./event-view.js";
+import {journalMarkup,defaultJournalState} from "./journal-view.js";
 import {avatarSvg} from "../art/avatar.js";
-export function renderProfile({hero,page,$,esc,btn,qname,skillsView,inventoryView,now=Date.now}) {
+export function renderProfile({hero,page,$,esc,btn,qname,skillsView,inventoryView,now=Date.now,journalState=defaultJournalState()}) {
   const el = $("#other");
+  if(page==="journal"){const html=journalMarkup({hero,time:now(),state:journalState,esc,btn});const previous=el.querySelector(".tes-journal");const list=previous?.querySelector(".journal-list")?.scrollTop||0,right=previous?.querySelector(".journal-right")?.scrollTop||0;const focused=document.activeElement?.closest?.(".tes-journal button")?.dataset.do;el.innerHTML=html;if(el.querySelector(".journal-list"))el.querySelector(".journal-list").scrollTop=list;if(el.querySelector(".journal-right"))el.querySelector(".journal-right").scrollTop=right;if(focused)[...el.querySelectorAll("button")].find(b=>b.dataset.do===focused)?.focus({preventScroll:true});return;}
   if (!hero) {
     el.innerHTML =
       '<div class="sheet"><h2>' +
@@ -24,40 +24,7 @@ export function renderProfile({hero,page,$,esc,btn,qname,skillsView,inventoryVie
   }
   if(page==="skills"){el.innerHTML=skillsView(hero);return;}
   if(page==="inventory"){el.innerHTML=inventoryView(hero);return;}
-  if (page === "journal") {
-    const active = city(hero.quest);
-    el.innerHTML =
-      '<div class="sheet sheet-grid"><div><div class="kicker">Поручения</div><h2>Путевой журнал</h2><h3>Текущее задание</h3>' +
-      (active
-        ? "<p><b>" +
-          esc(active.quest) +
-          "</b><br>Доставь " +
-          esc(active.cargo.toLowerCase()) +
-          " в город " +
-          city(active.to).name +
-          ".</p>" +
-          btn("Показать цель на карте", "goal")
-        : "<p>Поговори с жителем города, чтобы взять поручение.</p>" +
-          btn("К своему городу", "home")) +
-      "<h3>Выполнено · " +
-      hero.completed.length +
-      " из 9</h3>" +
-      (hero.completed.length
-        ? '<ul class="list">' +
-          hero.completed
-            .map((id) => "<li>" + esc(qname(id)) + "</li>")
-            .join("") +
-          "</ul>"
-        : "<p>Первая награда ещё впереди.</p>") +
-      npcJournal(hero,esc,btn,now) + eventJournal(hero,now(),esc,btn) +
-      "<h3>Открытые места · "+(hero.discovered||[]).length+" / "+sites.length+"</h3>"+(hero.discovered||[]).map(id=>site(id)).filter(Boolean).map(p=>btn(p.name,"locate:"+p.id)).join("")+"<div class=\"dlg-actions\">"+btn("Открыть атлас","world-directory")+"</div></div><div><h3>Хроника путешествий</h3>" +
-      (hero.history.length
-        ? hero.history
-            .map((x) => '<div class="row">' + esc(x.text) + "</div>")
-            .join("")
-        : "<p>Путешествие началось в Вайтране.</p>") +
-      "</div></div>";
-  } else {
+  {
     el.innerHTML =
       '<div class="sheet sheet-grid"><div><div class="kicker">' +
       esc(races[hero.race][0]) +
