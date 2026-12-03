@@ -1,4 +1,6 @@
 import {householdDialog} from "./ui/household-view.js";
+import {simulationMarkup,temperatureText} from "./ui/world-simulation-view.js";
+import {calendarAt} from "./world-calendar.js";
 import {householdById} from "./households.js";
 import {npcAnchors} from "./npc-movement.js";
 import {creatorMarkup,renderCreator,creatorClick,creatorChange,creatorAppearance} from "./ui/creator.js";
@@ -189,7 +191,8 @@ function renderHeader() {
   const cl = state.climate;
   $("#skytime").textContent =
     cl.phase + " · " + String(cl.hour).padStart(2, "0") + ":00";
-  $("#skyweather").textContent = cl.weather;
+  $("#skyweather").textContent = cl.weather+(Number.isFinite(cl.temperature)?" · "+temperatureText(cl.temperature):"");
+  const date=state.calendar||calendarAt(state.now);$("#world-date").textContent=date.date+" · "+date.season;
   $("#skyicon").innerHTML = icon(cl.phase === "Ночь" ? "moon" : "sun", 27);
   $("#account-controls").hidden=!!h();
   titleSync();
@@ -396,6 +399,7 @@ async function dispatch(key) {
   if(key==="game-menu"){menuOpen=!menuOpen;syncMenu();return;}
   if(menuOpen){menuOpen=false;syncMenu();}
   if(key==="world-directory")return show(key);
+  if(key==="world-simulation"){const data=await request("simulation");dialog=key;return shell("Состояние мира",simulationMarkup(data,esc,btn),"Хроники Скайрима");}
   if(key.startsWith("caravan-locate:")){const c=caravanById(key.slice(15));if(!c)return;close();go("atlas");focusPoint(caravanMotion(c,now()).position);return;}
   if(key==="caravan-directory"||key.startsWith("caravan:"))return show(key);
   if(key.startsWith("npc-locate:")){const npc=npcById(key.slice(11));if(!npc)return;close();go("atlas");focusPoint(npcMotion(npc,now()).position);return;}

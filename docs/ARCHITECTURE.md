@@ -81,3 +81,7 @@ public/data/npcs/population.js adds stable generated roster and profession data.
 ## Living Families (0.9.1)
 
 households.js indexes immutable adult family membership and reciprocal friends. npc-movement.js shares home anchors and derives free-time gathering destinations with existing continuous interpolation; travelling residents retain the travel model. Dialogue graph adds family/friend nodes, preserving all prior states. household-view.js displays read-only family dossiers and actual member presence; npc-map renders home markers at detailed zoom. Warehouse daily demand includes bounded extra household consumption; existing flow records without the new statistic render zero. No extra DB writes or migrations.
+
+## World Simulation (0.9.2)
+
+world-calendar.js is pure arithmetic over the existing shared game clock. regional-weather.js derives local weather and seasonal economy modifiers; warehouse.js applies them to bounded supply/demand and survival.js reads regional climate. src/game/world-simulation.js advances all city warehouses via the existing revision CAS, coalescing daily processing per DB binding, with lazy catch-up and a Node interval. Worker exports an optional scheduled handler (Cron Trigger must be configured externally). GET /api/simulation returns compact per-city persisted flow summaries; ordinary snapshots carry calendar and local climate, not all warehouse inventories. Client world-simulation-view.js renders the overview and local regional weather. No schema migration.
