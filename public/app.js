@@ -32,6 +32,7 @@ import {renderProfile} from "./ui/profile-view.js";
 import {defaultJournalState,journalSelection} from "./ui/journal-view.js";
 import {journalTabs,questCategories,statCategories,journalDate} from "./quest-journal.js";
 import {renderPlayers} from "./ui/player-view.js";
+import {combatMarkup} from "./ui/combat-view.js";
 import {request,createConnection,createSnapshotGate} from "./net/client.js";
 import {createMapController} from "./ui/map-controller.js";
 import {renderDialog} from "./ui/dialogs.js";
@@ -392,7 +393,7 @@ function updateRace(id){
  input.value=String(id);$("#race-info").innerHTML=raceDetails(id);
  for(const card of document.querySelectorAll("[data-race]")){const selected=Number(card.dataset.race)===id;card.classList.toggle("chosen",selected);card.setAttribute("aria-pressed",String(selected));}
 }
-function show(key){dialog=key;if(key==="world-events"||key.startsWith("events:"))return eventDialog(key,{hero:h(),now,esc,btn,shell,notify});if(key.startsWith("household:")||key.startsWith("households:"))return householdDialog(key,{now,esc,btn,shell,notify});if(key==="register"||key==="appearance"){if(key==="appearance"&&!h())return notify("Сначала создай персонажа.",true);shell(key==="appearance"?"Внешность":"Создание персонажа",creatorMarkup(key==="appearance"?h():null),"Персонаж");$("#modal").classList.add("creator-modal");renderCreator($("#modal"),esc);return;}if(key==="survival"){if(!h())return notify("Сначала создай персонажа.",true);return survivalDialog(h(),{now,esc,btn,shell});}if(key==="caravan-directory"||key.startsWith("caravan:"))return caravanDialog(key,{now,esc,btn,shell,notify});if(key.startsWith("settlement:"))return settlementDialog(key.slice(11),{hero:h(),now,esc,btn,shell,notify,market:state.market});if(key.startsWith("npc-map:"))return npcMapDialog(key.slice(8),{hero:h(),now,esc,btn,shell,notify,show});if(key==="npc-list"||key.startsWith("npc-list:")||key.startsWith("npc:"))return npcDialog(key,{hero:h(),now,esc,btn,shell,notify,show});return renderDialog(key,{hero:h(),selected,shell,esc,btn,show,notify,now,atCity,chatScope,chatBody,updateChat,raceDetails,raceGallery,directoryBody,activeShop,marketCategory,marketSearch,marketQuantity,marketItems});}
+function show(key){dialog=key;if(key==="combat"){if(!h())return notify("Сначала создай персонажа.",true);return shell("Учебные испытания",combatMarkup(h(),state.visitors,now(),esc,btn),"Боевые навыки");}if(key==="world-events"||key.startsWith("events:"))return eventDialog(key,{hero:h(),now,esc,btn,shell,notify});if(key.startsWith("household:")||key.startsWith("households:"))return householdDialog(key,{now,esc,btn,shell,notify});if(key==="register"||key==="appearance"){if(key==="appearance"&&!h())return notify("Сначала создай персонажа.",true);shell(key==="appearance"?"Внешность":"Создание персонажа",creatorMarkup(key==="appearance"?h():null),"Персонаж");$("#modal").classList.add("creator-modal");renderCreator($("#modal"),esc);return;}if(key==="survival"){if(!h())return notify("Сначала создай персонажа.",true);return survivalDialog(h(),{now,esc,btn,shell});}if(key==="caravan-directory"||key.startsWith("caravan:"))return caravanDialog(key,{now,esc,btn,shell,notify});if(key.startsWith("settlement:"))return settlementDialog(key.slice(11),{hero:h(),now,esc,btn,shell,notify,market:state.market});if(key.startsWith("npc-map:"))return npcMapDialog(key.slice(8),{hero:h(),now,esc,btn,shell,notify,show});if(key==="npc-list"||key.startsWith("npc-list:")||key.startsWith("npc:"))return npcDialog(key,{hero:h(),now,esc,btn,shell,notify,show});return renderDialog(key,{hero:h(),selected,shell,esc,btn,show,notify,now,atCity,chatScope,chatBody,updateChat,raceDetails,raceGallery,directoryBody,activeShop,marketCategory,marketSearch,marketQuantity,marketItems});}
 function updateChat() {
   if (dialog !== "chat") return;
   $("#who").textContent = state.visitors.length
@@ -430,6 +431,7 @@ function apply(next,token=snapshotGate.token()) {
     if (page !== "atlas" && (page!=="inventory"||changed)) other();
   }
   updateChat();
+  if(dialog==="combat"&&$( "#modal").open&&(changed||peers)&&h())show("combat");
   if(dialog==="market"&&$("#modal").open&&(marketChanged||changed))updateMarketResults();
   drawPlayers();
   renderVitals();
@@ -443,6 +445,8 @@ async function action(type, extra = {}) {
   await refresh();
 }
 async function dispatch(key) {
+  if(key==="combat")return show(key);
+  if(key.startsWith("combat-")){const [type,trial]=key.split(":");await action(type,trial?{trial}:{});return show("combat");}
   if(key==="interior-return"){close();go("atlas");return;}
   if(key.startsWith("buildings:")){const id=key.slice(10);if(!location(id))return;dialog=key;return shell("Здания · "+location(id).name,buildingDirectory(id,h(),now(),esc,btn),"Поселение");}
   if(key.startsWith("building:")){const b=buildingById(key.slice(9));if(!b)return;dialog=key;return shell(b.name,buildingDetails(b,h(),now(),esc,btn),"Дверь");}

@@ -16,6 +16,8 @@ import {eventAction} from "./game/events.js";
 import {developmentAction} from "./game/development.js";
 import {survivalAt,survivalEnabled} from "../public/survival.js";
 import {survivalAction} from "./game/survival.js";
+import {combatAction} from "./game/combat.js";
+import {combatStatus} from "../public/combat.js";
 import {interiorAction,settleInterior} from "./game/interiors.js";
 import {interiorAccess,interiorMoving} from "../public/interiors.js";
 export {GameError,check} from "./game/core.js";
@@ -28,6 +30,8 @@ export function act(h,action,now,context={}){
  arrive(h,now);
  settleInterior(h,now);
  h.skills={...createSkills(h.race),...h.skills};
+ if(combatAction(h,action,now))return h;
+ check(h.combat?.status!=="active","Заверши или покинь учебное испытание.",409);
  if(interiorAction(h,action,now))return h;
  check(interiorAccess(h,action.type,action,now),"Подойди к нужному предмету или выйди на улицу.",409);
  if(h.interior&&action.type.startsWith("npc-"))check(!interiorMoving(h,now),"Сначала остановись.",409);
@@ -52,5 +56,6 @@ export function publicHero(h, now) {
     level: level(h.xp),
     journey: h.journey,
     interior:h.interior||null,
+    combat:combatStatus(h,now),
   };
 }

@@ -8,6 +8,7 @@ export function renderPlayers({$,h,state,now}){
  for(const player of players){
   let node=[...layer.children].find(n=>n.dataset.player===player.name);
   if(!node){node=document.createElement("div");node.dataset.player=player.name;node.className="world-player";const label=document.createElement("span");label.textContent=player.name;node.append(label);layer.append(node);}
+  node.classList.toggle("training",player.combat?.status==="active");
   node.classList.toggle("self",player.name===hero?.name);node.classList.toggle("carriage-rider",player.journey?.mode==="carriage");
   const p=worldPosition(player,now());node.style.left=p.x+"%";node.style.top=p.y+"%";
  }

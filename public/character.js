@@ -24,7 +24,8 @@ export function vitalsAt(hero,now){
  const v={...initialVitals(hero.race,now),...hero.vitals};
  const seconds=Math.max(0,(now-v.updatedAt)/1000);
  const max={health:"maxHealth",magicka:"maxMagicka",stamina:"maxStamina"};
- const rates={health:0.5,magicka:1.5,stamina:3},recovery=survivalRecovery(hero,now);
+ const active=hero.combat?.status==="active";
+ const rates={health:active?0:0.5,magicka:1.5,stamina:active?1:3},recovery=survivalRecovery(hero,now);
  for(const k of Object.keys(max))v[k]=Math.min(v[max[k]],Math.max(0,v[k]+seconds*rates[k]*recovery[k]));
  v.updatedAt=now;return v;
 }
