@@ -364,8 +364,8 @@ function close() {
   $("#modal").close();
 }
 function tick() {
-  for(const el of $("[data-road-until]"))el.textContent=Math.max(0,Math.ceil((Number(el.dataset.roadUntil)-now())/1000));
-  for(const el of $("[data-justice-until]"))el.textContent=durationText(Number(el.dataset.justiceUntil)-now());
+  for(const el of $$("[data-road-until]"))el.textContent=Math.max(0,Math.ceil((Number(el.dataset.roadUntil)-now())/1000));
+  for(const el of $$("[data-justice-until]"))el.textContent=durationText(Number(el.dataset.justiceUntil)-now());
   renderVitals();
   if(crossOpen)updateCrossMenu($("#cross-menu"),h(),now(),crossSelected);
   if(page==="magic"&&h()&&!crossOpen){const root=$(".tes-magic"),v=vitalsAt(h(),now());if(root){const pool=root.querySelector(".magic-pool");pool.querySelector("b").textContent=Math.floor(v.magicka)+" / "+v.maxMagicka;pool.querySelector("i").style.width=(v.magicka/v.maxMagicka*100)+"%";const equipped=magicState(h());for(const hand of ["left","right"]){const s=spellById(equipped[hand]),b=root.querySelector('[data-do="magic-cast:'+hand+'"]');if(b)b.disabled=!s||!spellAvailability(h(),s,now()).canCast;}for(const timer of root.querySelectorAll("[data-magic-effect-time]")){const seconds=Math.max(0,Math.ceil((Number(timer.dataset.magicEffectTime)-now())/1000));timer.textContent=seconds?seconds+" сек.":"Завершён";}}}
