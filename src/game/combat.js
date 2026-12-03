@@ -1,4 +1,5 @@
 import {combatActions,combatPlace,combatProfile,trialById,ROUND_DELAY,TRIAL_COOLDOWN} from "../../public/combat.js";
+import {activeMagic,spellById} from "../../public/spells.js";
 import {improveSkill} from "../../public/character.js";
 import {check,log} from "./core.js";
 const clamp=(v,min,max)=>Math.min(max,Math.max(min,v));
@@ -13,9 +14,10 @@ function finish(h,status,now){
  else log(h,now,status==="left"?"Учебное испытание прервано.":"Учебное испытание окончено.");
  return h;
 }
-export function combatAction(h,a,now){
+export function magicTrialRound(h,spell,now){return combatAction(h,{type:"combat-magic"},now,spell);}
+export function combatAction(h,a,now,spell=null){
  const type=a.type;
- if(!combatActions.includes(type))return null;
+ if(!combatActions.includes(type)&&!(type==="combat-magic"&&spell?.trial))return null;
  const s=h.combat,v=h.vitals;
  if(type==="combat-start"){
   const t=trialById(a.trial),place=combatPlace(h);
@@ -33,7 +35,8 @@ export function combatAction(h,a,now){
  const t=trialById(s.trial),p=combatProfile(h);
  check(t,"Испытание недоступно.",409);
  let score=0,loss=0,cost=0;
- if(type==="combat-strike"||type==="combat-power"){
+ if(type==="combat-magic"){score=spell.trial;}
+ else if(type==="combat-strike"||type==="combat-power"){
   cost=type==="combat-power"?18:6;check(v.stamina>=cost,"Недостаточно выносливости.",409);
   score=Math.max(2,Math.round(p.power*(type==="combat-power"?1.65:1)-t.guard*.25));
   train(h,p.skill);
@@ -44,7 +47,8 @@ export function combatAction(h,a,now){
  v.stamina=clamp(v.stamina-cost,0,v.maxStamina);
  s.points=Math.max(0,s.points-score);s.round++;s.readyAt=now+ROUND_DELAY;
  if(s.points>0){
-  loss=Math.max(1,Math.round(t.pressure*(1-p.protection)*(type==="combat-guard"?(p.shield?.3:.5):1)));
+  const protection=Math.min(.8,p.protection+activeMagic(h,now).reduce((n,e)=>n+(spellById(e.id)?.protection||0),0));
+  loss=Math.max(1,Math.round(t.pressure*(1-protection)*(type==="combat-guard"?(p.shield?.3:.5):1)));
   v.health=Math.max(1,v.health-loss);
   if(p.light)train(h,"lightArmor");if(p.heavy)train(h,"heavyArmor");
  }

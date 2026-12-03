@@ -4,6 +4,7 @@ import {vitalsAt,createSkills} from "../public/character.js";
 import {GameError,check} from "./game/core.js";
 import {arrive,travelAction} from "./game/travel.js";
 import {personalAction} from "./game/personal.js";
+import {publicMagic} from "../public/spells.js";
 import {magicAction} from "./game/spells.js";
 import {explorationAction} from "./game/exploration.js";
 import {servicesAction} from "./game/services.js";
@@ -32,6 +33,7 @@ export function act(h,action,now,context={}){
  settleInterior(h,now);
  h.skills={...createSkills(h.race),...h.skills};
  if(combatAction(h,action,now))return h;
+ if(h.combat?.status==="active"&&["spell-cast","spell-equip"].includes(action.type)&&magicAction(h,action,now))return h;
  check(h.combat?.status!=="active","Заверши или покинь учебное испытание.",409);
  if(wildlifeAction(h,action,now))return h;
  if(interiorAction(h,action,now))return h;
@@ -59,5 +61,6 @@ export function publicHero(h, now) {
     journey: h.journey,
     interior:h.interior||null,
     combat:combatStatus(h,now),
+    magicVisual:publicMagic(h,now),
   };
 }

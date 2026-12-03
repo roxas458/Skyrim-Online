@@ -1,28 +1,44 @@
 import {skillValue,vitalsAt} from "./character.js";
+import {spellBook,tomeId,spellTomes} from "./data/spell-catalog.js";
+export {spellBook,spellTomes,tomeId};
 export const magicCategories=Object.freeze([["all","Все заклинания"],["destruction","Разрушение"],["restoration","Восстановление"],["illusion","Иллюзия"],["conjuration","Колдовство"],["alteration","Изменение"],["shouts","Крики"],["powers","Способности"],["effects","Активные эффекты"]]);
-export const spellBook=Object.freeze([
- {id:"healing",name:"Исцеление",school:"restoration",cost:20,amount:25,stat:"health",starter:true,description:"Восстанавливает до 25 единиц здоровья героя.",symbol:"✚"},
- {id:"candlelight",name:"Свет свечи",school:"alteration",cost:20,duration:20000,starter:true,description:"Освещает карту на 20 секунд.",symbol:"✧"},
- {id:"fastHealing",name:"Быстрое лечение",school:"restoration",cost:35,amount:50,stat:"health",required:25,description:"Восстанавливает до 50 единиц здоровья. Требует 25 навыка восстановления.",symbol:"✦"},
- {id:"travellerBreath",name:"Дыхание путника",school:"alteration",cost:30,amount:25,stat:"stamina",required:25,description:"Восстанавливает до 25 единиц игровой выносливости. Требует 25 навыка изменения.",symbol:"◇"},
- {id:"flames",name:"Пламя",school:"destruction",future:true,description:"Запланировано для будущей боевой системы.",symbol:"✷"},
- {id:"sparks",name:"Искры",school:"destruction",future:true,description:"Запланировано для будущей боевой системы.",symbol:"ϟ"},
- {id:"clairvoyance",name:"Ясновидение",school:"illusion",future:true,description:"Запланировано для расширения магии.",symbol:"◈"},
- {id:"familiar",name:"Призыв фамильяра",school:"conjuration",future:true,description:"Запланировано для расширения магии и спутников.",symbol:"✧"}
-]);
 export const spellById=id=>spellBook.find(s=>s.id===id);
+export const spellForTome=id=>spellById(spellTomes.find(t=>t.id===id)?.spell);
 export function magicState(hero){
- const raw=hero?.spells,known=spellBook.filter(s=>!s.future&&(s.starter||Array.isArray(raw?.known)&&raw.known.includes(s.id))).map(s=>s.id);
+ const raw=hero?.spells,known=spellBook.filter(s=>s.starter||Array.isArray(raw?.known)&&raw.known.includes(s.id)).map(s=>s.id);
  const hand=(key,fallback)=>raw&&Object.hasOwn(raw,key)?known.includes(raw[key])?raw[key]:null:fallback;
  return {known,left:hand("left","candlelight"),right:hand("right","healing")};
 }
+export function activeMagic(hero,now){
+ const stored=hero?.magicActive||{};
+ const list=Object.entries(stored).flatMap(([group,e])=>{
+  const s=spellById(e?.id);
+  return s?.group===group&&Number.isFinite(e.until)&&e.until>now?[{id:s.id,group,until:e.until}]:[];
+ });
+ if((hero?.lightUntil||0)>now&&!list.some(e=>e.group==="light"))list.push({id:"candlelight",group:"light",until:hero.lightUntil});
+ return list;
+}
+export function magicEffects(hero,now){return activeMagic(hero,now).map(e=>{const s=spellById(e.id);return {...e,name:s.name,remaining:Math.ceil((e.until-now)/1000),description:s.description};});}
+export function publicMagic(hero,now){return activeMagic(hero,now);}
+export function magicVisual(hero,now){
+ const effects=Array.isArray(hero?.magicVisual)?hero.magicVisual.filter(e=>e.until>now):activeMagic(hero,now);
+ return {light:effects.some(e=>e.group==="light"),aura:effects.some(e=>["ward","armor","illusion"].includes(e.group)),summon:hero?.interior?null:spellById(effects.find(e=>e.group==="summon")?.id)?.summon||null};
+}
 export function spellAvailability(hero,s,now){
- if(!s||s.future)return {status:"future",reason:"Пока не реализовано"};
+ if(!s)return {status:"future",reason:"Заклинание недоступно"};
  const known=magicState(hero).known.includes(s.id);
- if(!known)return skillValue(hero,s.school)>=s.required?{status:"learn",reason:"Можно изучить"}:{status:"locked",reason:"Требуется навык "+s.required};
- const v=vitalsAt(hero,now);
+ if(!known){
+  if(skillValue(hero,s.school)<s.required)return {status:"locked",reason:"Требуется навык "+s.required};
+  if(s.tome&&!(hero.inventory?.[tomeId(s)]>0))return {status:"book",reason:"Нужен том заклинания"};
+  return {status:"learn",reason:s.tome?"Прочитать том":"Можно изучить"};
+ }
+ const v=vitalsAt(hero,now),active=hero.combat?.status==="active";
+ if(s.trial&&!active)return {status:"known",reason:"Только в учебном испытании",canCast:false};
+ if(active&&!s.trial)return {status:"known",reason:"Доступно вне испытания",canCast:false};
+ if(s.trial&&now<hero.combat.readyAt)return {status:"known",reason:"Дождись следующего раунда",canCast:false};
+ if(s.summon&&hero.interior)return {status:"known",reason:"Призыв доступен снаружи",canCast:false};
  if(s.stat&&v[s.stat]>=v["max"+s.stat[0].toUpperCase()+s.stat.slice(1)])return {status:"known",reason:"Характеристика уже полная",canCast:false};
- if(s.duration&&(hero.lightUntil||0)>now)return {status:"known",reason:"Заклинание уже действует",canCast:false};
+ if(s.duration&&activeMagic(hero,now).some(e=>e.id===s.id))return {status:"known",reason:"Заклинание уже действует",canCast:false};
+ if((hero.magicCastAt??-Infinity)+750>now&&!s.starter)return {status:"known",reason:"Магия восстанавливается",canCast:false};
  return {status:"known",canCast:v.magicka>=s.cost,reason:v.magicka>=s.cost?"Готово к применению":"Недостаточно магии"};
 }
-export function magicEffects(hero,now){return (hero?.lightUntil||0)>now?[{id:"candlelight",name:"Свет свечи",remaining:Math.ceil((hero.lightUntil-now)/1000),description:"Магическое освещение"}]:[];}

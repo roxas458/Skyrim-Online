@@ -1,4 +1,6 @@
+import {spellTomes} from "../spell-catalog.js";
 export const books = [
+  ...spellTomes,
   {"id":"bookNord","name":"История нордов","category":"books","base":20,"weight":1,"icon":"gem","art":"book","color":"#806451"},
   {"id":"bookDwemer","name":"Тайны двемеров","category":"books","base":20,"weight":1,"icon":"gem","art":"book","color":"#806451"},
   {"id":"bookTamriel","name":"Атлас Тамриэля","category":"books","base":20,"weight":1,"icon":"gem","art":"book","color":"#806451"},

@@ -2,7 +2,7 @@ import {createInteriorView,buildingDirectory,buildingDetails} from "./ui/interio
 import {buildingById,interiorRoom,objectsFor,objectNear,interiorMoving} from "./interiors.js";
 import {crossMenuMarkup,updateCrossMenu,crossDirection} from "./ui/cross-menu-view.js";
 import {magicMarkup,defaultMagicState,magicSelection} from "./ui/magic-view.js";
-import {magicCategories,magicState,spellAvailability,spellById} from "./spells.js";
+import {activeMagic,magicCategories,magicState,spellAvailability,spellById} from "./spells.js";
 import {allSkills} from "./character.js";
 import {householdDialog} from "./ui/household-view.js";
 import {simulationMarkup,temperatureText} from "./ui/world-simulation-view.js";
@@ -336,7 +336,7 @@ function close() {
 function tick() {
   renderVitals();
   if(crossOpen)updateCrossMenu($("#cross-menu"),h(),now(),crossSelected);
-  if(page==="magic"&&h()&&!crossOpen){const root=$(".tes-magic"),v=vitalsAt(h(),now());if(root){const pool=root.querySelector(".magic-pool");pool.querySelector("b").textContent=Math.floor(v.magicka)+" / "+v.maxMagicka;pool.querySelector("i").style.width=(v.magicka/v.maxMagicka*100)+"%";const equipped=magicState(h());for(const hand of ["left","right"]){const s=spellById(equipped[hand]),b=root.querySelector('[data-do="magic-cast:'+hand+'"]');if(b)b.disabled=!s||!spellAvailability(h(),s,now()).canCast;}const timer=root.querySelector("[data-magic-effect-time]");if(timer){const seconds=Math.max(0,Math.ceil(((h().lightUntil||0)-now())/1000));timer.textContent=seconds?seconds+" сек.":"Завершён";}}}
+  if(page==="magic"&&h()&&!crossOpen){const root=$(".tes-magic"),v=vitalsAt(h(),now());if(root){const pool=root.querySelector(".magic-pool");pool.querySelector("b").textContent=Math.floor(v.magicka)+" / "+v.maxMagicka;pool.querySelector("i").style.width=(v.magicka/v.maxMagicka*100)+"%";const equipped=magicState(h());for(const hand of ["left","right"]){const s=spellById(equipped[hand]),b=root.querySelector('[data-do="magic-cast:'+hand+'"]');if(b)b.disabled=!s||!spellAvailability(h(),s,now()).canCast;}for(const timer of root.querySelectorAll("[data-magic-effect-time]")){const seconds=Math.max(0,Math.ceil((Number(timer.dataset.magicEffectTime)-now())/1000));timer.textContent=seconds?seconds+" сек.":"Завершён";}}}
   if(page==="journal"&&$("#journal-date"))$("#journal-date").textContent=journalDate(now());
   const j = h()?.journey;
   if (j)
@@ -390,6 +390,7 @@ function renderVitals(){
   el.textContent=(hand==="left"?"Л · ":"П · ")+(s?.name||"Свободна");el.title=s?s.cost+" магии · "+a.reason:"Назначь заклинание в меню магии";el.disabled=!s||!a.canCast;
  }
  $("#field").classList.toggle("magic-light",(hero.lightUntil||0)>now());
+ $("#field").classList.toggle("magic-guidance",activeMagic(hero,now()).some(e=>e.group==="guidance"));
 }
 function raceGallery(selected){return renderRaceGallery(selected,esc);}
 function updateRace(id){
@@ -422,7 +423,7 @@ function apply(next,token=snapshotGate.token()) {
   state = next;
   if(prev?.name!==next.hero?.name){lastWildlifeEncounter=null;lastWildlifeNotice=-Infinity;}
   const encounter=next.wildlife?.encounter;
-  if(encounter&&encounter.id!==lastWildlifeEncounter&&next.now-lastWildlifeNotice>=20000&&!titleOpen){notify("Встреча в пути: "+encounter.name);lastWildlifeNotice=next.now;}
+  if(!activeMagic(next.hero,next.now).some(e=>e.group==="calm")&&encounter&&encounter.id!==lastWildlifeEncounter&&next.now-lastWildlifeNotice>=20000&&!titleOpen){notify("Встреча в пути: "+encounter.name);lastWildlifeNotice=next.now;}
   lastWildlifeEncounter=encounter?.id||null;
   delta = next.now - Date.now();
   connected = true;
@@ -459,6 +460,7 @@ async function dispatch(key) {
   if(key.startsWith("wildlife-focus:")){const area=habitatById(key.slice(15));if(area){close();go("atlas");focusPoint(area,8);}return;}
   if(key.startsWith("wildlife-observe:")){await action("wildlife-observe",{id:key.slice(17)});notify("Наблюдение записано");return show("wildlife");}
   if(key==="combat")return show(key);
+  if(key.startsWith("combat-spell:")){await action("spell-cast",{hand:key.slice(13)});return show("combat");}
   if(key.startsWith("combat-")){const [type,trial]=key.split(":");await action(type,trial?{trial}:{});return show("combat");}
   if(key==="interior-return"){close();go("atlas");return;}
   if(key.startsWith("buildings:")){const id=key.slice(10);if(!location(id))return;dialog=key;return shell("Здания · "+location(id).name,buildingDirectory(id,h(),now(),esc,btn),"Поселение");}
@@ -564,6 +566,7 @@ async function dispatch(key) {
   if(key==="house-buy"){await action("house-buy");show("housing");notify("Дом приобретён");return;}
   if(key.startsWith("train-")){await action("train",{skill:key.slice(6)});show("trainers");return;}
   if(key.startsWith("attribute-")){await action("attribute",{stat:key.slice(10)});other();return;}
+  if(key.startsWith("readtome-")){await action("read-tome",{item:key.slice(9)});notify("Заклинание изучено");other();return;}
   if(["equip-","unequip-","consume-","deposit-","withdraw-"].some(p=>key.startsWith(p))){const [type,item]=key.split("-");await action(type,{item});if(type==="deposit"||type==="withdraw")show("housing");else other();return;}
   if(key==="heal-world"){const s=spellById(magicState(h()).right);await action("spell-cast",{hand:"right"});notify(s?.name||"Заклинание применено");return;}
   if(key==="sprint-world"){await action("sprint");return;}

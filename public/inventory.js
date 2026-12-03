@@ -1,3 +1,4 @@
+import {spellForTome,magicState} from "./spells.js";
 import {goods} from "./world.js";
 import {extraWeights} from "./catalog.js";
 import {equipment,consumables,availableCount} from "./settlements.js";
@@ -16,6 +17,7 @@ export function inventoryAction(hero,id){
  const eq=equipment[id];
  if(eq)return hero.equipped?.[eq.slot]===id?["Снять","unequip"]:["Надеть","equip"];
  if(consumables[id])return ["Использовать","consume"];
+ const s=spellForTome(id);if(s&&!magicState(hero).known.includes(s.id))return ["Прочитать","readtome"];
  return null;
 }
 export const canDiscard=(hero,id)=>availableCount(hero,id)>0;

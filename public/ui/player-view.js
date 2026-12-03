@@ -1,3 +1,4 @@
+import {magicVisual} from "../spells.js";
 import {worldPosition,location,currentLocation,formatTravel} from "../world.js";
 import {routeSample,journeyFraction} from "../route-geometry.js";
 export function renderPlayers({$,h,state,now}){
@@ -8,6 +9,11 @@ export function renderPlayers({$,h,state,now}){
  for(const player of players){
   let node=[...layer.children].find(n=>n.dataset.player===player.name);
   if(!node){node=document.createElement("div");node.dataset.player=player.name;node.className="world-player";const label=document.createElement("span");label.textContent=player.name;node.append(label);layer.append(node);}
+  const fx=magicVisual(player,now());
+  node.classList.toggle("magic-aura",fx.aura||fx.light);
+  let summon=node.querySelector(".summon-marker");
+  if(fx.summon){if(!summon){summon=document.createElement("span");summon.className="summon-marker";node.append(summon);}if(summon.textContent!==fx.summon)summon.textContent=fx.summon;}
+  else summon?.remove();
   node.classList.toggle("training",player.combat?.status==="active");
   node.classList.toggle("self",player.name===hero?.name);node.classList.toggle("carriage-rider",player.journey?.mode==="carriage");
   const p=worldPosition(player,now());node.style.left=p.x+"%";node.style.top=p.y+"%";
