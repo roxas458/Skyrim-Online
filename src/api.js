@@ -10,6 +10,7 @@ import { messages, worldPosition } from "../public/world.js";
 import {regionalClimate} from "../public/regional-weather.js";
 import {calendarAt} from "../public/world-calendar.js";
 import {advanceWorld,readWorldEconomy} from "./game/world-simulation.js";
+import {recordOnline} from "./game/statistics.js";
 import {createSkills,initialVitals,vitalsAt} from "../public/character.js";
 import {readMarket,saveTrade} from "./game/market-store.js";
 import {survivalAt,survivalEnabled} from "../public/survival.js";
@@ -92,7 +93,9 @@ export async function snapshot(req, db, touch = true) {
     const pendingSurvival=survivalEnabled(hero)?survivalAt(hero,now):null;
     const survivalTick=pendingSurvival&&touch&&now-(hero.survival.updatedAt??now)>=60000;
     const arrived=arrive(hero,now);
-    if(arrived||survivalTick){
+    const presenceTick=touch&&now-row.seen>12000;
+    if(arrived||survivalTick||presenceTick){
+      if(touch)recordOnline(hero,row.seen,now);
       if(pendingSurvival){hero.vitals=vitalsAt(hero,now);hero.survival=pendingSurvival;}
       const save = await q(
         db,
@@ -103,8 +106,6 @@ export async function snapshot(req, db, touch = true) {
         row.version,
       ).run();
       if (!save.meta.changes) return snapshot(req, db, touch);
-    } else if (touch && now - row.seen > 12000) {
-      await q(db, "UPDATE users SET seen=? WHERE id=?", now, row.id).run();
     }
   }
   const visitors = (
@@ -224,6 +225,7 @@ export async function api(req, db) {
       const hero=JSON.parse(row.state),context={};
       if(b.type==="buy"||b.type==="sell"){if(survivalEnabled(hero)&&hero.journey?.end<=now){hero.vitals=vitalsAt(hero,now);hero.survival=survivalAt(hero,now);}arrive(hero,now);context.market=await readMarket(db,hero,now);}
       act(hero,b,now,context);
+      recordOnline(hero,row.seen,now);
       if(context.trade){check(await saveTrade(db,row,hero,context.trade,now),"Склад или состояние героя изменились. Повтори действие.",409);return json({hero});}
       const save = await q(
         db,

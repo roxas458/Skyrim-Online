@@ -3,6 +3,7 @@ import {basePosition, nearbySite} from "../../public/world.js";
 
 import {guardianNames, siteCooldown} from "../../public/locations.js";
 import {check,log} from "./core.js";
+import {addStat} from "./statistics.js";
 export function explorationAction(h,action,now){
  const t=action.type;
   if(t==="site-work"||t==="survey"||t==="guardian"){
@@ -17,6 +18,7 @@ export function explorationAction(h,action,now){
       check(!Object.hasOwn(h.siteWork,p.id)||now-h.siteWork[p.id]>=siteCooldown,"Ресурс ещё не восстановился.",409);
       check(h.vitals.stamina>=10,"Недостаточно выносливости.",409);
       h.vitals.stamina-=10;h.siteWork[p.id]=now;h.inventory[p.resource]=(h.inventory[p.resource]||0)+([5,6,7].includes(h.race)?2:1);h.xp+=3;
+      addStat(h,"gathered",[5,6,7].includes(h.race)?2:1);
       log(h,now,"Сбор ресурсов: "+p.name);
     }else{
       check(["fort","ruin","cave","landmark"].includes(p.type),"Здесь недоступно исследование.");

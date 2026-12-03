@@ -3,6 +3,7 @@ import {city, races, pointOf} from "../../public/world.js";
 import {createSkills, initialVitals} from "../../public/character.js";
 import {check} from "./core.js";
 import {normalizeAppearance} from "../../public/appearance.js";
+import {statisticsFor} from "../../public/player-statistics.js";
 export function createHero(name, race, appearance) {
   check(
     typeof name === "string" &&
@@ -34,6 +35,6 @@ export function createHero(name, race, appearance) {
     vitals: initialVitals(race),
     equipped:{}, properties:{}, training:{}, attributePointsUsed:0,
     discovered:[], surveyed:[], siteWork:{}, guardian:null, guardianProgress:0,
-    favorites:[], npcMemory:{},
+    favorites:[], npcMemory:{}, statistics:statisticsFor(null), eventArchive:[],
   };
 }

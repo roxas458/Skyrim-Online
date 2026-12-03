@@ -4,6 +4,7 @@ import {improveSkill} from "../../public/character.js";
 
 import {availableCount, shops, shopAllows} from "../../public/settlements.js";
 import {check,log} from "./core.js";
+import {addStat} from "./statistics.js";
 import {economyDay,shopHours,stockState,economyQuote,stockKey} from "../../public/economy.js";
 export function commerceAction(h,action,now,c,context={}){
  const t=action.type;
@@ -32,6 +33,7 @@ export function commerceAction(h,action,now,c,context={}){
     if(t==="buy"){check(h.gold>=quote.buy*quantity,"Недостаточно септимов.");h.gold-=quote.buy*quantity;h.inventory[item.id]=count+quantity;}
     else{check(availableCount(h,item.id)>=quantity,"В сумке недостаточно свободного товара.");h.gold+=quote.sell*quantity;h.inventory[item.id]=count-quantity;}
     context.trade={place:c.id,shop:shop.id,item:item.id,day,revision:market?.revision,delta,nextDelta:delta+(t==="buy"?-quantity:quantity)};
+    addStat(h,t==="buy"?"bought":"sold",quantity);
     improveSkill(h,"speech");
     log(h,now,(t==="buy"?"Куплено: ":"Продано: ")+item.name+" × "+quantity);
   }

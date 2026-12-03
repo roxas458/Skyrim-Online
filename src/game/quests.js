@@ -1,5 +1,6 @@
 import {city, cities, goods, reward, cityContract, contractDay} from "../../public/world.js";
 import {check,log} from "./core.js";
+import {addStat} from "./statistics.js";
 import {npcById} from "../../public/npcs.js";
 import {interactionState} from "../../public/proximity.js";
 export function questsAction(h,action,now,c){
@@ -49,6 +50,7 @@ export function questsAction(h,action,now,c){
     h.gathered = now;
     h.inventory[g.id] =
       (h.inventory[g.id] || 0) + ([5, 6, 7].includes(h.race) ? 2 : 1);
+    addStat(h,"gathered",[5,6,7].includes(h.race)?2:1);
     h.xp += 2;
     log(h, now, "Добыт ресурс «" + g.name + "»");
   }
