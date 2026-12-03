@@ -1,8 +1,9 @@
 import {roomPopulationProfiles,roomPopulationProfile} from "../../public/data/dungeon-population.js";
 import {buildingById,validInteriorPoint,interiorPath,entryPoint} from "../../public/interiors.js";
 import {enemyTypes,ENEMY_CYCLE} from "../../public/data/enemies.js";
+import {enemyEquipment} from "../../public/enemy-equipment.js";
 import {sites} from "../../public/locations.js";
-import {cities,races,goods,distance,validPoint,worldPosition} from "../../public/world.js";
+import {cities,races,distance,validPoint,worldPosition} from "../../public/world.js";
 import {enemyActivity,ambientPositions} from "./enemy-ai.js";
 import {localProfile} from "../../public/location-development.js";
 const hash=s=>{let h=2166136261;for(const c of s)h=Math.imul(h^c.charCodeAt(0),16777619)>>>0;h^=h>>>16;h=Math.imul(h,0x7feb352d);h^=h>>>15;return (h>>>0);};
@@ -34,7 +35,7 @@ const anchors=sites.map(p=>({p,types:profile(p)})).filter(x=>x.types);
 const first=["Арвен","Берин","Велар","Дален","Эйрин","Ильвар","Келан","Ларен","Мирен","Невар","Орвен","Ралин","Селин","Тарен","Улвен","Фарен"];
 const surnames=["Северный Лист","Каменная Тропа","Серый Ветер","Лунная Роща","Старая Дорога","Тихий Холм","Речной Камень","Снежная Ветвь"];
 const roles=["Странник","Искатель","Дозорный","Знаток"];
-const itemIds=new Set(goods.map(g=>g.id));
+
 let cachedEpoch=null,cached=null;
 function member(p,types,epoch,index){
  const key=p.id+"|"+epoch+"|"+index,type=pick(types,key+":type"),def=enemyTypes[type],humanoid=def.kind==="humanoid";
@@ -42,9 +43,11 @@ function member(p,types,epoch,index){
  const angle=hash(key+":angle")%360*Math.PI/180,offset=.13+(hash(key+":offset")%15)/100;
  const pos={x:p.x+Math.cos(angle)*offset,y:p.y+Math.sin(angle)*offset};
  const position=validPoint(pos)&&!cities.some(c=>distance(c,pos)<=.75)?pos:{x:p.x,y:p.y};
- const equipment=humanoid?(["mage","necromancer"].includes(type)?"Магическое облачение":"Дорожное снаряжение"):null;
- const possessions=humanoid?Object.fromEntries([pick(["bread","linen","herb"],key+":item")].filter(id=>itemIds.has(id)).map(id=>[id,1])):{};
- return Object.freeze({id:"enemy:"+p.id+":"+epoch+":"+index,type,name:humanoid?pick(first,key+":first")+" "+pick(surnames,key+":last"):def.name,race,sex:humanoid?hash(key+":sex")%2:null,appearance:humanoid?hash(key+":appearance")%16:null,role:humanoid?pick(roles,key+":role"):null,level,equipment,possessions:Object.freeze(possessions),position:Object.freeze(position)});
+ const id="enemy:"+p.id+":"+epoch+":"+index;
+ const generated=enemyEquipment({id,type,level});
+ const equipment=generated.label,loadout=Object.freeze({version:generated.version,tier:generated.tier,style:generated.style,equipped:Object.freeze(generated.equipped)});
+ const possessions=generated.possessions;
+ return Object.freeze({id,type,name:humanoid?pick(first,key+":first")+" "+pick(surnames,key+":last"):def.name,race,sex:humanoid?hash(key+":sex")%2:null,appearance:humanoid?hash(key+":appearance")%16:null,role:humanoid?pick(roles,key+":role"):null,level,equipment,loadout,possessions:Object.freeze(possessions),position:Object.freeze(position)});
 }
 export function generateEnemyPopulation(now){
  const epoch=Math.floor(now/ENEMY_CYCLE);

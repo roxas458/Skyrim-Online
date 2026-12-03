@@ -7,7 +7,9 @@ export function encounterLoot(member,contributors,me){
  const p=lootProfiles[member.type],i=contributors.indexOf(me);
  if(!p||i<0||!contributors.length)return null;
  const seed=member.id+"|"+me,roll=hash(seed+":rarity")%100,rarity=roll<5?"rare":roll<30?"uncommon":"common";
- const pool=p[rarity].filter(id=>items.has(id)),item=pool[hash(seed+":item")%pool.length];
+ const gear=Object.values(member.loadout?.version===1?member.loadout.equipped||{}:{}).filter(id=>items.has(id));
+ // At most one equipped item per encounter. Preserve the existing one-item reward budget.
+ const pool=i===0&&rarity!=="common"&&gear.length?gear:p[rarity].filter(id=>items.has(id)),item=pool[hash(seed+":item")%pool.length];
  const budget=12+member.level*3,gold=Math.floor(budget/contributors.length)+(i<budget%contributors.length?1:0);
  return {gold,rarity,items:item?{[item]:1}:{}};
 }

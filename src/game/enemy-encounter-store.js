@@ -54,7 +54,7 @@ export async function sharedEnemyAction(db,row,a,now){
   if(h.enemyChallenges?.epoch!==e.epoch)h.enemyChallenges={epoch:e.epoch,completed:[]};
   h.enemyChallenges.completed.push(id);h.enemyChallengeWins=(h.enemyChallengeWins||0)+1;h.xp+=profile.xp;
   if(s?.shared&&s.enemy.id===id){s.status="won";s.points=0;s.finishedAt=now;s.readyAt=now;s.last="Общая встреча завершена.";}
-  grantEncounterLoot(h,e.member,world.contributors,me,now);
+  grantEncounterLoot(h,world.member||{id:e.member.id,type:e.member.type,name:e.member.name,level:e.member.level},world.contributors,me,now);
   world.claimed.push(me);log(h,now,"Общая встреча завершена: "+e.member.name);
  }else{
   check(world.points>0||a.type==="combat-leave","Общая встреча завершена. Получи награду или выйди.",409);
@@ -65,7 +65,7 @@ export async function sharedEnemyAction(db,row,a,now){
    world.points=h.combat.points;
   }
   if(h.combat.status==="won"&&!world.claimed.includes(me)){
-   world.completedAt=now;world.respawnAt=recoveryUntil(e.member,now,e.until);world.member={id:e.member.id,type:e.member.type,name:e.member.name,level:e.member.level};
+   world.completedAt=now;world.respawnAt=recoveryUntil(e.member,now,e.until);world.member={id:e.member.id,type:e.member.type,name:e.member.name,level:e.member.level,loadout:e.member.loadout};
    grantEncounterLoot(h,e.member,world.contributors,me,now);world.claimed.push(me);
   }
  }
