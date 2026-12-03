@@ -13,7 +13,10 @@ export function projectsFor(place){
 export const furnishingPlans=[
  {id:"bedroom",name:"Спальня",gold:250,requires:{linen:3,hide:2}},
  {id:"kitchen",name:"Кухонный уголок",gold:200,requires:{iron:3,linen:2}},
- {id:"study",name:"Кабинет",gold:300,requires:{linen:2,ingot:2}}
+ {id:"study",name:"Кабинет",gold:300,requires:{linen:2,ingot:2}},
+ {id:"library",name:"Личная библиотека",gold:180,requires:{linen:2,iron:2}},
+ {id:"display",name:"Коллекционная витрина",gold:220,requires:{iron:3,hide:1}},
+ {id:"hearth",name:"Уютный очаг",gold:150,requires:{iron:2,linen:2}}
 ];
 export function seedDevelopment(place){
  return {treasury:city(place)?900:300,prosperity:50,projects:{},investments:{},merchantCash:Object.fromEntries(shops(place).map(s=>[s.id,merchantBase[s.id]])),income:0,expenses:0,civic:{supplies:0,completed:0,shelter:0,archive:0}};

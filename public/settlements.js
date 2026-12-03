@@ -14,7 +14,8 @@ export const inns={
 };
 export const homes={
  whiterun:{name:"Дом тёплых ветров",price:5000},solitude:{name:"Высокий шпиль",price:25000},
- markarth:{name:"Влиндрел-холл",price:8000},windhelm:{name:"Хьерим",price:12000},riften:{name:"Медовик",price:8000}
+ markarth:{name:"Влиндрел-холл",price:8000},windhelm:{name:"Хьерим",price:12000},riften:{name:"Медовик",price:8000},
+ morthal:{name:"Дом у тростников",price:4000},dawnstar:{name:"Северный очаг",price:4500},winterhold:{name:"Дом снежной тропы",price:4000},falkreath:{name:"Дом сосновой рощи",price:4500}
 };
 export const slots={body:"Тело",feet:"Ноги",head:"Голова",hands:"Руки",neck:"Амулет",ring:"Кольцо",weapon:"Оружие",shield:"Щит"};
 export const equipment={

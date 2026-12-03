@@ -1,3 +1,4 @@
+import {inhabitedLocations} from "../../location-development.js";
 import {professionDialogue} from "./population.js";
 // Original dialogue for the browser adaptation.
 export const personalities={
@@ -21,6 +22,7 @@ export const roleDialogue={
  miner:["Как дела у горняков?","Поселение зависит от работы рудника и поставок.","Что важнее всего для деревни?","Надёжные припасы и взаимная помощь. Без них даже богатый рудник не спасёт хозяйство."]
 };
 export const localStories={
+ ...Object.fromEntries(inhabitedLocations.map(p=>[p.id,[p.place.name,p.id,p.story]])),
  whiterun:["Ветреный пик","bleakfalls","К югу от тундры возвышается древний храм. Его силуэт хорошо виден над Ривервудом."],
  solitude:["Драконий Мост","dragonbridge","Путники часто останавливаются возле старого моста на дороге из Солитьюда."],
  markarth:["Картвастен","karthwasten","В скалах Предела есть горняцкое поселение. Его жители зависят от рудников."],

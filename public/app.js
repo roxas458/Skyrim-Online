@@ -1,3 +1,5 @@
+import {houseCollections} from "./housing.js";
+import {housingDirectory,homeCollectionMarkup} from "./ui/housing-view.js";
 import {localProfile,localRecordText} from "./location-development.js";
 import {locationDevelopmentMarkup,locationDevelopmentDirectory} from "./ui/location-development-view.js";
 import {visibleAtlasPins} from "./atlas-detail.js";
@@ -427,6 +429,8 @@ function updateRace(id){
  for(const card of document.querySelectorAll("[data-race]")){const selected=Number(card.dataset.race)===id;card.classList.toggle("chosen",selected);card.setAttribute("aria-pressed",String(selected));}
 }
 function show(key){dialog=key;
+ if(key==="housing-directory")return shell("Недвижимость",housingDirectory(h(),esc,btn),"Дома");
+ if(key.startsWith("house-collection:")){const kind=key.slice(17);if(Object.hasOwn(houseCollections,kind)&&h())return shell(houseCollections[kind].name,homeCollectionMarkup(h(),kind,now(),esc,btn),"Недвижимость");return;}
  if(key==="location-development")return shell("Новые локации",locationDevelopmentDirectory(h(),esc,btn),"Живой мир");
  const local=key.startsWith("site-info:")?localProfile(key.slice(10)):key.startsWith("settlement:")?localProfile(key.slice(11)):null;
  if(local)return shell(local.place.name,locationDevelopmentMarkup(h(),local,now(),esc,btn),"Локация");
@@ -516,6 +520,9 @@ async function action(type, extra = {}) {
   await refresh();
 }
 async function dispatch(key) {
+ if(key==="housing-directory"||key.startsWith("house-collection:"))return show(key);
+ if(key.startsWith("house-style:")){await action("house-style",{style:key.slice(12)});return show("housing");}
+ if(key.startsWith("house-store:")||key.startsWith("house-retrieve:")){const [type,collection,item]=key.split(":");await action(type,{collection,item,quantity:1});return show("house-collection:"+collection);}
  if(key==="location-development"||key.startsWith("site-info:"))return show(key);
  if(key==="followers-directory")return show(key);
  if(key.startsWith("follower-")){
@@ -593,6 +600,7 @@ async function dispatch(key) {
     if(type==="dungeon-chest")notify("Сокровища получены");
     return;
    }
+   if(o.action==="house-library"||o.action==="house-display")return show("house-collection:"+o.action.slice(6));
    if(o.action==="site-record"){await action("site-record");const p=localProfile(b.place);return shell(p.record,"<p>"+esc(localRecordText(p))+"</p>"+btn("Сведения о месте","site-info:"+p.id),"Местная летопись");}
    if(o.action==="justice-release")return dispatch("justice-release");
    if(o.action==="exit"){await action("interior-exit");close();go("atlas");focusPoint(worldPosition(h(),now()),10);return;}

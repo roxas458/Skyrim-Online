@@ -4,6 +4,7 @@ import {advanceHeroClock} from "./game/hero-clock.js";
 import {GameError,check} from "./game/core.js";
 import {arrive,travelAction} from "./game/travel.js";
 import {settleJustice,justiceAction} from "./game/justice.js";
+import {housingAction} from "./game/housing.js";
 import {followerAction} from "./game/followers.js";
 import {publicFollower} from "../public/followers.js";
 import {booksAction} from "./game/books.js";
@@ -44,6 +45,7 @@ export function act(h,action,now,context={}){
  if(justiceAction(h,action,now))return h;
  if(followerAction(h,action,now))return h;
  if(dungeonAction(h,action,now))return h;
+ if(housingAction(h,action,now))return h;
  if(guildAction(h,action,now))return h;
  if(booksAction(h,action,now))return h;
  if(wildlifeAction(h,action,now))return h;

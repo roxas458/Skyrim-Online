@@ -4,6 +4,7 @@ import {npcsAt} from "../npcs.js";
 import {localEventsPanel} from "./event-view.js";
 import {furnishingsPanel} from "./development-view.js";
 import {carriageStops} from "../roads.js";
+import {homeDecorPanel} from "./housing-view.js";
 import {localProfile} from "../location-development.js";
 import {interiorRoom,buildingsAt} from "../interiors.js";
 import {shopHours} from "../economy.js";
@@ -91,7 +92,7 @@ export function renderDialog(key,ctx) {
     if(!house)return show("city");
     let body='<p>'+esc(local.name)+'</p>';
     if(!prop)body+='<div class="row"><span>Стоимость</span><b>'+house.price+' септимов</b></div><p>Для покупки нужен титул тана этого владения.</p><div class="dlg-actions">'+btn("Купить дом","house-buy","btn")+'</div>';
-    else body+=furnishingsPanel(hero,prop,esc,btn)+'<p>Твой дом. Здесь можно отдыхать и хранить вещи.</p><div class="dlg-actions">'+btn("Отдохнуть","rest-home","btn")+'</div><h3>Личный сундук</h3>'+goods.filter(g=>availableCount(hero,g.id)||(prop.chest?.[g.id]||0)).map(g=>'<div class="row"><span>'+esc(g.name)+'</span><b>Сумка '+availableCount(hero,g.id)+' · Сундук '+(prop.chest?.[g.id]||0)+'</b></div><div class="dlg-actions">'+(availableCount(hero,g.id)?btn("Положить","deposit-"+g.id):"")+((prop.chest?.[g.id]||0)?btn("Забрать","withdraw-"+g.id):"")+'</div>').join("");
+    else body+=homeDecorPanel(hero,local.id,now(),esc,btn)+furnishingsPanel(hero,prop,esc,btn)+'<p>Твой дом. Здесь можно отдыхать и хранить вещи.</p><div class="dlg-actions">'+btn("Отдохнуть","rest-home","btn")+'</div><h3>Личный сундук</h3>'+goods.filter(g=>availableCount(hero,g.id)||(prop.chest?.[g.id]||0)).map(g=>'<div class="row"><span>'+esc(g.name)+'</span><b>Сумка '+availableCount(hero,g.id)+' · Сундук '+(prop.chest?.[g.id]||0)+'</b></div><div class="dlg-actions">'+(availableCount(hero,g.id)?btn("Положить","deposit-"+g.id):"")+((prop.chest?.[g.id]||0)?btn("Забрать","withdraw-"+g.id):"")+'</div>').join("");
     shell(house.name,body+'<div class="dlg-actions">'+btn("Вернуться в город","city")+'</div>',"Недвижимость");
   } else if(key==="court"){
     if(!hero)return show("register");
