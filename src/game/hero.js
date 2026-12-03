@@ -2,7 +2,8 @@ import {city, races, pointOf} from "../../public/world.js";
 
 import {createSkills, initialVitals} from "../../public/character.js";
 import {check} from "./core.js";
-export function createHero(name, race) {
+import {normalizeAppearance} from "../../public/appearance.js";
+export function createHero(name, race, appearance) {
   check(
     typeof name === "string" &&
       /^[\p{L}][\p{L}\p{N} -]{1,23}$/u.test(name.trim()),
@@ -12,6 +13,7 @@ export function createHero(name, race) {
   return {
     name: name.trim(),
     race,
+    appearance:normalizeAppearance(appearance,race),
     place: "whiterun",
     position: pointOf(city("whiterun")),
     journey: null,

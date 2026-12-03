@@ -61,3 +61,7 @@ public/data/caravans.js defines routes and manifests. public/caravans.js compute
 ## Living Economy & Survival (0.8.6)
 
 public/warehouse.js advances persistent city stocks deterministically, using public/data/production.js for stock-limited recipes. Today's deterministic deliveries remain separate from the stored closing balance and enter the balance at rollover. market-store uses a warehouse revision CAS and atomic user/warehouse updates; no new API-supplied prices. The old market_stock table is retained for migration. public/survival.js projects optional game needs, src/game/survival.js handles authoritative mode and camp actions; personal and service domains integrate food/rest. The API checkpoints active survival state once per minute and on arrival, with bounded offline accrual. Separate economy and survival UI modules. New movement rates require longer NPC and caravan cycles; old player journeys remain intact.
+
+## Character Creation (0.8.7)
+
+public/appearance.js contains validated cosmetic option indices; public/art/avatar.js draws original layered SVGs; public/ui/creator.js owns creation state and renders full-screen tabs; styles/creator.css and art/creator-courtyard.svg implement the visual scene. The existing registration endpoint accepts optional appearance, normalizes it on hero creation, and preserves account and skill rules. No schema migration.

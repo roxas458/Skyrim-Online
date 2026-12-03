@@ -159,7 +159,7 @@ export async function api(req, db) {
       );
       let user;
       if (url.pathname === "/api/register") {
-        const h = createHero(b.name.normalize("NFC"), b.race),
+        const h = createHero(b.name.normalize("NFC"), b.race, b.appearance),
           salt = random(16),
           hash = await passwordHash(b.password, salt);
         const insert = await q(

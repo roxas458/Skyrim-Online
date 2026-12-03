@@ -3,6 +3,7 @@ import {site,sites} from "../locations.js";
 import {portraitPath} from "../lore.js";
 import {icon} from "../icons.js";
 import {npcJournal} from "./npc-view.js";
+import {avatarSvg} from "../art/avatar.js";
 export function renderProfile({hero,page,$,esc,btn,qname,skillsView,inventoryView,now=Date.now}) {
   const el = $("#other");
   if (!hero) {
@@ -63,7 +64,7 @@ export function renderProfile({hero,page,$,esc,btn,qname,skillsView,inventoryVie
       level(hero.xp) +
       "</div><h2>" +
       esc(hero.name) +
-      '</h2><img class="profile-portrait" src="'+portraitPath(hero.race)+'" alt="'+esc(races[hero.race][0])+'"><p>' +
+      '</h2><div class="profile-custom-avatar">'+avatarSvg(hero.race,hero.appearance,"profile")+'</div><p>' +
       esc(races[hero.race][1]) +
       ". " +
       esc(races[hero.race][2]) +

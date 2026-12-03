@@ -1,3 +1,4 @@
+import {creatorMarkup,renderCreator,creatorClick,creatorChange,creatorAppearance} from "./ui/creator.js";
 import {createMapView} from "./ui/map-view.js";
 import {npcDialog,npcMapDialog} from "./ui/npc-view.js";
 import {settlementDialog} from "./ui/settlement-view.js";
@@ -254,6 +255,7 @@ function go(next) {
   renderVitals();
 }
 function shell(title, body, kicker = "Скайрим Онлайн") {
+  $("#modal").classList.remove("creator-modal");
   $("#dialog-content").innerHTML =
     '<div class="kicker">' +
     esc(kicker) +
@@ -328,7 +330,7 @@ function updateRace(id){
  input.value=String(id);$("#race-info").innerHTML=raceDetails(id);
  for(const card of document.querySelectorAll("[data-race]")){const selected=Number(card.dataset.race)===id;card.classList.toggle("chosen",selected);card.setAttribute("aria-pressed",String(selected));}
 }
-function show(key){dialog=key;if(key==="survival"){if(!h())return notify("Сначала создай персонажа.",true);return survivalDialog(h(),{now,esc,btn,shell});}if(key==="caravan-directory"||key.startsWith("caravan:"))return caravanDialog(key,{now,esc,btn,shell,notify});if(key.startsWith("settlement:"))return settlementDialog(key.slice(11),{hero:h(),now,esc,btn,shell,notify,market:state.market});if(key.startsWith("npc-map:"))return npcMapDialog(key.slice(8),{hero:h(),now,esc,btn,shell,notify,show});if(key==="npc-list"||key.startsWith("npc:"))return npcDialog(key,{hero:h(),now,esc,btn,shell,notify,show});return renderDialog(key,{hero:h(),selected,shell,esc,btn,show,notify,now,atCity,chatScope,chatBody,updateChat,raceDetails,raceGallery,directoryBody,activeShop,marketCategory,marketSearch,marketQuantity,marketItems});}
+function show(key){dialog=key;if(key==="register"){shell("Создание персонажа",creatorMarkup(),"Новая игра");$("#modal").classList.add("creator-modal");renderCreator($("#modal"),esc);return;}if(key==="survival"){if(!h())return notify("Сначала создай персонажа.",true);return survivalDialog(h(),{now,esc,btn,shell});}if(key==="caravan-directory"||key.startsWith("caravan:"))return caravanDialog(key,{now,esc,btn,shell,notify});if(key.startsWith("settlement:"))return settlementDialog(key.slice(11),{hero:h(),now,esc,btn,shell,notify,market:state.market});if(key.startsWith("npc-map:"))return npcMapDialog(key.slice(8),{hero:h(),now,esc,btn,shell,notify,show});if(key==="npc-list"||key.startsWith("npc:"))return npcDialog(key,{hero:h(),now,esc,btn,shell,notify,show});return renderDialog(key,{hero:h(),selected,shell,esc,btn,show,notify,now,atCity,chatScope,chatBody,updateChat,raceDetails,raceGallery,directoryBody,activeShop,marketCategory,marketSearch,marketQuantity,marketItems});}
 function updateChat() {
   if (dialog !== "chat") return;
   $("#who").textContent = state.visitors.length
@@ -519,6 +521,7 @@ async function run(fn) {
 document.addEventListener("click", (e) => {
   const b = e.target.closest("button");
   if (!b) return;
+  if(creatorClick(b,$("#modal"),esc))return;
   if(b.dataset.invCategory){inventoryCategory=b.dataset.invCategory;inventorySelected=null;redrawInventory();return;}
   if(b.dataset.invItem){const id=b.dataset.invItem;inventorySelected=id;redrawInventory();return;}
   if(b.dataset.race!==undefined){updateRace(Number(b.dataset.race));return;}
@@ -545,6 +548,7 @@ document.addEventListener("submit", (e) => {
         name: data.get("name"),
         password: data.get("password"),
         race: Number(data.get("race")),
+        appearance: dialog==="register"?creatorAppearance():undefined,
       });
       close();
       await refresh();
@@ -569,11 +573,12 @@ document.addEventListener("submit", (e) => {
   });
 });
 document.addEventListener("change", (e) => {
+  if(creatorChange(e.target,$("#modal"),esc))return;
   if(e.target.name==="race")updateRace(Number(e.target.value));
   if(e.target.id==="market-category"){marketCategory=e.target.value;updateMarketResults();}
   if(e.target.id==="trade-quantity")marketQuantity=Number(e.target.value);
 });
-$("#modal").addEventListener("close", () => (dialog = ""));
+$("#modal").addEventListener("close", () => {if(!$("#modal").open){dialog="";$("#modal").classList.remove("creator-modal");}});
 $("#modal").addEventListener("click", (e) => {
   if (e.target === $("#modal")) close();
 });
