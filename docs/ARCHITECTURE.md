@@ -97,3 +97,7 @@ quest-journal.js builds read-only quest/objective projections from authoritative
 ## Cross Menu (0.9.4+2)
 
 cross-menu-view.js renders a directional overlay, level progress and calendar; app.js owns input routing, background inert state and screen navigation. magic-view.js presents the shared spells.js catalog; game/spells.js validates known spells, hand assignments and resource expenditure. Legacy heal/light action IDs are still supported. character-view.js exposes a selected skill and preserves existing attribute actions. No DB migration.
+
+## Advanced NPC Conversations (0.9.5)
+
+rumours.js projects source events through completed NPC and caravan journeys; ambient-dialogue.js selects bounded contextual scripts from the shared clock, personality and proximity. encounter-hud.js owns local speaker/topic cooldowns, range checks, greeting entry detection, optional local voice selection and a bounded session transcript. dialogue.js adds validated recognition and regional-news branches without changing reward rules. No schema migration.

@@ -22,6 +22,7 @@ import {npcById} from "./npcs.js";
 import {npcMotion} from "./npc-movement.js";
 import {interactionState,nearbyResidents,TALK_RADIUS} from "./proximity.js";
 import {createEncounterHud} from "./ui/encounter-hud.js";
+import {conversationLog} from "./ui/conversation-log.js";
 import {renderProfile} from "./ui/profile-view.js";
 import {defaultJournalState,journalSelection} from "./ui/journal-view.js";
 import {journalTabs,questCategories,statCategories,journalDate} from "./quest-journal.js";
@@ -462,6 +463,7 @@ async function dispatch(key) {
   if(key.startsWith("magic-equip:")){const [,hand,id]=key.split(":");await action("spell-equip",{hand,spell:id==="none"?null:id});other();return;}
   if(key.startsWith("magic-cast:")){await action("spell-cast",{hand:key.slice(11)});notify("Заклинание применено");other();return;}
   if(key.startsWith("skill-select:")){const id=key.slice(13);if(allSkills.some(([k])=>k===id)){selectedSkill=id;other();}return;}
+  if(key==="overheard-log"){return shell("Услышанные разговоры",conversationLog(encounterHud.history(),esc,btn),"Живой мир");}
   if(journalAction(key))return;
   if (key === "close") return close();
   if(key==="title-return"){close();networkAfterLogin=false;setTitle(true);return;}

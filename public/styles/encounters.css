@@ -13,3 +13,5 @@
 .npc-proximity-note{padding:12px;border:1px solid #85816d;background:linear-gradient(125deg,#2b3029,#162026)}
 .advanced-dialogue .dialogue-reply{background:linear-gradient(90deg,transparent,#111820,transparent);border-top:1px solid #aeb3a34d;border-bottom:1px solid #aeb3a34d;color:#e8e6db;padding:15px 12px;text-align:center;line-height:1.55;text-shadow:0 1px 3px #000}
 @media(max-width:740px){#encounter-overlay{bottom:125px;width:96%;gap:7px}#ambient-subtitle{font-size:13px;padding:6px 12px}#nearby-interaction{font-size:12px;padding:7px 10px}#nearby-interaction kbd{display:none}}
+
+.overheard-log{display:grid;gap:10px;max-height:58dvh;overflow:auto}.overheard-log article{padding:10px;border-bottom:1px solid #87949755;background:#121b22a0}.overheard-log small{display:block;color:#a6b6bd;font-size:10px;margin-bottom:7px}.overheard-log b{color:#d8c9a0;font-weight:500}.overheard-log p{line-height:1.55;margin:5px 0 8px}.overheard-log button{font-size:11px}
