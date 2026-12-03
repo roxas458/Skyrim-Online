@@ -7,7 +7,7 @@ export function enemyChallengeProfile(member){
 }
 export function enemyChallengeDone(h,id,epoch){return h?.enemyChallenges?.epoch===epoch&&h.enemyChallenges.completed?.includes(id);}
 export function canStartEnemyChallenge(h,member,epoch,now){
- if(!h||!member||h.journey||h.justice?.sentence||h.combat?.status==="active"||epoch!==Math.floor(now/ENEMY_CYCLE)||enemyChallengeDone(h,member.id,epoch))return false;
+ if(!h||!member||member.respawnAt>now||member.shared?.complete||h.journey||h.justice?.sentence||h.combat?.status==="active"||epoch!==Math.floor(now/ENEMY_CYCLE)||enemyChallengeDone(h,member.id,epoch))return false;
  if(member.building)return h.interior?.building===member.building&&!interiorMoving(h,now)&&interiorDistance(interiorPosition(h,now),member.position)<=18;
  return !h.interior&&distance(worldPosition(h,now),member.position)<=.6;
 }
