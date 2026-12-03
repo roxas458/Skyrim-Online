@@ -6,13 +6,14 @@ import {
   arrive,
   publicHero,
 } from "./game.js";
-import { messages, worldPosition } from "../public/world.js";
+import { messages, worldPosition, currentLocation } from "../public/world.js";
 import {regionalClimate} from "../public/regional-weather.js";
 import {calendarAt} from "../public/world-calendar.js";
 import {advanceWorld,readWorldEconomy} from "./game/world-simulation.js";
 import {recordOnline} from "./game/statistics.js";
 import {createSkills,initialVitals,vitalsAt} from "../public/character.js";
-import {readMarket,saveTrade} from "./game/market-store.js";
+import {readMarket,saveTrade,readDevelopment,saveDevelopment} from "./game/market-store.js";
+import {developmentTypes} from "./game/development.js";
 import {survivalAt,survivalEnabled} from "../public/survival.js";
 const encode = new TextEncoder();
 const hex = (bytes) =>
@@ -127,6 +128,7 @@ export async function api(req, db) {
   try {
     const url = new URL(req.url),
       now = Date.now();
+    if(req.method==="GET"&&url.pathname==="/api/development"){const data=await readDevelopment(db,url.searchParams.get("place"),now);check(data,"Поселение не найдено.",404);return json(data);}
     if(req.method==="GET"&&url.pathname==="/api/simulation")return json({now,calendar:calendarAt(now),economy:await readWorldEconomy(db,now)});
     if (req.method === "GET" && url.pathname === "/api/world")
       return json(await snapshot(req, db));
@@ -224,8 +226,10 @@ export async function api(req, db) {
     if (url.pathname === "/api/action") {
       const hero=JSON.parse(row.state),context={};
       if(b.type==="buy"||b.type==="sell"){if(survivalEnabled(hero)&&hero.journey?.end<=now){hero.vitals=vitalsAt(hero,now);hero.survival=survivalAt(hero,now);}arrive(hero,now);context.market=await readMarket(db,hero,now);}
+      if(developmentTypes.includes(b.type)){arrive(hero,now);context.development=await readDevelopment(db,currentLocation(hero)?.id,now);}
       act(hero,b,now,context);
       recordOnline(hero,row.seen,now);
+      if(context.developmentWrite){check(await saveDevelopment(db,row,hero,context.developmentWrite,now),"Поселение или состояние героя изменились. Повтори действие.",409);return json({hero});}
       if(context.trade){check(await saveTrade(db,row,hero,context.trade,now),"Склад или состояние героя изменились. Повтори действие.",409);return json({hero});}
       const save = await q(
         db,

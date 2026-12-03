@@ -8,6 +8,7 @@ import {stockBase,stockKey,economyDay} from "./economy.js";
 import {deliveryStock,CARAVAN_DAY} from "./caravans.js";
 import {seasonalEconomy} from "./regional-weather.js";
 import {eventEconomy} from "./world-events.js";
+import {developmentState,advanceDevelopment,productionBonus} from "./development.js";
 const hash=s=>[...s].reduce((n,c)=>(Math.imul(n,31)+c.charCodeAt(0))>>>0,0);
 const goodsById=new Map(goods.map(g=>[g.id,g]));
 const products=new Set(productionChains.map(c=>c.output));
@@ -18,7 +19,7 @@ function entries(place){
 }
 export const MAX_CATCHUP_DAYS=30;
 export function seedWarehouse(place,day){
- return {counts:Object.fromEntries(entries(place).map(({shop,item,key})=>[key,stockBase(place,shop,item,day*CARAVAN_DAY)])),flow:{produced:0,consumed:0,delivered:0,processed:0,shortages:0,householdConsumed:0}};
+ return {development:developmentState(place),counts:Object.fromEntries(entries(place).map(({shop,item,key})=>[key,stockBase(place,shop,item,day*CARAVAN_DAY)])),flow:{produced:0,consumed:0,delivered:0,processed:0,shortages:0,householdConsumed:0}};
 }
 // counts exclude deliveries occurring during the current day; these are added at read time.
 // A negative stored count can represent purchases against that day's arriving cargo.
@@ -27,6 +28,7 @@ export function warehouseDeltas(place,warehouse,day){
 }
 export function dailyWarehouse(place,warehouse,day){
  const now=day*CARAVAN_DAY,prevEnd=now-1,profile=economyProfiles[place],present=npcsPresent(place,prevEnd),population=present.length,season=seasonalEconomy(place,prevEnd),event=eventEconomy(place,prevEnd);
+ const development=developmentState(place,warehouse.development);
  const counts={...warehouse.counts},flow={produced:0,consumed:0,delivered:0,processed:0,shortages:0,householdConsumed:0};
  for(const {shop,item,key} of entries(place)){
   const delivery=deliveryStock(place,shop.id,item.id,prevEnd);
@@ -41,7 +43,7 @@ export function dailyWarehouse(place,warehouse,day){
   if(consumed<demand)flow.shortages++;
   // Raw local production and small background supplier lots; processed market goods use real inputs below.
   const raw=(profile?.[1]===item.category?3+Math.floor(population/15):1)+(roll===0?1:0);
-  const factor=(season[item.category]??1)*(event.supply[item.category]??1),scaled=raw*factor,adjusted=Math.floor(scaled)+(roll/8<scaled%1?1:0);
+  const factor=(season[item.category]??1)*(event.supply[item.category]??1),scaled=raw*factor*productionBonus(place,development,item.category),adjusted=Math.floor(scaled)+(roll/8<scaled%1?1:0);
   const supply=shop.id==="market"&&products.has(item.id)?0:Math.min(Math.max(0,capacity-count),adjusted);
   counts[key]=count+supply;flow.produced+=supply;
  }
@@ -53,7 +55,7 @@ export function dailyWarehouse(place,warehouse,day){
   for(const [id,n] of Object.entries(chain.input))counts[stockKey("market",id)]-=batches*n;
   counts[key]+=batches*chain.quantity;flow.processed+=batches*chain.quantity;
  }
- return {counts,flow};
+ return {counts,flow,development:advanceDevelopment(place,development,population,flow)};
 }
 export function advanceWarehouse(place,state,fromDay,toDay){
  let next=state;

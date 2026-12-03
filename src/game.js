@@ -13,6 +13,7 @@ import {commerceAction} from "./game/commerce.js";
 import {factionsAction} from "./game/factions.js";
 import {npcAction} from "./game/npcs.js";
 import {eventAction} from "./game/events.js";
+import {developmentAction} from "./game/development.js";
 import {survivalAt,survivalEnabled} from "../public/survival.js";
 import {survivalAction} from "./game/survival.js";
 export {GameError,check} from "./game/core.js";
@@ -26,7 +27,7 @@ export function act(h,action,now,context={}){
  h.skills={...createSkills(h.race),...h.skills};
  if(survivalAction(h,action,now)||magicAction(h,action,now)||personalAction(h,action,now)||travelAction(h,action,now))return h;
  check(!h.journey,"Дождись окончания путешествия.",409);
- if(eventAction(h,action,now)||npcAction(h,action,now)||explorationAction(h,action,now))return h;
+ if(developmentAction(h,action,now,context)||eventAction(h,action,now)||npcAction(h,action,now)||explorationAction(h,action,now))return h;
  const c=nearbyCity(basePosition(h));
  check(c,"Для этого действия нужно прибыть в город.",409);
  for(const handler of cityActions)if(handler(h,action,now,c,context))return h;

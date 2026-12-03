@@ -6,9 +6,10 @@ import {inns, homes, trainers, trainingPrice, availableTraining, availableCount,
 import {check,log} from "./core.js";
 import {shopHours} from "../../public/economy.js";
 import {restoreSurvival} from "../../public/survival.js";
+import {furnishingPlans} from "../../public/development.js";
 export function servicesAction(h,action,now,c){
  const t=action.type;
- if(!["rest","house-buy","deposit","withdraw","train"].includes(t))return null;
+ if(!["rest","house-buy","deposit","withdraw","train","house-furnish"].includes(t))return null;
   if(t==="rest"){
     check(inns[c.id],"Таверна недоступна.");
     const own=!!h.properties?.[c.id];
@@ -29,6 +30,10 @@ export function servicesAction(h,action,now,c){
     check(h.gold>=house.price,"Недостаточно септимов.",409);
     h.gold-=house.price;h.properties||={};h.properties[c.id]={chest:{}};
     log(h,now,"Приобретён дом: "+house.name);
+  } else if(t==="house-furnish"){
+    const prop=h.properties?.[c.id],plan=furnishingPlans.find(p=>p.id===action.plan);check(prop&&plan,"Нужен собственный дом и известный план.",409);
+    check(!prop.furnishings?.includes(plan.id),"Улучшение уже построено.",409);check(h.gold>=plan.gold&&Object.entries(plan.requires).every(([id,n])=>availableCount(h,id)>=n),"Не хватает золота или материалов.",409);
+    h.gold-=plan.gold;for(const [id,n] of Object.entries(plan.requires))h.inventory[id]-=n;prop.furnishings=[...(prop.furnishings||[]),plan.id];h.xp+=5;log(h,now,"Обустройство дома: "+plan.name);
   } else if(t==="deposit"||t==="withdraw"){
     const prop=h.properties?.[c.id];
     check(prop,"Тебе нужен собственный дом в этом городе.",409);

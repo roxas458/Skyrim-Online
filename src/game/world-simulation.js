@@ -1,4 +1,5 @@
 import {cities} from "../../public/world.js";
+import {settlementIds,developmentState} from "../../public/development.js";
 import {calendarAt} from "../../public/world-calendar.js";
 import {ensureWarehouse} from "./market-store.js";
 const cache=new WeakMap();
@@ -11,7 +12,7 @@ export async function advanceWorld(db,now){
   if(previous)await previous.promise.catch(()=>{});
   const rows=(await db.prepare("SELECT place,day FROM market_warehouse").bind().all()).results;
   const last=new Map(rows.map(r=>[r.place,r.day]));
-  for(const c of cities)if(!(last.get(c.id)>=day))await ensureWarehouse(db,c.id,day);
+  for(const place of settlementIds)if(!(last.get(place)>=day))await ensureWarehouse(db,place,day);
   return {day,cities:cities.length};
  })();
  const job={day,promise};cache.set(db,job);
@@ -21,5 +22,5 @@ export async function readWorldEconomy(db,now){
  await advanceWorld(db,now);
  const rows=(await db.prepare("SELECT place,day,revision,state FROM market_warehouse").bind().all()).results;
  const byPlace=new Map(rows.map(r=>[r.place,r]));
- return cities.map(c=>{const row=byPlace.get(c.id),state=row?JSON.parse(row.state):null;return {place:c.id,day:row?.day??null,revision:row?.revision??0,flow:state?.flow??null};});
+ return cities.map(c=>{const row=byPlace.get(c.id),state=row?JSON.parse(row.state):null;return {place:c.id,day:row?.day??null,revision:row?.revision??0,flow:state?.flow??null,development:developmentState(c.id,state?.development)};});
 }
