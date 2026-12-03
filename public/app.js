@@ -1,3 +1,4 @@
+import {followerDirectory} from "./ui/follower-view.js";
 import {storyById} from "./story-quests.js";
 import {storyDirectory,storyMarkup} from "./ui/story-view.js";
 import {encounterDirectory,encounterMarkup,createRoadEncounterMap} from "./ui/road-encounter-view.js";
@@ -419,6 +420,7 @@ function updateRace(id){
  for(const card of document.querySelectorAll("[data-race]")){const selected=Number(card.dataset.race)===id;card.classList.toggle("chosen",selected);card.setAttribute("aria-pressed",String(selected));}
 }
 function show(key){dialog=key;
+ if(key==="followers-directory"){if(!h())return notify("Сначала создай персонажа.",true);return shell("Спутники",followerDirectory(h(),now(),esc,btn),"Путешествие");}
  if(key==="story-directory"||key.startsWith("story-info:")){if(!h())return notify("Сначала создай персонажа.",true);if(key==="story-directory")return shell("Истории Скайрима",storyDirectory(h(),esc,btn),"Сюжеты");const q=storyById(key.slice(11));if(q)return shell(q.title,storyMarkup(h(),q,now(),esc,btn),"Сюжеты");return;}
  if(key==="road-encounters"||key.startsWith("road-event:")){if(!h())return notify("Сначала создай персонажа.",true);return key==="road-encounters"?shell("Дорожные встречи",encounterDirectory(h(),state.roadEncounters||[],now(),esc,btn),"Живой мир"):shell("Встреча в пути",encounterMarkup(h(),encounterById(key.slice(11),now()),state.roadEncounters||[],now(),esc,btn),"Живой мир");}
  if(key==="coop-directory"||key.startsWith("coop-trade:")){if(!h())return notify("Сначала создай персонажа.",true);return key==="coop-directory"?shell("Совместная игра",coopMarkup(h(),state.coop,state.visitors,now(),esc,btn),"Multiplayer"):shell("Обмен предметами",tradeMarkup(h(),state.coop,Number(key.slice(11)),state.visitors,now(),esc,btn),"Multiplayer");}
@@ -504,6 +506,10 @@ async function action(type, extra = {}) {
   await refresh();
 }
 async function dispatch(key) {
+ if(key==="followers-directory")return show(key);
+ if(key.startsWith("follower-")){
+  const [type,id,item,quantity]=key.split(":");await action(type,{id,...(item===undefined?{}:{item,quantity:Number(quantity)})});return show("followers-directory");
+ }
  if(key==="story-directory"||key.startsWith("story-info:"))return show(key);
  if(key.startsWith("story-start:")||key.startsWith("story-advance:")){
   const [type,quest,stage,choice]=key.split(":");

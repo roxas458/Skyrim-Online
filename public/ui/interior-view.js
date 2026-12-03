@@ -1,3 +1,4 @@
+import {activeFollower,followerPosition} from "../followers.js";
 import {dungeonProgress} from "../dungeons.js";
 import {dungeonFloorMap,dungeonThemes} from "./dungeon-view.js";
 import {buildingById,buildings,buildingsAt,interiorRoom,interiorPosition,interiorMoving,objectsFor,objectNear,canEnter,DOOR_RADIUS,validInteriorPoint} from "../interiors.js";
@@ -37,9 +38,10 @@ export function createInteriorView({root,pins,terrain,hero,visitors,partyIds=()=
  const actors=(["dungeon","jail"].includes(b.kind)?[]:npcsPresent(b.place,t)).map(n=>({n,m:npcMotion(n,t)})).filter(({m})=>m.interior?.building===b.id).map(({n,m})=>({id:n.id,name:n.name,p:m.interior.position,near:interactionState(h,n,t,m).canTalk,npc:true}));
  if(!["home","jail"].includes(b.kind))for(const v of visitors())if(v.name!==h.name&&v.interior?.building===b.id)actors.push({id:"player:"+v.name,name:v.name,p:interiorPosition(v,t),npc:false,party:partyIds().includes(v.playerId)});
  if(b.kind==="dungeon"){const label=root.querySelector(".dungeon-peer-count");if(label)label.textContent="На уровне: "+(actors.length+1);}
+ for(const v of [h,...visitors().filter(v=>v.name!==h.name&&!["home","jail"].includes(b.kind))]){const c=activeFollower(v),p=followerPosition(v,t);if(c&&p?.building===b.id)actors.push({id:"follower:"+v.name+":"+c.id,name:c.name,p:p.position,npc:false,follower:true,own:v===h});}
  const layer=root.querySelector(".room-actors"),ids=new Set(actors.map(a=>a.id));
  for(const node of [...layer.children])if(!ids.has(node.dataset.actor))node.remove();
- for(const a of actors){let node=[...layer.children].find(n=>n.dataset.actor===a.id);if(!node){node=document.createElement(a.npc?"button":"div");node.dataset.actor=a.id;node.className="room-actor"+(a.npc?" npc":" peer");if(a.npc){node.type="button";node.dataset.do="npc-interact:"+a.id;}const label=document.createElement("span");label.textContent=a.name;node.append(label);layer.append(node);}node.style.left=a.p.x+"%";node.style.top=a.p.y+"%";node.classList.toggle("party-peer",!!a.party);node.classList.toggle("near",!!a.near);node.classList.toggle("speaking",a.id===speaker());}
+ for(const a of actors){let node=[...layer.children].find(n=>n.dataset.actor===a.id);if(!node){node=document.createElement(a.npc||a.own?"button":"div");node.dataset.actor=a.id;node.className="room-actor"+(a.npc?" npc":" peer");if(a.npc||a.own){node.type="button";node.dataset.do=a.own?"followers-directory":"npc-interact:"+a.id;}const label=document.createElement("span");label.textContent=a.name;node.append(label);layer.append(node);}node.style.left=a.p.x+"%";node.style.top=a.p.y+"%";node.classList.toggle("follower-actor",!!a.follower);node.classList.toggle("party-peer",!!a.party);node.classList.toggle("near",!!a.near);node.classList.toggle("speaking",a.id===speaker());}
  root.querySelector("#room-stop").disabled=!interiorMoving(h,t);
  root.querySelector("#room-status").textContent=interiorMoving(h,t)?"В помещении · идёшь":h.interior.seated?"Сидишь у "+objectsFor(b).find(o=>o.id===h.interior.seated)?.name.toLowerCase():"В помещении · свободное движение";
  }

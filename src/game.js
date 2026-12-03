@@ -4,6 +4,8 @@ import {advanceHeroClock} from "./game/hero-clock.js";
 import {GameError,check} from "./game/core.js";
 import {arrive,travelAction} from "./game/travel.js";
 import {settleJustice,justiceAction} from "./game/justice.js";
+import {followerAction} from "./game/followers.js";
+import {publicFollower} from "../public/followers.js";
 import {booksAction} from "./game/books.js";
 import {dungeonAction} from "./game/dungeons.js";
 import {publicDungeon} from "../public/dungeons.js";
@@ -40,6 +42,7 @@ export function act(h,action,now,context={}){
  if(h.combat?.status==="active"&&["spell-cast","spell-equip"].includes(action.type)&&magicAction(h,action,now))return h;
  check(h.combat?.status!=="active","Заверши или покинь учебное испытание.",409);
  if(justiceAction(h,action,now))return h;
+ if(followerAction(h,action,now))return h;
  if(dungeonAction(h,action,now))return h;
  if(guildAction(h,action,now))return h;
  if(booksAction(h,action,now))return h;
@@ -72,6 +75,7 @@ export function publicHero(h, now) {
     combat:combatStatus(h,now),
     magicVisual:publicMagic(h,now),
     dungeon:publicDungeon(h),
+    follower:publicFollower(h),
     guilds:guilds.filter(g=>guildRecord(h,g.id)).map(g=>({id:g.id,rank:guildRecord(h,g.id).completed})),
   };
 }

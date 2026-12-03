@@ -1,3 +1,4 @@
+import {localFollowers} from "./follower-view.js";
 import {npcStoryPanel} from "./story-view.js";
 import {npcLifePanel} from "./npc-life-view.js";
 import {regionalNews} from "../civic-world.js";
@@ -29,7 +30,7 @@ export function npcDialog(key,{hero,now,esc,btn,shell,notify,show,roadProgress=[
   shell("Жители · "+place.name,'<div class="npc-world-clock"><span>Местное время</span><strong>'+timeText(climate(time).hour)+'</strong><span>'+list.length+' сейчас в поселении</span></div>'+residentFilters(page,esc,btn)+'<div class="npc-list">'+page.items.map(n=>{
    const s=npcMotion(n,time),m=memoryFor(hero,n.id),near=interactionState(hero,n,time,s).canTalk;
    return '<button class="npc-row" data-do="npc:'+n.id+'">'+residentPortrait(n,esc)+'<span class="npc-info"><b>'+esc(n.name)+'</b><small>'+esc(n.migration?(s.guest?"Сезонный работник · "+roles[n.role].name:roles[n.role].name):n.travel?(s.guest?"Гость":"Путешественник"):roles[n.role].name)+' · '+esc(s.location)+'</small><small>'+esc(s.activity)+'</small></span><span class="npc-status '+(s.available?"available":"")+'">'+(s.available?(near?"Рядом · "+esc(trustName(m.trust)):"Подойти"):"Отдыхает")+'</span></button>';
-  }).join("")+'</div>'+residentPagination(page,btn)+(away.length?'<h3>В отъезде · '+away.length+'</h3>'+away.map(n=>{const m=npcMotion(n,time);return '<div class="row"><span>'+esc(n.name)+' · '+esc(m.location)+'</span>'+btn("Найти","npc-map:"+n.id)+'</div>';}).join(""):"")+'<div class="dlg-actions">'+btn("Обновить список","npc-list")+btn("Закрыть","close")+'</div>',"Живой мир");
+  }).join("")+'</div>'+residentPagination(page,btn)+localFollowers(hero,time,esc,btn)+(away.length?'<h3>В отъезде · '+away.length+'</h3>'+away.map(n=>{const m=npcMotion(n,time);return '<div class="row"><span>'+esc(n.name)+' · '+esc(m.location)+'</span>'+btn("Найти","npc-map:"+n.id)+'</div>';}).join(""):"")+'<div class="dlg-actions">'+btn("Обновить список","npc-list")+btn("Закрыть","close")+'</div>',"Живой мир");
   return;
  }
  const npc=npcById(key.slice(4));

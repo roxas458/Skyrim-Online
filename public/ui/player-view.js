@@ -1,3 +1,4 @@
+import {activeFollower,followerPosition} from "../followers.js";
 import {magicVisual} from "../spells.js";
 import {worldPosition,location,currentLocation,formatTravel} from "../world.js";
 import {routeSample,journeyFraction} from "../route-geometry.js";
@@ -19,6 +20,10 @@ export function renderPlayers({$,h,state,now}){
   node.classList.toggle("self",player.name===hero?.name);node.classList.toggle("carriage-rider",player.journey?.mode==="carriage");
   const p=worldPosition(player,now());node.style.left=p.x+"%";node.style.top=p.y+"%";
  }
+ // Follower markers are separate from player nodes; public peers expose only following state.
+ const followers=$("#follower-layer"),travelers=[...players,...(hero?.interior?[hero]:[])],marks=travelers.flatMap(v=>{const c=activeFollower(v),p=followerPosition(v,now());return c&&p&&!p.building?[{key:v.name+":"+c.id,name:c.name,p:p.position,self:v===hero}]:[];});
+ const ids=new Set(marks.map(m=>m.key));for(const n of [...followers.children])if(!ids.has(n.dataset.follower))n.remove();
+ for(const m of marks){let n=[...followers.children].find(n=>n.dataset.follower===m.key);if(!n){n=document.createElement(m.self?"button":"div");n.className="follower-marker";n.dataset.follower=m.key;n.textContent="◇";n.title=m.name;if(m.self){n.type="button";n.dataset.do="followers-directory";}followers.append(n);}n.style.left=m.p.x+"%";n.style.top=m.p.y+"%";}
  const route=$("#active-route"),j=hero?.journey;
  if(j){const p=worldPosition(hero,now()),target=j.target||location(j.to);const points=j.path?.length>=2?routeSample(j.path,journeyFraction(j,now())).remaining:[p,target];route.setAttribute("points",points.map(p=>p.x+","+p.y).join(" "));route.style.display="";}
  else route.style.display="none";
