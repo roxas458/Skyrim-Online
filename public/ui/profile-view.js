@@ -45,7 +45,7 @@ export function renderProfile({hero,page,$,esc,btn,qname,skillsView,inventoryVie
       ' / 9</b></div><div class="row"><span>Фракция</span><b>' +
       esc(hero.faction || "Вольный странник") +
       '</b></div><div class="dlg-actions">' +
-      (!hero.faction ? btn("Выбрать фракцию", "factions") : "") +
+      btn("Гильдии и фракции", "guild-directory") +
       btn("Изменить внешность", "appearance", "outline", "profile") +
       btn("Выйти из аккаунта", "logout") +
       "</div><h3>Титулы владений</h3>" + ((hero.thanes||[]).length ? (hero.thanes||[]).map(id=>"<p>Тан · "+esc(city(id).name)+"</p>").join("") : "<p>Титулы ещё не получены.</p>") + "</div><div><h3>Дорожная сумка</h3>" +

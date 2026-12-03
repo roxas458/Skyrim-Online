@@ -16,6 +16,8 @@ import {servicesAction} from "./game/services.js";
 import {questsAction} from "./game/quests.js";
 import {courtAction} from "./game/court.js";
 import {commerceAction} from "./game/commerce.js";
+import {guildAction} from "./game/guilds.js";
+import {guilds,guildRecord} from "../public/data/guilds.js";
 import {factionsAction} from "./game/factions.js";
 import {npcAction} from "./game/npcs.js";
 import {eventAction} from "./game/events.js";
@@ -43,6 +45,7 @@ export function act(h,action,now,context={}){
  check(h.combat?.status!=="active","Заверши или покинь учебное испытание.",409);
  if(justiceAction(h,action,now))return h;
  if(dungeonAction(h,action,now))return h;
+ if(guildAction(h,action,now))return h;
  if(booksAction(h,action,now))return h;
  if(wildlifeAction(h,action,now))return h;
  if(craftingAction(h,action,now))return h;
@@ -73,5 +76,6 @@ export function publicHero(h, now) {
     combat:combatStatus(h,now),
     magicVisual:publicMagic(h,now),
     dungeon:publicDungeon(h),
+    guilds:guilds.filter(g=>guildRecord(h,g.id)).map(g=>({id:g.id,rank:guildRecord(h,g.id).completed})),
   };
 }

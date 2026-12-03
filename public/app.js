@@ -1,3 +1,5 @@
+import {guildDirectory,guildMarkup} from "./ui/guild-view.js";
+import {guildById} from "./guilds.js";
 import {justiceMarkup,durationText} from "./ui/justice-view.js";
 import {archiveHold} from "./justice.js";
 import {libraryMarkup,bookMarkup} from "./ui/book-view.js";
@@ -410,6 +412,7 @@ function updateRace(id){
  for(const card of document.querySelectorAll("[data-race]")){const selected=Number(card.dataset.race)===id;card.classList.toggle("chosen",selected);card.setAttribute("aria-pressed",String(selected));}
 }
 function show(key){dialog=key;
+ if(key==="guild-directory"||key==="factions"||key.startsWith("guild-info:")){if(!h())return notify("Сначала создай персонажа.",true);if(key.startsWith("guild-info:")){const g=guildById(key.slice(11));if(g)return shell(g.name,guildMarkup(h(),g,now(),esc,btn),"Гильдии и фракции");return;}return shell("Гильдии и фракции",guildDirectory(h(),now(),esc,btn),"Организации");}
  if(key==="justice-directory"||key.startsWith("justice-guard:")){if(!h())return notify("Сначала создай персонажа.",true);return shell("Правосудие Скайрима",justiceMarkup(h(),now(),esc,btn,key.startsWith("justice-guard:")?key.slice(14):null),"Законы владений");}
  if(key==="lore-library"||key==="bookshelf"){
   if(!h())return notify("Сначала создай персонажа.",true);
@@ -485,6 +488,9 @@ async function action(type, extra = {}) {
   await refresh();
 }
 async function dispatch(key) {
+ if(key==="guild-directory"||key==="factions"||key.startsWith("guild-info:"))return show(key);
+ if(key.startsWith("guild-approach:")){const g=guildById(key.slice(15));if(!g||interiorRoom(h())?.guild!==g.id)return;await action("interior-approach",{object:"guild-desk"});close();go("atlas");notify("Подходишь к представителю");return;}
+ if(["guild-join:","guild-accept:","guild-report:","guild-complete:"].some(prefix=>key.startsWith(prefix))){const [type,id]=key.split(":");await action(type,{guild:id});notify(type==="guild-join"?"Членство подтверждено":type==="guild-accept"?"Задание принято":type==="guild-report"?"Отметка записана":"Глава завершена");return show("guild-info:"+id);}
  if(key==="justice-directory"||key.startsWith("justice-guard:"))return show(key);
  if(key==="justice-approach"){await action("interior-approach",{object:"desk"});close();go("atlas");notify("Подойди к управителю, затем открой реестр правосудия.");return;}
  if(key.startsWith("justice-return:")){await action("justice-return",{item:key.slice(15)});notify("Книга возвращена");return show("justice-directory");}

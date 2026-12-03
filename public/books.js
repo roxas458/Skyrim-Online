@@ -8,6 +8,7 @@ export function shelfTitles(room){
  const id=n=>loreBooks[(i+n)%loreBooks.length].id;
  if(room.kind==="inn")return [id(0),id(1),"book","noteInn"];
  if(room.kind==="court")return [id(2),id(3),"noteCourt"];
+ if(room.kind==="guild"){const books={companions:["bookTales","bookNord"],college:["bookMagic","loreStars"],thieves:["bookTrade","loreRoads"],legion:["bookHolds","bookTamriel"],stormcloaks:["bookNord","bookTales"]};return books[room.guild]||[];}
  if(room.kind==="shop")return [id(4),id(5),"noteMerchant"];
  return [];
 }

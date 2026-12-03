@@ -1,3 +1,4 @@
+import {guildHalls} from "./data/guild-halls.js";
 import {jailRoom} from "./data/jails.js";
 import {dungeonRoomById} from "./data/dungeons.js";
 import {cities,city,location,distance,basePosition,currentLocation,mapAspect} from "./world.js";
@@ -16,7 +17,7 @@ const layouts={
 };
 const villages=["riverwood","rorikstead","ivarstead","dragonbridge","karthwasten","shorsstone","darkwater","kynesgrove","stonehills"];
 const rows=[...cities.flatMap(c=>[["inn",inns[c.id][0]],["shop",merchants[c.id].shop],["court",courts[c.id].palace],...(homes[c.id]?[["home",homes[c.id].name]]:[])].map(([kind,name],i)=>({id:c.id+"-"+kind,place:c.id,kind,name,door:{x:c.x+Math.cos(i*Math.PI/2+.5)*.48/mapAspect,y:c.y+Math.sin(i*Math.PI/2+.5)*.48}}))),...villages.map(id=>({id:id+"-hall",place:id,kind:"hall",name:"Общий дом",door:{x:location(id).x+.35/mapAspect,y:location(id).y+.15}}))];
-export const buildings=Object.freeze(rows);
+export const buildings=Object.freeze([...rows,...guildHalls]);
 export const buildingById=id=>buildings.find(b=>b.id===id)||dungeonRoomById(id)||jailRoom(id);
 export const buildingsAt=place=>buildings.filter(b=>b.place===place);
 export const objectsFor=b=>b?.objects||layouts[b?.kind]||[];
