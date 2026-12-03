@@ -4,6 +4,7 @@ import {createSkills, initialVitals} from "../../public/character.js";
 import {check} from "./core.js";
 import {normalizeAppearance} from "../../public/appearance.js";
 import {statisticsFor} from "../../public/player-statistics.js";
+import {magicState} from "../../public/spells.js";
 export function createHero(name, race, appearance) {
   check(
     typeof name === "string" &&
@@ -35,6 +36,6 @@ export function createHero(name, race, appearance) {
     vitals: initialVitals(race),
     equipped:{}, properties:{}, training:{}, attributePointsUsed:0,
     discovered:[], surveyed:[], siteWork:{}, guardian:null, guardianProgress:0,
-    favorites:[], npcMemory:{}, statistics:statisticsFor(null), eventArchive:[],
+    favorites:[], npcMemory:{}, spells:magicState(null), statistics:statisticsFor(null), eventArchive:[],
   };
 }

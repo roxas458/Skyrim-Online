@@ -4,6 +4,7 @@ import {vitalsAt,createSkills} from "../public/character.js";
 import {GameError,check} from "./game/core.js";
 import {arrive,travelAction} from "./game/travel.js";
 import {personalAction} from "./game/personal.js";
+import {magicAction} from "./game/spells.js";
 import {explorationAction} from "./game/exploration.js";
 import {servicesAction} from "./game/services.js";
 import {questsAction} from "./game/quests.js";
@@ -23,7 +24,7 @@ export function act(h,action,now,context={}){
  if(survivalEnabled(h))h.survival=survivalAt(h,now);
  arrive(h,now);
  h.skills={...createSkills(h.race),...h.skills};
- if(survivalAction(h,action,now)||personalAction(h,action,now)||travelAction(h,action,now))return h;
+ if(survivalAction(h,action,now)||magicAction(h,action,now)||personalAction(h,action,now)||travelAction(h,action,now))return h;
  check(!h.journey,"Дождись окончания путешествия.",409);
  if(eventAction(h,action,now)||npcAction(h,action,now)||explorationAction(h,action,now))return h;
  const c=nearbyCity(basePosition(h));
