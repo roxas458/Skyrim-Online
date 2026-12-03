@@ -101,3 +101,7 @@ cross-menu-view.js renders a directional overlay, level progress and calendar; a
 ## Advanced NPC Conversations (0.9.5)
 
 rumours.js projects source events through completed NPC and caravan journeys; ambient-dialogue.js selects bounded contextual scripts from the shared clock, personality and proximity. encounter-hud.js owns local speaker/topic cooldowns, range checks, greeting entry detection, optional local voice selection and a bounded session transcript. dialogue.js adds validated recognition and regional-news branches without changing reward rules. No schema migration.
+
+## Settlement Development (0.9.6)
+
+public/development.js defines bounded treasury/prosperity, project progress and merchant liquidity. Existing market_warehouse JSON records carry development state; villages use empty item counts. Shared daily simulation initializes all 18 locations. Market-store CAS batches atomically update a hero and the same settlement revision for trades and contributions. GET /api/development returns read-only summaries; game/development.js validates local presence, item and gold costs, skill and uniqueness of investment. Personal furnishing records extend existing properties without schema changes. The UI presents RPG-style assistance rather than city management.

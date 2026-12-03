@@ -1,6 +1,7 @@
 import {city,races,goods,reward,cityContract,contractDay,holdReputation,reputationTitle,factions,messages,currentLocation} from "../world.js";
 import {npcsAt} from "../npcs.js";
 import {localEventsPanel} from "./event-view.js";
+import {furnishingsPanel} from "./development-view.js";
 import {shopHours} from "../economy.js";
 import {hoursText} from "./settlement-view.js";
 import {sites,site,siteTypes,guardianNames,siteCooldown} from "../locations.js";
@@ -82,13 +83,13 @@ export function renderDialog(key,ctx) {
     if(!house)return show("city");
     let body='<p>'+esc(local.name)+'</p>';
     if(!prop)body+='<div class="row"><span>Стоимость</span><b>'+house.price+' септимов</b></div><p>Для покупки нужен титул тана этого владения.</p><div class="dlg-actions">'+btn("Купить дом","house-buy","btn")+'</div>';
-    else body+='<p>Твой дом. Здесь можно отдыхать и хранить вещи.</p><div class="dlg-actions">'+btn("Отдохнуть","rest-home","btn")+'</div><h3>Личный сундук</h3>'+goods.filter(g=>availableCount(hero,g.id)||(prop.chest?.[g.id]||0)).map(g=>'<div class="row"><span>'+esc(g.name)+'</span><b>Сумка '+availableCount(hero,g.id)+' · Сундук '+(prop.chest?.[g.id]||0)+'</b></div><div class="dlg-actions">'+(availableCount(hero,g.id)?btn("Положить","deposit-"+g.id):"")+((prop.chest?.[g.id]||0)?btn("Забрать","withdraw-"+g.id):"")+'</div>').join("");
+    else body+=furnishingsPanel(hero,prop,esc,btn)+'<p>Твой дом. Здесь можно отдыхать и хранить вещи.</p><div class="dlg-actions">'+btn("Отдохнуть","rest-home","btn")+'</div><h3>Личный сундук</h3>'+goods.filter(g=>availableCount(hero,g.id)||(prop.chest?.[g.id]||0)).map(g=>'<div class="row"><span>'+esc(g.name)+'</span><b>Сумка '+availableCount(hero,g.id)+' · Сундук '+(prop.chest?.[g.id]||0)+'</b></div><div class="dlg-actions">'+(availableCount(hero,g.id)?btn("Положить","deposit-"+g.id):"")+((prop.chest?.[g.id]||0)?btn("Забрать","withdraw-"+g.id):"")+'</div>').join("");
     shell(house.name,body+'<div class="dlg-actions">'+btn("Вернуться в город","city")+'</div>',"Недвижимость");
   } else if(key==="court"){
     if(!hero)return show("register");
     const court=courts[local.id],score=holdReputation(hero,local.id),thane=(hero.thanes||[]).includes(local.id);
     const members=[["Ярл",court.jarl],["Управитель",court.steward],["Хускарл",court.housecarl],["Придворный маг",court.mage],...court.thanes.map(name=>["Тан",name])].filter(x=>x[1]);
-    shell(court.palace,'<p class="subtle">'+esc(local.hold)+' · '+esc(court.politics)+'</p><div class="court-roster">'+members.map(([role,name])=>'<div class="row"><span>'+esc(role)+'</span><b>'+esc(name)+'</b></div>').join("")+'</div><h3>Аудиенция у ярла</h3><p>«'+esc(court.line)+'»</p><div class="row"><span>Репутация для титула</span><b>'+score+' / '+thaneThreshold+'</b></div><div class="dlg-actions">'+(thane?'<p>Ты — тан этого владения.</p>':score>=thaneThreshold?btn("Получить титул тана","thane-claim","btn"):btn("Помочь жителям","contract-board"))+btn("Вернуться в город","city")+'</div>',"Двор ярла · 4Э 201");
+    shell(court.palace,'<p class="subtle">'+esc(local.hold)+' · '+esc(court.politics)+'</p><div class="court-roster">'+members.map(([role,name])=>'<div class="row"><span>'+esc(role)+'</span><b>'+esc(name)+'</b></div>').join("")+'</div><h3>Аудиенция у ярла</h3><p>«'+esc(court.line)+'»</p><div class="row"><span>Репутация для титула</span><b>'+score+' / '+thaneThreshold+'</b></div><div class="dlg-actions">'+(thane?'<p>Ты — тан этого владения.</p>':score>=thaneThreshold?btn("Получить титул тана","thane-claim","btn"):btn("Помочь жителям","contract-board"))+btn("Спросить о делах поселения","development:"+local.id)+btn("Вернуться в город","city")+'</div>',"Двор ярла · 4Э 201");
   } else if(key==="crafting"){
     if(!hero)return show("register");
     shell("Ремесленная мастерская",recipes.map(recipe=>'<div class="row"><b>'+esc(recipe.name)+'</b><small>'+Object.entries(recipe.requires).map(([id,n])=>esc(goods.find(g=>g.id===id).name)+' '+(hero.inventory[id]||0)+'/'+n).join(' · ')+'</small></div><div class="dlg-actions">'+btn("Изготовить","craft-"+recipe.id)+'</div>').join("")+'<p class="subtle">Изготовлено предметов: '+(hero.crafted||0)+'</p>',"Ремесло");

@@ -12,6 +12,7 @@ import {creatorMarkup,renderCreator,creatorClick,creatorChange,creatorAppearance
 import {createMapView} from "./ui/map-view.js";
 import {npcDialog,npcMapDialog} from "./ui/npc-view.js";
 import {settlementDialog} from "./ui/settlement-view.js";
+import {developmentMarkup} from "./ui/development-view.js";
 import {createNpcMap} from "./ui/npc-map.js";
 import {createCaravanMap} from "./ui/caravan-map.js";
 import {caravanDialog} from "./ui/caravan-view.js";
@@ -480,6 +481,10 @@ async function dispatch(key) {
   if(key==="game-menu"){menuOpen=!menuOpen;syncMenu();return;}
   if(menuOpen){menuOpen=false;syncMenu();}
   if(key==="world-directory"||key==="world-events"||key.startsWith("events:"))return show(key);
+  if(key.startsWith("development:")){const place=key.slice(12);const data=await request("development?place="+encodeURIComponent(place));dialog=key;return shell("Дела поселения",developmentMarkup(data,h(),now(),esc,btn),"Помощь жителям");}
+  if(key==="development-donate"||key.startsWith("development-project:")){const place=currentLocation(h())?.id;if(!place)return notify("Сначала прибудь в поселение.",true);await action(key==="development-donate"?"settlement-donate":"settlement-project",{project:key.split(":")[1]});notify("Вклад в поселение принят");return dispatch("development:"+place);}
+  if(key.startsWith("merchant-invest:")){await action("merchant-invest",{shop:key.slice(16)});show("market");notify("Вложение принято");return;}
+  if(key.startsWith("house-furnish:")){await action("house-furnish",{plan:key.slice(14)});show("housing");notify("Дом обустроен");return;}
   if(key==="world-simulation"){const data=await request("simulation");dialog=key;return shell("Состояние мира",simulationMarkup(data,esc,btn),"Хроники Скайрима");}
   if(key.startsWith("caravan-locate:")){const c=caravanById(key.slice(15));if(!c)return;close();go("atlas");focusPoint(caravanMotion(c,now()).position);return;}
   if(key==="caravan-directory"||key.startsWith("caravan:"))return show(key);
