@@ -268,6 +268,7 @@ export function reputationTitle(score) {
 
 /* Capital anchors are visually estimated on the terrain, not surveyed. */
 export const mapSource = "https://skyrimmap.com/downloads/skyrim-map-3584.jpg";
+export const mapSourceHD = "https://skyrimmap.com/downloads/skyrim-map-full.jpg";
 export const mapAspect = 7168 / 5888;
 export function validPoint(p) {
   return !!p && Number.isFinite(p.x) && Number.isFinite(p.y) &&

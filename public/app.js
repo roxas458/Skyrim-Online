@@ -1,3 +1,5 @@
+import {createMapQuality} from "./ui/map-quality.js";
+import {boundaryMarkup} from "./hold-boundaries.js";
 import {followerDirectory} from "./ui/follower-view.js";
 import {storyById} from "./story-quests.js";
 import {storyDirectory,storyMarkup} from "./ui/story-view.js";
@@ -125,11 +127,10 @@ let preferences;try{preferences=loadSettings(window.localStorage);}catch{prefere
 const atCity=hero=>hero&&!hero.journey?nearbyCity(basePosition(hero)):null;
 const journeyName=j=>location(j?.to)?.name||"выбранную точку";
 const terrainImage=$("#terrain > img");
-terrainImage.referrerPolicy="no-referrer";
-terrainImage.addEventListener("error",()=>{terrainImage.hidden=true;$("#map-warning").hidden=false;});
-terrainImage.src=mapSource;
+const mapQuality=createMapQuality({image:terrainImage,warning:$("#map-warning"),status:$("#map-quality-status")});
+$("#hold-layer").innerHTML=boundaryMarkup();
 const h = () => state.hero;
-const {transform,focusPoint,focusPin,focusSelected}=createMapController({$,h,now,getSelected:()=>selected,isBlocked:()=>!!h()?.interior||crossOpen||menuOpen||page!=="atlas"||titleOpen,onWalk:point=>run(async()=>{if(!h())return show("register");await action("walk",{point});locationOpen=false;syncLocationPanel();})});
+const {transform,focusPoint,focusPin,focusSelected}=createMapController({$,h,now,onViewport:mapQuality.update,getSelected:()=>selected,isBlocked:()=>!!h()?.interior||crossOpen||menuOpen||page!=="atlas"||titleOpen,onWalk:point=>run(async()=>{if(!h())return show("register");await action("walk",{point});locationOpen=false;syncLocationPanel();})});
 const btn = (label, action, style = "outline", symbol = "") =>
   '<button class="' +
   style +
@@ -203,13 +204,14 @@ function applyPreferences(){
  document.body.classList.toggle("no-title-fog",!preferences.fog);
  document.documentElement.style.setProperty("--map-brightness",String(preferences.brightness/100));
  $("#show-names").checked=preferences.labels;$("#pins").classList.toggle("nonames",!preferences.labels);
+ $("#show-holds").checked=preferences.holdBorders;$("#hold-layer").hidden=!preferences.holdBorders;$("#terrain").classList.toggle("hide-hold-names",!preferences.labels);
  $("#show-routes").checked=preferences.routes;$("#routes").hidden=!preferences.routes;
  $("#show-npcs").checked=preferences.npcMarkers;npcMap.render(true);
  $("#show-caravans").checked=preferences.caravanMarkers;caravanMap.render(true);
 }
 function persistPreferences(next){try{preferences=saveSettings(window.localStorage,next);}catch{preferences={...next};}applyPreferences();}
 function settingsDialog(){
- shell("Настройки",'<form id="settings-form" class="title-settings-form"><h3>Изображение</h3><label class="setting-line"><span>Анимация тумана</span><input type="checkbox" name="fog" '+(preferences.fog?"checked":"")+'></label><label class="setting-line"><span>Названия локаций</span><input type="checkbox" name="labels" '+(preferences.labels?"checked":"")+'></label><label class="setting-line"><span>Дороги и перекрёстки</span><input type="checkbox" name="routes" '+(preferences.routes?"checked":"")+'></label><label class="setting-line"><span>Жители на карте</span><input type="checkbox" name="npcMarkers" '+(preferences.npcMarkers?"checked":"")+'></label><label class="setting-line"><span>Караваны на карте</span><input type="checkbox" name="caravanMarkers" '+(preferences.caravanMarkers?"checked":"")+'></label><h3>Живой мир</h3><label class="setting-line"><span>Субтитры NPC</span><input type="checkbox" name="subtitles" '+(preferences.subtitles?"checked":"")+'></label><label class="setting-line"><span>Голоса NPC (если есть локальный русский голос)</span><input type="checkbox" name="npcVoices" '+(preferences.npcVoices?"checked":"")+'></label><label class="setting-line"><span>Радиусы взаимодействия</span><input type="checkbox" name="interactionRadius" '+(preferences.interactionRadius?"checked":"")+'></label><label>Яркость карты <output id="brightness-value">'+preferences.brightness+'%</output><input name="brightness" type="range" min="70" max="130" step="5" value="'+preferences.brightness+'"></label><div class="dlg-actions"><button class="btn" type="submit">Применить</button><button type="button" class="outline" data-do="title-defaults">По умолчанию</button><button type="button" class="outline" data-do="title-fullscreen">Полный экран</button></div></form><p class="subtle">Настройки сохраняются в этом браузере. Esc — меню, M — карта, F11 — полный экран.</p>',"Skyrim Online · "+GAME_VERSION);
+ shell("Настройки",'<form id="settings-form" class="title-settings-form"><h3>Изображение</h3><label class="setting-line"><span>Анимация тумана</span><input type="checkbox" name="fog" '+(preferences.fog?"checked":"")+'></label><label class="setting-line"><span>Названия локаций</span><input type="checkbox" name="labels" '+(preferences.labels?"checked":"")+'></label><label class="setting-line"><span>Дороги и перекрёстки</span><input type="checkbox" name="routes" '+(preferences.routes?"checked":"")+'></label><label class="setting-line"><span>Границы владений</span><input type="checkbox" name="holdBorders" '+(preferences.holdBorders?"checked":"")+'></label><label class="setting-line"><span>Жители на карте</span><input type="checkbox" name="npcMarkers" '+(preferences.npcMarkers?"checked":"")+'></label><label class="setting-line"><span>Караваны на карте</span><input type="checkbox" name="caravanMarkers" '+(preferences.caravanMarkers?"checked":"")+'></label><h3>Живой мир</h3><label class="setting-line"><span>Субтитры NPC</span><input type="checkbox" name="subtitles" '+(preferences.subtitles?"checked":"")+'></label><label class="setting-line"><span>Голоса NPC (если есть локальный русский голос)</span><input type="checkbox" name="npcVoices" '+(preferences.npcVoices?"checked":"")+'></label><label class="setting-line"><span>Радиусы взаимодействия</span><input type="checkbox" name="interactionRadius" '+(preferences.interactionRadius?"checked":"")+'></label><label>Яркость карты <output id="brightness-value">'+preferences.brightness+'%</output><input name="brightness" type="range" min="70" max="130" step="5" value="'+preferences.brightness+'"></label><div class="dlg-actions"><button class="btn" type="submit">Применить</button><button type="button" class="outline" data-do="title-defaults">По умолчанию</button><button type="button" class="outline" data-do="title-fullscreen">Полный экран</button></div></form><p class="subtle">Настройки сохраняются в этом браузере. Esc — меню, M — карта, F11 — полный экран.</p>',"Skyrim Online · "+GAME_VERSION);
 }
 function renderHeader() {
   const cl = state.climate;
@@ -825,7 +827,7 @@ document.addEventListener("submit", (e) => {
       notify("Добро пожаловать, " + h().name);
       if(openChat)show("chat");
     } else if(f.id==="settings-form"){
-      persistPreferences({fog:data.has("fog"),labels:data.has("labels"),routes:data.has("routes"),npcMarkers:data.has("npcMarkers"),caravanMarkers:data.has("caravanMarkers"),subtitles:data.has("subtitles"),npcVoices:data.has("npcVoices"),interactionRadius:data.has("interactionRadius"),brightness:Number(data.get("brightness"))});close();notify("Настройки сохранены");
+      persistPreferences({fog:data.has("fog"),labels:data.has("labels"),holdBorders:data.has("holdBorders"),routes:data.has("routes"),npcMarkers:data.has("npcMarkers"),caravanMarkers:data.has("caravanMarkers"),subtitles:data.has("subtitles"),npcVoices:data.has("npcVoices"),interactionRadius:data.has("interactionRadius"),brightness:Number(data.get("brightness"))});close();notify("Настройки сохранены");
     } else if (f.id === "faction-form") {
       await action("join", { faction: data.get("faction") });
       close();
@@ -859,6 +861,7 @@ $("#show-caravans").onchange=e=>persistPreferences({...preferences,caravanMarker
 $("#show-routes").onchange = (e) => persistPreferences({...preferences,routes:e.target.checked});
 $("#site-filter").onchange=()=>renderMap();
 document.addEventListener("input",e=>{if(e.target.id==="market-search"){marketSearch=e.target.value;updateMarketResults();}if(e.target.id==="directory-search")$("#directory-results").innerHTML=directoryBody(e.target.value);if(e.target.name==="brightness"&&$("#brightness-value"))$("#brightness-value").textContent=e.target.value+"%";});
+$("#show-holds").onchange=e=>persistPreferences({...preferences,holdBorders:e.target.checked});
 $("#show-names").onchange = (e) => persistPreferences({...preferences,labels:e.target.checked});
 $("#toggle-location").onclick=()=>{if(!locationOpen&&currentLocation(h()))selected=currentLocation(h()).id;locationOpen=!locationOpen;renderMap();};
 document.addEventListener("fullscreenchange",transform);
