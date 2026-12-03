@@ -28,3 +28,10 @@ test("two players share progress; stale concurrent rounds cannot duplicate rewar
  await assert.rejects(sharedEnemyAction(db,a,claim,t+2000));await assert.rejects(sharedEnemyAction(db,c,start,t+2000));
  }finally{db.close();}});
 test("shared encounter snapshots omit participant IDs and expired entries",async()=>{const db=openDB(":memory:");try{let a=await insert(db,"Альвар");await sharedEnemyAction(db,a,start,t);a=await read(db,a.id);await sharedEnemyAction(db,a,{type:"combat-guard"},t);a=await read(db,a.id);const s=await sharedPopulationSnapshot(db,JSON.parse(a.state),t,[],a.id);assert.equal(s.active.contributed,true);assert.equal(typeof s.active.contributors,"number");assert.equal(typeof s.active.claimed,"boolean");assert.equal((await sharedPopulationSnapshot(db,JSON.parse(a.state),t+ENEMY_CYCLE,[],a.id)).active,null);await sharedEnemyAction(db,a,{type:"combat-leave"},t+ENEMY_CYCLE);assert.equal(JSON.parse((await read(db,a.id)).state).combat.status,"left");}finally{db.close();}});
+
+import {createSnapshotGate} from "../public/net/client.js";
+test("snapshot gate rejects delayed encounter progress even after moving out of view",()=>{
+ const gate=createSnapshotGate();
+ const packet=(now,revision,epoch=12)=>({now,visitors:[],chat:[],hero:{name:"Путник"},heroRevision:1,enemyPopulation:{epoch,nearby:revision===null?[]:[{members:[{id:"enemy:test",shared:revision===0?null:{revision}}]}],room:null,active:null}});
+ assert.ok(gate.accept(packet(1,3)));assert.ok(gate.accept(packet(2,null)));assert.equal(gate.accept(packet(3,2)),false);assert.equal(gate.accept(packet(4,0)),false);assert.ok(gate.accept(packet(5,4)));assert.ok(gate.accept(packet(6,0,13)));gate.reset();assert.ok(gate.accept(packet(7,0,12)));
+});

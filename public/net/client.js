@@ -15,6 +15,12 @@ export async function request(path, data) {
 }
 
 // Discard older packets and responses belonging to a previous login session.
+function encounterRevisions(packet){
+ const p=packet.enemyPopulation,revisions=new Map();
+ for(const g of [...(p?.nearby||[]),...(p?.room?[p.room]:[])])for(const m of g.members||[])revisions.set(m.id,Number.isInteger(m.shared?.revision)?m.shared.revision:0);
+ if(p?.active&&Number.isInteger(p.active.revision))revisions.set(p.active.id,p.active.revision);
+ return revisions;
+}
 export function createSnapshotGate(){
   let epoch=0,last=null;
   return {
@@ -22,13 +28,17 @@ export function createSnapshotGate(){
     reset:()=>{epoch++;last=null;},
     accept(next,token=epoch){
       if(token!==epoch||!next||!Number.isFinite(next.now)||!Array.isArray(next.visitors)||!Array.isArray(next.chat))return false;
+      const revisions=encounterRevisions(next),worldEpoch=next.enemyPopulation?.epoch;
       if(last){
+        if(worldEpoch===last.worldEpoch)for(const [id,revision] of revisions)if(revision<(last.encounters.get(id)||0))return false;
         if(next.now<last.now)return false;
         if(next.hero?.name&&next.hero.name===last.hero?.name&&Number.isInteger(next.heroRevision)&&Number.isInteger(last.heroRevision)&&next.heroRevision<last.heroRevision)return false;
         if(next.coop?.me===last.coop?.me&&Number.isInteger(next.coop?.revision)&&Number.isInteger(last.coop?.revision)&&next.coop.revision<last.coop.revision)return false;
         if(next.market?.place&&next.market.place===last.market?.place&&Number.isInteger(next.market.revision)&&Number.isInteger(last.market.revision)&&next.market.revision<last.market.revision)return false;
       }
-      last={now:next.now,hero:next.hero?{name:next.hero.name}:null,heroRevision:next.heroRevision,coop:next.coop?{me:next.coop.me,revision:next.coop.revision}:null,market:next.market?{place:next.market.place,revision:next.market.revision}:null};
+      const encounters=worldEpoch===last?.worldEpoch?new Map(last?.encounters):new Map();
+      for(const [id,revision] of revisions)encounters.set(id,revision);
+      last={worldEpoch,encounters,now:next.now,hero:next.hero?{name:next.hero.name}:null,heroRevision:next.heroRevision,coop:next.coop?{me:next.coop.me,revision:next.coop.revision}:null,market:next.market?{place:next.market.place,revision:next.market.revision}:null};
       return true;
     }
   };
