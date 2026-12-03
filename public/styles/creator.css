@@ -31,3 +31,21 @@
 .creator-footer{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:12px 4vw;background:#10171ee8;border-top:1px solid #a1a9a7;min-height:58px}.creator-footer span{flex:1;text-align:right;color:#c1cbce;font-size:12px}.creator-footer .creator-finish{border:1px solid #acb7b6;color:#f4efe2;background:#364249;white-space:normal}.creator-scene [hidden]{display:none!important}.profile-custom-avatar{max-width:300px;background:radial-gradient(ellipse,#65716c55,transparent);margin:12px auto}
 @media(max-width:850px){.creator-header{grid-template-columns:1fr 40px;padding:12px 3vw}.creator-brand{grid-column:1}.creator-tabs{grid-column:1/-1;grid-row:2}.creator-tabs button{font-size:12px;padding:7px 10px}.creator-exit{grid-column:2;grid-row:1}.creator-stage{grid-template-columns:minmax(150px,40%) minmax(0,1fr);gap:10px;padding:12px 3vw}.creator-controls{padding:12px;max-height:55vh}.creator-details{grid-column:1/-1;max-height:none;padding:12px}.creator-preview .hero-avatar{max-height:52vh}.creator-footer{flex-wrap:wrap}.creator-identity{grid-template-columns:1fr}.creator-footer span{display:none}}
 @media(max-width:400px){.creator-stage{grid-template-columns:minmax(132px,44%) 1fr}.creator-races button{font-size:12px;padding:6px}.creator-races button.selected{font-size:14px}.creator-controls{padding:7px}.creator-option{margin-bottom:10px}.creator-preview .hero-avatar{max-height:46vh}}
+
+/* Preview catalog and close-up, accessible with touch and keyboard. */
+.creator-gallery{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px;margin:9px 0}
+.creator-gallery button{display:grid;grid-template-rows:1fr auto;min-width:0;padding:4px;background:linear-gradient(145deg,#2c393f,#121c23);border:1px solid #6f7a7d;border-radius:2px;color:#d4d8d6;overflow:hidden;text-align:center;gap:4px}
+.creator-gallery button:hover,.creator-gallery button[aria-pressed=true]{border-color:#e4d8b9;background:#3a4548}
+.creator-gallery button:focus-visible,.creator-preview-tools button:focus-visible{outline:2px solid #e8dfc7;outline-offset:2px}
+.creator-gallery button span{font-size:10px;line-height:1.35;white-space:normal}
+.creator-thumb{height:106px;overflow:hidden;position:relative;background:radial-gradient(ellipse at 50% 35%,#9aa49c4a,transparent 70%)}
+.creator-thumb .hero-avatar{width:128%;max-width:none;height:auto;margin-left:-14%;margin-top:-12%}
+.hair-gallery .creator-thumb{height:86px}
+.creator-preview-tools{display:flex;justify-content:center;flex-wrap:wrap;gap:6px;margin:8px 0}
+.creator-preview-tools button{border:1px solid #859394;background:#16232bbd;color:#d4dfdd;padding:7px 10px;font-size:11px}
+.creator-preview-tools button:disabled,.creator-races button:disabled{opacity:.42;cursor:default}
+.creator-preview #creator-avatar{overflow:hidden}
+.creator-preview #creator-avatar.closeup .hero-avatar{transform:scale(1.48);transform-origin:50% 32%}
+.creator-preview #creator-avatar .hero-avatar{transition:transform .28s ease}
+@media(prefers-reduced-motion:reduce){.creator-preview #creator-avatar .hero-avatar{transition:none}}
+@media(max-width:600px){.creator-thumb{height:72px}.hair-gallery .creator-thumb{height:62px}.creator-gallery{gap:4px}.creator-gallery button span{font-size:9px}}

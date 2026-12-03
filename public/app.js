@@ -330,7 +330,7 @@ function updateRace(id){
  input.value=String(id);$("#race-info").innerHTML=raceDetails(id);
  for(const card of document.querySelectorAll("[data-race]")){const selected=Number(card.dataset.race)===id;card.classList.toggle("chosen",selected);card.setAttribute("aria-pressed",String(selected));}
 }
-function show(key){dialog=key;if(key==="register"){shell("Создание персонажа",creatorMarkup(),"Новая игра");$("#modal").classList.add("creator-modal");renderCreator($("#modal"),esc);return;}if(key==="survival"){if(!h())return notify("Сначала создай персонажа.",true);return survivalDialog(h(),{now,esc,btn,shell});}if(key==="caravan-directory"||key.startsWith("caravan:"))return caravanDialog(key,{now,esc,btn,shell,notify});if(key.startsWith("settlement:"))return settlementDialog(key.slice(11),{hero:h(),now,esc,btn,shell,notify,market:state.market});if(key.startsWith("npc-map:"))return npcMapDialog(key.slice(8),{hero:h(),now,esc,btn,shell,notify,show});if(key==="npc-list"||key.startsWith("npc:"))return npcDialog(key,{hero:h(),now,esc,btn,shell,notify,show});return renderDialog(key,{hero:h(),selected,shell,esc,btn,show,notify,now,atCity,chatScope,chatBody,updateChat,raceDetails,raceGallery,directoryBody,activeShop,marketCategory,marketSearch,marketQuantity,marketItems});}
+function show(key){dialog=key;if(key==="register"||key==="appearance"){if(key==="appearance"&&!h())return notify("Сначала создай персонажа.",true);shell(key==="appearance"?"Внешность":"Создание персонажа",creatorMarkup(key==="appearance"?h():null),"Персонаж");$("#modal").classList.add("creator-modal");renderCreator($("#modal"),esc);return;}if(key==="survival"){if(!h())return notify("Сначала создай персонажа.",true);return survivalDialog(h(),{now,esc,btn,shell});}if(key==="caravan-directory"||key.startsWith("caravan:"))return caravanDialog(key,{now,esc,btn,shell,notify});if(key.startsWith("settlement:"))return settlementDialog(key.slice(11),{hero:h(),now,esc,btn,shell,notify,market:state.market});if(key.startsWith("npc-map:"))return npcMapDialog(key.slice(8),{hero:h(),now,esc,btn,shell,notify,show});if(key==="npc-list"||key.startsWith("npc:"))return npcDialog(key,{hero:h(),now,esc,btn,shell,notify,show});return renderDialog(key,{hero:h(),selected,shell,esc,btn,show,notify,now,atCity,chatScope,chatBody,updateChat,raceDetails,raceGallery,directoryBody,activeShop,marketCategory,marketSearch,marketQuantity,marketItems});}
 function updateChat() {
   if (dialog !== "chat") return;
   $("#who").textContent = state.visitors.length
@@ -425,7 +425,7 @@ async function dispatch(key) {
   }
   const hero = h();
   if (!hero) return show("register");
-  if(key==="survival")return show(key);
+  if(key==="survival"||key==="appearance")return show(key);
   if(key==="survival-toggle"){await action("survival-mode",{enabled:!survivalEnabled(hero)});return show("survival");}
   if(key==="survival-camp"){await action("camp-rest");return show("survival");}
   if(key.startsWith("survival-food:")){await action("consume",{item:key.slice(14)});return show("survival");}
@@ -543,7 +543,9 @@ document.addEventListener("submit", (e) => {
   const f = e.target,
     data = new FormData(f);
   run(async () => {
-    if (f.id === "account-form") {
+    if(f.id==="appearance-form"){
+      await action("change-appearance",{appearance:creatorAppearance()});close();other();notify("Внешность сохранена");
+    }else if (f.id === "account-form") {
       await request(dialog === "register" ? "register" : "login", {
         name: data.get("name"),
         password: data.get("password"),

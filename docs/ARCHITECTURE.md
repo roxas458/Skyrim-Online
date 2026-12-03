@@ -65,3 +65,7 @@ public/warehouse.js advances persistent city stocks deterministically, using pub
 ## Character Creation (0.8.7)
 
 public/appearance.js contains validated cosmetic option indices; public/art/avatar.js draws original layered SVGs; public/ui/creator.js owns creation state and renders full-screen tabs; styles/creator.css and art/creator-courtyard.svg implement the visual scene. The existing registration endpoint accepts optional appearance, normalizes it on hero creation, and preserves account and skill rules. No schema migration.
+
+## Character Studio (0.8.8)
+
+appearance-presets.js builds deterministic style presets; creator.js shares one UI between registration and authenticated cosmetic editing, maintains undo history and previews. personal.js handles change-appearance with race locked to the saved hero; no identity or gameplay changes. No DB migration.

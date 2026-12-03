@@ -4,9 +4,15 @@ import {improveSkill} from "../../public/character.js";
 
 import {equipment, consumables, levelPoints, availableCount, itemName} from "../../public/settlements.js";
 import {check,log} from "./core.js";
+import {appearancePatch} from "../../public/appearance-presets.js";
 import {survivalEnabled,survivalFood} from "../../public/survival.js";
 export function personalAction(h,action,now){
  const t=action.type;
+ if(t==="change-appearance"){
+  check(!h.journey,"Остановись перед изменением внешности.",409);
+  check(action.appearance&&typeof action.appearance==="object"&&!Array.isArray(action.appearance),"Выбери облик персонажа.");
+  h.appearance=appearancePatch(h,action.appearance);return h;
+ }
   if(t==="attribute"){
     const stat=action.stat;
     check(["health","magicka","stamina"].includes(stat),"Неизвестная характеристика.");
