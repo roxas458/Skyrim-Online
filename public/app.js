@@ -510,6 +510,7 @@ function apply(next,token=snapshotGate.token()) {
   updateChat();
   if($("#modal").open&&!waiting&&h()&&(roadChanged||changed)&&(dialog==="road-encounters"||dialog.startsWith("road-event:")))show(dialog);
   if(dialog==="coop-directory"&&$("#modal").open&&(coopChanged||changed||peers)&&!$("#modal form :focus")&&!waiting&&h())show("coop-directory");
+  if($("#modal").open&&!waiting&&(dialog==="enemy-directory"||dialog.startsWith("enemy-site:"))&&!$("#modal :focus"))show(dialog);
   if(dialog==="combat"&&$( "#modal").open&&(changed||peers)&&h())show("combat");
   if(dialog==="market"&&$("#modal").open&&(marketChanged||changed))updateMarketResults();
   drawPlayers();

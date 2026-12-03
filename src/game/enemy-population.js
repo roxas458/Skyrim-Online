@@ -1,6 +1,7 @@
 import {enemyTypes,ENEMY_CYCLE} from "../../public/data/enemies.js";
 import {sites} from "../../public/locations.js";
 import {cities,races,goods,distance,validPoint,worldPosition} from "../../public/world.js";
+import {enemyActivity,ambientPositions} from "./enemy-ai.js";
 import {localProfile} from "../../public/location-development.js";
 const hash=s=>{let h=2166136261;for(const c of s)h=Math.imul(h^c.charCodeAt(0),16777619)>>>0;h^=h>>>16;h=Math.imul(h,0x7feb352d);h^=h>>>15;return (h>>>0);};
 const pick=(xs,key)=>xs[hash(key)%xs.length];
@@ -54,8 +55,9 @@ export function generateEnemyPopulation(now){
  cachedEpoch=epoch;cached=Object.freeze({epoch,until:(epoch+1)*ENEMY_CYCLE,siteCount:groups.length,total:groups.reduce((n,g)=>n+g.members.length,0),counts:Object.freeze(counts),groups:Object.freeze(groups)});
  return cached;
 }
-export function enemyPopulationSnapshot(hero,now){
+export function enemyPopulationSnapshot(hero,now,visitors=hero?[hero]:[]){
  const p=generateEnemyPopulation(now),point=hero&&!hero.interior?worldPosition(hero,now):null;
- // A shared catalogue and nearby public roster only, never per-player randomized generation.
- return {epoch:p.epoch,until:p.until,siteCount:p.siteCount,total:p.total,counts:p.counts,nearby:point?p.groups.filter(g=>distance(g.position,point)<=3.5).map(g=>({...g,members:g.members.map(({possessions,...m})=>m)})):[]};
+ const presence=ambientPositions(visitors,now);
+ // Shared movement is derived from world time. Presence changes only the ambient label.
+ return {epoch:p.epoch,until:p.until,sampledAt:now,siteCount:p.siteCount,total:p.total,counts:p.counts,nearby:point?p.groups.filter(g=>distance(g.position,point)<=3.5).map(g=>({...g,members:g.members.map(({possessions,...m})=>({...m,...enemyActivity(g,m,now,presence)}))})):[]};
 }
