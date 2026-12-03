@@ -6,6 +6,7 @@ import {economyProfiles} from "./data/settlement-economy.js";
 import {productionChains} from "./data/production.js";
 import {stockBase,stockKey,economyDay} from "./economy.js";
 import {deliveryStock,CARAVAN_DAY} from "./caravans.js";
+import {seasonalEconomy} from "./regional-weather.js";
 const hash=s=>[...s].reduce((n,c)=>(Math.imul(n,31)+c.charCodeAt(0))>>>0,0);
 const goodsById=new Map(goods.map(g=>[g.id,g]));
 const products=new Set(productionChains.map(c=>c.output));
@@ -24,7 +25,7 @@ export function warehouseDeltas(place,warehouse,day){
  return Object.fromEntries(entries(place).map(({shop,item,key})=>[key,(warehouse.counts[key]??stockBase(place,shop,item,day*CARAVAN_DAY))-stockBase(place,shop,item,day*CARAVAN_DAY)]));
 }
 export function dailyWarehouse(place,warehouse,day){
- const now=day*CARAVAN_DAY,prevEnd=now-1,profile=economyProfiles[place],present=npcsPresent(place,prevEnd),population=present.length;
+ const now=day*CARAVAN_DAY,prevEnd=now-1,profile=economyProfiles[place],present=npcsPresent(place,prevEnd),population=present.length,season=seasonalEconomy(place,prevEnd);
  const counts={...warehouse.counts},flow={produced:0,consumed:0,delivered:0,processed:0,shortages:0,householdConsumed:0};
  for(const {shop,item,key} of entries(place)){
   const delivery=deliveryStock(place,shop.id,item.id,prevEnd);
@@ -34,11 +35,13 @@ export function dailyWarehouse(place,warehouse,day){
   // Daily purchases by the simulated residents. Deterministic, bounded and stock-limited.
   const roll=hash(place+":"+key+":"+day)%8;
   const extra=householdDemand(place,present,shop.id,item.id);
-  const demand=extra+(item.category==="food"?Math.max(1,Math.ceil(population/10)):item.category==="ingredients"||item.category==="materials"?Math.max(1,Math.ceil(population/20)):0)+(profile?.[2]===item.category?1:0)+(roll<Math.min(4,Math.ceil(population/3))?1:0);
+  const demand=extra+(shop.id==="market"&&item.category==="food"?season.extraFoodDemand:0)+(item.category==="food"?Math.max(1,Math.ceil(population/10)):item.category==="ingredients"||item.category==="materials"?Math.max(1,Math.ceil(population/20)):0)+(profile?.[2]===item.category?1:0)+(roll<Math.min(4,Math.ceil(population/3))?1:0);
   const consumed=Math.min(count,demand);count-=consumed;flow.consumed+=consumed;flow.householdConsumed+=Math.min(extra,Math.max(0,consumed-(demand-extra)));
   if(consumed<demand)flow.shortages++;
   // Raw local production and small background supplier lots; processed market goods use real inputs below.
-  const supply=shop.id==="market"&&products.has(item.id)?0:Math.min(Math.max(0,capacity-count),(profile?.[1]===item.category?3+Math.floor(population/15):1)+(roll===0?1:0));
+  const raw=(profile?.[1]===item.category?3+Math.floor(population/15):1)+(roll===0?1:0);
+  const factor=season[item.category]??1,scaled=raw*factor,adjusted=Math.floor(scaled)+(roll/8<scaled%1?1:0);
+  const supply=shop.id==="market"&&products.has(item.id)?0:Math.min(Math.max(0,capacity-count),adjusted);
   counts[key]=count+supply;flow.produced+=supply;
  }
  for(const chain of productionChains){

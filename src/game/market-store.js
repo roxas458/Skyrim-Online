@@ -4,7 +4,7 @@ import {deliveryRevision,deliveryStock,CARAVAN_DAY} from "../../public/caravans.
 import {seedWarehouse,advanceWarehouse,warehouseDeltas} from "../../public/warehouse.js";
 const q=(db,sql,...args)=>db.prepare(sql).bind(...args);
 const get=(db,place)=>q(db,"SELECT day,revision,state FROM market_warehouse WHERE place=?",place).first();
-async function ensureWarehouse(db,place,day){
+export async function ensureWarehouse(db,place,day){
  for(let attempt=0;attempt<8;attempt++){
   const row=await get(db,place);
   if(!row){

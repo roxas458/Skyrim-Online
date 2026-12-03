@@ -6,7 +6,10 @@ import {
   arrive,
   publicHero,
 } from "./game.js";
-import { messages, climate } from "../public/world.js";
+import { messages, worldPosition } from "../public/world.js";
+import {regionalClimate} from "../public/regional-weather.js";
+import {calendarAt} from "../public/world-calendar.js";
+import {advanceWorld,readWorldEconomy} from "./game/world-simulation.js";
 import {createSkills,initialVitals,vitalsAt} from "../public/character.js";
 import {readMarket,saveTrade} from "./game/market-store.js";
 import {survivalAt,survivalEnabled} from "../public/survival.js";
@@ -80,6 +83,7 @@ async function account(req, db, now) {
 export async function snapshot(req, db, touch = true) {
   const now = Date.now(),
     row = await account(req, db, now);
+  await advanceWorld(db,now);
   let hero = null;
   if (row) {
     hero = JSON.parse(row.state);
@@ -116,12 +120,13 @@ export async function snapshot(req, db, touch = true) {
       "SELECT id,name,place,message,time FROM chat ORDER BY id DESC LIMIT 24",
     ).all()
   ).results.reverse();
-  return { hero, visitors, chat, now, climate: climate(now), market:await readMarket(db,hero,now) };
+  return { hero, visitors, chat, now, calendar:calendarAt(now), climate:regionalClimate(now,hero?worldPosition(hero,now):null), market:await readMarket(db,hero,now) };
 }
 export async function api(req, db) {
   try {
     const url = new URL(req.url),
       now = Date.now();
+    if(req.method==="GET"&&url.pathname==="/api/simulation")return json({now,calendar:calendarAt(now),economy:await readWorldEconomy(db,now)});
     if (req.method === "GET" && url.pathname === "/api/world")
       return json(await snapshot(req, db));
     check(req.method === "POST", "Метод недоступен.", 405);

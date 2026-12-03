@@ -6,10 +6,13 @@ import { fileURLToPath } from "node:url";
 import { WebSocketServer, WebSocket } from "ws";
 import { openDB } from "./sqlite.js";
 import { api, snapshot } from "./api.js";
+import {advanceWorld} from "./game/world-simulation.js";
 const root = fileURLToPath(new URL("../", import.meta.url));
 const dbFile = process.env.GAME_DB || join(root, "data", "world.sqlite");
 mkdirSync(dirname(dbFile), { recursive: true });
 const db = openDB(dbFile);
+const worldTick=()=>advanceWorld(db,Date.now()).catch(e=>console.error("World simulation:",e.message));
+worldTick();setInterval(worldTick,15000).unref();
 const types = {
   ".html": "text/html; charset=utf-8",
   ".css": "text/css",

@@ -1,6 +1,8 @@
 import { api, snapshot } from "./api.js";
+import {advanceWorld} from "./game/world-simulation.js";
 import { files } from "virtual:atlas-assets";
 export default {
+  async scheduled(_event,env,ctx){ctx.waitUntil(advanceWorld(env.DB,Date.now()));},
   async fetch(req, env) {
     const path = new URL(req.url).pathname;
     if (
