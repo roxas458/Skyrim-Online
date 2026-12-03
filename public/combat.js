@@ -1,3 +1,4 @@
+import {enhancedValue} from "./data/crafting.js";
 import {perkBonus} from "./data/perks.js";
 // Abstract turn-based fantasy training. Shared by UI and authoritative server.
 import {goods,currentLocation,nearbyCity,basePosition} from "./world.js";
@@ -18,7 +19,7 @@ export function combatProfile(h){
  const weapon=validWeapon?weaponRating(h):3;
  let light=0,heavy=0;
  for(const id of Object.values(h?.equipped||{})){
-  const armor=equipment[id]?.armor||0;
+  const armor=enhancedValue(h,id,equipment[id]?.armor||0);
   if(!armor||!(h.inventory?.[id]>0))continue;
   if(/^(hide|leather|elven|glass|dragonscale)/.test(id))light+=armor;
   else heavy+=armor;

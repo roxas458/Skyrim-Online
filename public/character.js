@@ -1,3 +1,4 @@
+import {enchantedRecovery} from "./data/crafting.js";
 import {survivalRecovery} from "./survival.js";
 export const skillGroups=[
  {id:"warrior",name:"Воин",skills:[["oneHanded","Одноручное оружие"],["twoHanded","Двуручное оружие"],["archery","Стрельба"],["block","Блокирование"],["smithing","Кузнечное дело"],["heavyArmor","Тяжёлая броня"]]},
@@ -26,7 +27,7 @@ export function vitalsAt(hero,now){
  const max={health:"maxHealth",magicka:"maxMagicka",stamina:"maxStamina"};
  const active=hero.combat?.status==="active";
  const rates={health:active?0:0.5,magicka:1.5,stamina:active?1:3},recovery=survivalRecovery(hero,now);
- for(const k of Object.keys(max))v[k]=Math.min(v[max[k]],Math.max(0,v[k]+seconds*rates[k]*recovery[k]));
+ for(const k of Object.keys(max))v[k]=Math.min(v[max[k]],Math.max(0,v[k]+seconds*rates[k]*recovery[k]*(1+enchantedRecovery(hero,k))));
  v.updatedAt=now;return v;
 }
 export function skillValue(hero,id){return hero.skills?.[id]??(15+(raceProfiles[hero.race]?.bonuses[id]||0));}

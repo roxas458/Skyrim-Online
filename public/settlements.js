@@ -1,3 +1,4 @@
+import {reservedGear,enhancedValue} from "./data/crafting.js";
 import {perkBonus} from "./data/perks.js";
 import {goods,level} from "./world.js";
 import {extraEquipment,extraConsumables} from "./catalog.js";
@@ -30,10 +31,10 @@ export const trainers={
 export const trainingPrice=(hero,id)=>Math.max(1,Math.round((20+skillValue(hero,id)*2)*(1-perkBonus(hero,"study",id))));
 export const availableTraining=hero=>Math.max(0,5-(hero.training?.[level(hero.xp)]||0));
 export const levelPoints=hero=>Math.max(0,level(hero.xp)-1-(hero.attributePointsUsed||0));
-export const armorRating=hero=>Object.values(hero.equipped||{}).reduce((sum,id)=>sum+(equipment[id]?.armor||0),0);
-export const weaponRating=hero=>equipment[hero.equipped?.weapon]?.damage||0;
+export const armorRating=hero=>Object.values(hero.equipped||{}).reduce((sum,id)=>sum+enhancedValue(hero,id,equipment[id]?.armor||0),0);
+export const weaponRating=hero=>enhancedValue(hero,hero.equipped?.weapon,equipment[hero.equipped?.weapon]?.damage||0);
 export const itemName=id=>goods.find(g=>g.id===id)?.name||id;
-export const availableCount=(hero,id)=>Math.max(0,(hero.inventory[id]||0)-Object.values(hero.equipped||{}).filter(x=>x===id).length);
+export const availableCount=(hero,id)=>Math.max(0,(hero.inventory[id]||0)-Math.max(reservedGear(hero,id),Object.values(hero.equipped||{}).filter(x=>x===id).length));
 export function shops(place){
  const main=merchants[place];if(!main)return [];
  return [

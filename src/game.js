@@ -3,6 +3,7 @@ import {basePosition,nearbyCity,nearbySite,level} from "../public/world.js";
 import {vitalsAt,createSkills} from "../public/character.js";
 import {GameError,check} from "./game/core.js";
 import {arrive,travelAction} from "./game/travel.js";
+import {craftingAction} from "./game/crafting.js";
 import {personalAction} from "./game/personal.js";
 import {publicMagic} from "../public/spells.js";
 import {magicAction} from "./game/spells.js";
@@ -36,6 +37,7 @@ export function act(h,action,now,context={}){
  if(h.combat?.status==="active"&&["spell-cast","spell-equip"].includes(action.type)&&magicAction(h,action,now))return h;
  check(h.combat?.status!=="active","Заверши или покинь учебное испытание.",409);
  if(wildlifeAction(h,action,now))return h;
+ if(craftingAction(h,action,now))return h;
  if(interiorAction(h,action,now))return h;
  check(interiorAccess(h,action.type,action,now),"Подойди к нужному предмету или выйди на улицу.",409);
  if(h.interior&&action.type.startsWith("npc-"))check(!interiorMoving(h,now),"Сначала остановись.",409);
