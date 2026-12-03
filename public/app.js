@@ -1,3 +1,5 @@
+import {storyById} from "./story-quests.js";
+import {storyDirectory,storyMarkup} from "./ui/story-view.js";
 import {encounterDirectory,encounterMarkup,createRoadEncounterMap} from "./ui/road-encounter-view.js";
 import {encounterById,nearbyRoadEncounters,encounterRecord} from "./road-encounters.js";
 import {coopMarkup,tradeMarkup} from "./ui/coop-view.js";
@@ -417,6 +419,7 @@ function updateRace(id){
  for(const card of document.querySelectorAll("[data-race]")){const selected=Number(card.dataset.race)===id;card.classList.toggle("chosen",selected);card.setAttribute("aria-pressed",String(selected));}
 }
 function show(key){dialog=key;
+ if(key==="story-directory"||key.startsWith("story-info:")){if(!h())return notify("Сначала создай персонажа.",true);if(key==="story-directory")return shell("Истории Скайрима",storyDirectory(h(),esc,btn),"Сюжеты");const q=storyById(key.slice(11));if(q)return shell(q.title,storyMarkup(h(),q,now(),esc,btn),"Сюжеты");return;}
  if(key==="road-encounters"||key.startsWith("road-event:")){if(!h())return notify("Сначала создай персонажа.",true);return key==="road-encounters"?shell("Дорожные встречи",encounterDirectory(h(),state.roadEncounters||[],now(),esc,btn),"Живой мир"):shell("Встреча в пути",encounterMarkup(h(),encounterById(key.slice(11),now()),state.roadEncounters||[],now(),esc,btn),"Живой мир");}
  if(key==="coop-directory"||key.startsWith("coop-trade:")){if(!h())return notify("Сначала создай персонажа.",true);return key==="coop-directory"?shell("Совместная игра",coopMarkup(h(),state.coop,state.visitors,now(),esc,btn),"Multiplayer"):shell("Обмен предметами",tradeMarkup(h(),state.coop,Number(key.slice(11)),state.visitors,now(),esc,btn),"Multiplayer");}
  if(key==="guild-directory"||key==="factions"||key.startsWith("guild-info:")){if(!h())return notify("Сначала создай персонажа.",true);if(key.startsWith("guild-info:")){const g=guildById(key.slice(11));if(g)return shell(g.name,guildMarkup(h(),g,now(),esc,btn),"Гильдии и фракции");return;}return shell("Гильдии и фракции",guildDirectory(h(),now(),esc,btn),"Организации");}
@@ -501,6 +504,12 @@ async function action(type, extra = {}) {
   await refresh();
 }
 async function dispatch(key) {
+ if(key==="story-directory"||key.startsWith("story-info:"))return show(key);
+ if(key.startsWith("story-start:")||key.startsWith("story-advance:")){
+  const [type,quest,stage,choice]=key.split(":");
+  await action(type,{quest,...(stage===undefined?{}:{stage:Number(stage)}),...(choice===undefined?{}:{choice})});
+  return show("story-info:"+quest);
+ }
  if(key==="road-encounters"||key.startsWith("road-event:"))return show(key);
  if(key.startsWith("road-event-")){
   const [type,id]=key.split(":");const e=encounterById(id,now());if(!e)return notify("Встреча завершилась.",true);

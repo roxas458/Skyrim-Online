@@ -1,4 +1,7 @@
 import {city,cities,location,nearbyLocation,worldPosition,level,races,goods,cityContract,reward} from "./world.js";
+import {storyQuests,storyRecord,storyStage,storyObjective,storyReady,storyEnding,storyReward} from "./story-quests.js";
+import {guilds,guildRecord} from "./data/guilds.js";
+import {chapterProgress,chapterTarget} from "./guilds.js";
 import {npcById,npcTask,npcs} from "./npcs.js";
 import {npcMotion} from "./npc-movement.js";
 import {availableCount} from "./settlements.js";
@@ -8,7 +11,7 @@ import {statisticsFor,traveledDistance} from "./player-statistics.js";
 import {vitalsAt} from "./character.js";
 import {guardianNames} from "./locations.js";
 export const journalTabs=[["quests","Задания"],["stats","Статистика"],["system","Система"]];
-export const questCategories=[["all","Все"],["main","Основные"],["city","Городские"],["people","Жители"],["event","События"],["misc","Разное"]];
+export const questCategories=[["all","Все"],["main","Основные"],["story","Сюжеты"],["guild","Гильдии"],["city","Городские"],["people","Жители"],["event","События"],["misc","Разное"]];
 export const statCategories=[["general","Общие"],["quests","Задания"],["travel","Исследование"],["economy","Торговля и ремесло"]];
 const itemName=id=>goods.find(g=>g.id===id)?.name||id;
 const objective=(text,done=false)=>({text,done});
@@ -33,6 +36,8 @@ export function questEntries(h,now){
   const clue=location(m.dialogue?.clue);
   if(n&&clue)entries.push({id:"clue:"+id,category:"misc",title:"Наводка · "+clue.name,status:(h.discovered||[]).includes(clue.id)?"done":"active",description:n.name+" рассказал мне об этом месте. Стоит отправиться туда и осмотреть окрестности.",objectives:[objective("Найти "+clue.name,(h.discovered||[]).includes(clue.id))],target:"locate:"+clue.id});
  }
+ for(const q of storyQuests){const r=storyRecord(h,q);if(!r)continue;const s=storyStage(q,r),finished=r.status==="done";entries.push({id:"story:"+q.id,category:"story",title:q.title,status:r.status,description:storyEnding(q,r)||q.description,objectives:[...r.history.map(x=>objective(x.title,true)),...(s?[objective(storyObjective(h,s),storyReady(h,s)),objective("Поговорить: "+npcById(s.npc).name,false)]:[])],reward:storyReward(q,r),target:s?"npc-locate:"+s.npc:null,details:"story-info:"+q.id});}
+ for(const g of guilds){const r=guildRecord(h,g.id);if(!r)continue;const c=g.chapters[r.completed];entries.push({id:"guild:"+g.id,category:"guild",title:g.story+" · "+g.name,status:r.completed===g.chapters.length?"done":r.active?"active":"note",description:c?.description||g.chapters.at(-1).ending,objectives:[...g.chapters.slice(0,r.completed).map(c=>objective(c.title,true)),...(c?[objective(c.title+(r.active?" · "+(chapterTarget(c)||c.target)+" "+chapterProgress(h,g,c)+"/"+c.count:" · ещё не принято"),r.active&&chapterProgress(h,g,c)>=c.count)]:[])],details:"guild-info:"+g.id,target:"locate:"+g.city});}
  const events=new Map([...(h.eventArchive||[]),...Object.values(h.eventTasks||{})].map(t=>[t.id,t]));
  for(const t of events.values()){
   const p=location(t.place);if(!p)continue;
@@ -50,7 +55,7 @@ export function playerStats(h,now){
  const s=statisticsFor(h),v=vitalsAt(h,now),memory=Object.values(h.npcMemory||{}),contracts=Object.values(h.localContracts||{}).reduce((n,m)=>n+(m.total||0),0),minutes=Math.floor(s.onlineMs/60000),p=nearbyLocation(worldPosition(h,now));
  return {
  general:[["Имя",h.name],["Раса",races[h.race]?.[0]||"—"],["Уровень",level(h.xp)],["Опыт",h.xp],["Септимы",h.gold],["Здоровье",Math.floor(v.health)+" / "+v.maxHealth],["Магия",Math.floor(v.magicka)+" / "+v.maxMagicka],["Выносливость",Math.floor(v.stamina)+" / "+v.maxStamina],["Фракция",h.faction||"Вольный странник"],["Благословение",guardianNames[h.guardian]||"Нет"],["Время на сервере*",Math.floor(minutes/60)+" ч. "+minutes%60+" мин."]],
- quests:[["Основных заданий выполнено",(h.completed||[]).length],["Городских контрактов выполнено",contracts],["Поручений жителей выполнено",memory.filter(m=>m.task==="done").length],["Событий выполнено (учтённых)",s.eventsDone],["Активных заданий",questEntries(h,now).filter(q=>q.status==="active").length],["Знакомых жителей",memory.filter(m=>m.meetings>0).length],["Титулов тана",(h.thanes||[]).length]],
+ quests:[["Основных заданий выполнено",(h.completed||[]).length],["Авторских сюжетов завершено",storyQuests.filter(q=>storyRecord(h,q)?.status==="done").length],["Городских контрактов выполнено",contracts],["Поручений жителей выполнено",memory.filter(m=>m.task==="done").length],["Событий выполнено (учтённых)",s.eventsDone],["Активных заданий",questEntries(h,now).filter(q=>q.status==="active").length],["Знакомых жителей",memory.filter(m=>m.meetings>0).length],["Титулов тана",(h.thanes||[]).length]],
  travel:[["Местоположение",p?.name||"Дикая местность"],["Посещено городов",(h.visited||[]).length+" / "+cities.length],["Открыто локаций",new Set([...(h.visited||[]),...(h.discovered||[])]).size],["Исследовано мест",(h.surveyed||[]).length],["Начато переходов*",s.journeys],["Поездок на повозках*",s.carriageTrips],["Пройдено единиц карты*",traveledDistance(h,now).toFixed(2)]],
  economy:[["Предметов куплено*",s.bought],["Предметов продано*",s.sold],["Ресурсов собрано*",s.gathered],["Предметов изготовлено",h.crafted||0],["Домов приобретено",Object.keys(h.properties||{}).length]]
  };

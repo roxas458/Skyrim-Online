@@ -1,5 +1,4 @@
 // Deterministic local paths shared by server and browser. Not original Skyrim navigation meshes.
-import {leisureActivity} from "./npc-life.js";
 import {location,distance,mapAspect} from "./world.js";
 import {npcs,npcSchedule,npcsAt,roles} from "./npcs.js";
 import {travellerMotion,travellerPlan} from "./npc-travel.js";
@@ -56,7 +55,7 @@ function outdoorMotion(npc,now){
  return {
   position:moving?{x:from.x+(to.x-from.x)*progress,y:from.y+(to.y-from.y)*progress}:{...to},
   moving,visible:s.available||moving,available:s.available,place:npc.place,home:npc.place,guest:false,travelling:false,
-  activity:moving?(s.available?"Идёт · "+(event?.label||s.location):"Возвращается домой"):(event?.label||(s.activity==="Свободное время"?leisureActivity(npc,now):s.activity)),
+  activity:moving?(s.available?"Идёт · "+(event?.label||s.location):"Возвращается домой"):(event?.label||s.activity),
   location:event?event.kind==="family"?"Семейный двор":event.kind==="celebration"?"Площадь":"Место встречи":s.location,...(event?{social:event.kind}:{}),until:s.until,destination:{...to},remainingMs:moving?Math.max(0,hour+duration-now):0
  };
 }

@@ -13,6 +13,7 @@ import {publicMagic} from "../public/spells.js";
 import {magicAction} from "./game/spells.js";
 import {explorationAction} from "./game/exploration.js";
 import {servicesAction} from "./game/services.js";
+import {storyAction} from "./game/story-quests.js";
 import {questsAction} from "./game/quests.js";
 import {courtAction} from "./game/court.js";
 import {commerceAction} from "./game/commerce.js";
@@ -49,7 +50,7 @@ export function act(h,action,now,context={}){
  if(h.interior&&action.type.startsWith("npc-"))check(!interiorMoving(h,now),"Сначала остановись.",409);
  if(survivalAction(h,action,now)||magicAction(h,action,now)||personalAction(h,action,now)||travelAction(h,action,now))return h;
  check(!h.journey,"Дождись окончания путешествия.",409);
- if(roadEncounterAction(h,action,now)||developmentAction(h,action,now,context)||eventAction(h,action,now)||npcAction(h,action,now)||explorationAction(h,action,now))return h;
+ if(storyAction(h,action,now)||roadEncounterAction(h,action,now)||developmentAction(h,action,now,context)||eventAction(h,action,now)||npcAction(h,action,now)||explorationAction(h,action,now))return h;
  const c=nearbyCity(basePosition(h));
  check(c,"Для этого действия нужно прибыть в город.",409);
  for(const handler of cityActions)if(handler(h,action,now,c,context))return h;

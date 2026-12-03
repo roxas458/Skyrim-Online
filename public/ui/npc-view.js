@@ -1,3 +1,4 @@
+import {npcStoryPanel} from "./story-view.js";
 import {npcLifePanel} from "./npc-life-view.js";
 import {regionalNews} from "../civic-world.js";
 import {npcsAt,npcById,npcSchedule,memoryFor,trustName,roles,topics,npcTask,npcReply,npcs} from "../npcs.js";
@@ -44,7 +45,7 @@ export function npcDialog(key,{hero,now,esc,btn,shell,notify,show,roadProgress=[
   if(npc.role==="guard")body+='<div class="dlg-actions">'+btn("Законы и штрафы","justice-guard:"+npc.id,"btn")+'</div>';
   const news=regionalNews(s.place,time,roadProgress);
   if(news.shared)body+='<section class="living-news"><h3>Вести владения</h3><p>«'+esc(news.shared.complete?"Путники уже пополнили наши запасы. Спасибо всем, кто помог.":"На дороге собирают припасы: "+news.shared.title+".")+'»</p><p>'+esc(news.shared.title)+' · '+news.shared.count+'/'+news.shared.goal+'</p>'+btn("Узнать подробнее","road-event:"+news.shared.id)+(news.local?'<p>'+esc(news.local.title)+' — '+esc(news.local.text)+'</p>':"")+'</section>';
-  body+=advancedDialogue(hero,npc,esc,btn,time);
+  body+=npcStoryPanel(hero,npc,esc,btn)+advancedDialogue(hero,npc,esc,btn,time);
   body+='<details class="npc-quick"><summary>Короткие вопросы</summary><div class="npc-speech">«'+esc(npcReply(npc,m,m.lastTopic||"greeting"))+'»</div><div class="npc-topics">'+Object.entries(topics).map(([id,name])=>btn(name,"npc-talk:"+npc.id+":"+id)).join("")+'</div></details>';
   if(task){
    body+='<div class="npc-task"><h3>'+esc(task.title)+'</h3><div class="row"><span>'+esc(task.name)+'</span><b>'+availableCount(hero,task.item)+' / '+task.quantity+'</b></div><p>Награда: '+task.gold+' септимов · '+task.xp+' опыта · +5 доверия</p>';
