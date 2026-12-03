@@ -1,6 +1,7 @@
 import {goods} from "./world.js";
 import {shops,shopAllows} from "./settlements.js";
 import {npcsPresent} from "./npc-movement.js";
+import {householdDemand} from "./households.js";
 import {economyProfiles} from "./data/settlement-economy.js";
 import {productionChains} from "./data/production.js";
 import {stockBase,stockKey,economyDay} from "./economy.js";
@@ -23,7 +24,7 @@ export function warehouseDeltas(place,warehouse,day){
  return Object.fromEntries(entries(place).map(({shop,item,key})=>[key,(warehouse.counts[key]??stockBase(place,shop,item,day*CARAVAN_DAY))-stockBase(place,shop,item,day*CARAVAN_DAY)]));
 }
 export function dailyWarehouse(place,warehouse,day){
- const now=day*CARAVAN_DAY,prevEnd=now-1,profile=economyProfiles[place],population=npcsPresent(place,prevEnd).length;
+ const now=day*CARAVAN_DAY,prevEnd=now-1,profile=economyProfiles[place],present=npcsPresent(place,prevEnd),population=present.length;
  const counts={...warehouse.counts},flow={produced:0,consumed:0,delivered:0,processed:0,shortages:0};
  for(const {shop,item,key} of entries(place)){
   const delivery=deliveryStock(place,shop.id,item.id,prevEnd);
@@ -32,7 +33,8 @@ export function dailyWarehouse(place,warehouse,day){
   const target=stockBase(place,shop,item,now),capacity=target*2+20;
   // Daily purchases by the simulated residents. Deterministic, bounded and stock-limited.
   const roll=hash(place+":"+key+":"+day)%8;
-  const demand=(item.category==="food"?Math.max(1,Math.ceil(population/10)):item.category==="ingredients"||item.category==="materials"?Math.max(1,Math.ceil(population/20)):0)+(profile?.[2]===item.category?1:0)+(roll<Math.min(4,Math.ceil(population/3))?1:0);
+  const extra=householdDemand(place,present,shop.id,item.id);
+  const demand=extra+(item.category==="food"?Math.max(1,Math.ceil(population/10)):item.category==="ingredients"||item.category==="materials"?Math.max(1,Math.ceil(population/20)):0)+(profile?.[2]===item.category?1:0)+(roll<Math.min(4,Math.ceil(population/3))?1:0);
   const consumed=Math.min(count,demand);count-=consumed;flow.consumed+=consumed;
   if(consumed<demand)flow.shortages++;
   // Raw local production and small background supplier lots; processed market goods use real inputs below.

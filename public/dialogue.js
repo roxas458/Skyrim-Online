@@ -3,7 +3,8 @@ import {city,location,holdReputation} from "./world.js";
 import {skillValue} from "./character.js";
 import {npcReply,memoryFor,npcTask} from "./npcs.js";
 import {professionDialogue} from "./data/npcs/population.js";
-export const DIALOGUE_NODES=Object.freeze(["root","profession","advice","local","story","values","helpful","independent","trust","reputation","speech","task"]);
+import {householdFor,friendFor} from "./households.js";
+export const DIALOGUE_NODES=Object.freeze(["root","profession","advice","local","story","values","helpful","independent","trust","reputation","speech","task","family","friend"]);
 const temperamentKeys=Object.keys(personalities);
 export function personalityFor(npc){
  const hash=[...npc.id].reduce((n,c)=>(n*31+c.charCodeAt(0))>>>0,0);
@@ -27,6 +28,8 @@ export function dialogueView(hero,npc){
    add("trust","Можем поговорить откровенно?","trust",m.trust<5?"Доверие 5":null);
    add("reputation","Что говорят о моих заслугах?","reputation",rep<5?"Репутация владения 5":null);
    add("speech","Поделись особым советом","speech",speech<30?"Красноречие 30":null);
+   if(householdFor(npc.id))add("family","Расскажи о семье","family");
+   if(friendFor(npc.id))add("friend","Кого ты знаешь в поселении?","friend");
    if(npcTask(npc))add("task","Обсудим твою просьбу","task");
    break;
   case "profession":line=individualDialogue[npc.id]?.line||role[1];add("advice",role[2],"advice");break;
@@ -39,6 +42,8 @@ export function dialogueView(hero,npc){
   case "trust":line=state.stance==="helpful"?"Ты не раз проявлял внимание к нашим заботам. "+role[3]:state.stance==="independent"?"Ты ценишь самостоятельность. "+p.patient:"Мы уже знакомы достаточно хорошо. "+role[3];break;
   case "reputation":line="О твоих делах во владении уже знают. Надеюсь, ты сохранишь доброе имя.";break;
   case "speech":line="Ты умеешь внимательно слушать. "+role[3];break;
+  case "family":{const home=householdFor(npc.id);line=home?"Мой дом — «"+home.name+"». Вместе со мной там живут "+home.members.filter(n=>n.id!==npc.id).map(n=>n.name).join(", ")+". Мы стараемся помогать друг другу.":"Я привык жить самостоятельно.";break;}
+  case "friend":{const friend=friendFor(npc.id);line=friend?"Мой давний друг — "+friend.name+". Иногда встречаемся после работы.":"В поселении много знакомых лиц.";break;}
   case "task":line=npcReply(npc,m,"work");break;
  }
  if(state.node!=="root")add("back","Вернуться к темам разговора","root");

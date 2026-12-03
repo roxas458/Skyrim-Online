@@ -2,6 +2,7 @@
 import {location,distance,mapAspect} from "./world.js";
 import {npcs,npcSchedule,npcsAt,roles} from "./npcs.js";
 import {travellerMotion,travellerPlan} from "./npc-travel.js";
+import {householdFor,socialEvent} from "./households.js";
 export const NPC_WALK_SPEED=0.025;
 export const NPC_DETAIL_ZOOM=4;
 const HOUR=60000,TAU=2*Math.PI;
@@ -13,11 +14,28 @@ for(const npc of npcs){
  const point=(angle,r)=>Object.freeze({x:center.x+Math.cos(angle)*r/mapAspect,y:center.y+Math.sin(angle)*r});
  anchors.set(npc.id,Object.freeze({home:point(a,.64),work:point(a+.55,.32),leisure0:point(a+1.30,.56),leisure1:point(a+2.10,.48)}));
 }
+// Relatives share a home anchor; tiny offsets at social gatherings keep markers distinct.
+for(const npc of npcs){
+ const family=householdFor(npc.id);if(!family)continue;
+ const old=anchors.get(npc.id),home=anchors.get(family.members[0].id).home;
+ anchors.set(npc.id,Object.freeze({...old,home}));
+}
 export function npcAnchors(npc){return anchors.get(npc.id);}
+function socialPoint(npc,event){
+ const p=anchors.get(event.anchor).leisure1,i=householdFor(npc.id).members.indexOf(npc);
+ // Offsets point inward so all positions remain within the local radius.
+ const center=location(npc.place),factor=.84+i*.035;
+ return {x:center.x+(p.x-center.x)*factor,y:center.y+(p.y-center.y)*factor};
+}
+function localSocial(npc,t){
+ const s=npcSchedule(npc,t);
+ return s.available&&s.activity!==roles[npc.role].work?socialEvent(npc,Math.floor(t/HOUR)%24):null;
+}
 function destination(npc,t){
  const s=npcSchedule(npc,t),a=npcAnchors(npc);
  if(!s.available)return a.home;
  if(s.activity===roles[npc.role].work)return a.work;
+ const event=localSocial(npc,t);if(event)return socialPoint(npc,event);
  return Math.floor(t/HOUR)%2===0?a.leisure0:a.leisure1;
 }
 export function npcTravelPlan(npc){return travellerPlan(npc,npcAnchors(npc)?.home);}
@@ -27,12 +45,12 @@ export function npcMotion(npc,now){
  const from=destination(npc,hour-1),to=destination(npc,hour);
  const duration=Math.ceil(distance(from,to)/NPC_WALK_SPEED*1000);
  const progress=duration?Math.max(0,Math.min(1,(now-hour)/duration)):1;
- const moving=progress<1;
+ const moving=progress<1,event=localSocial(npc,now);
  return {
   position:moving?{x:from.x+(to.x-from.x)*progress,y:from.y+(to.y-from.y)*progress}:{...to},
   moving,visible:s.available||moving,available:s.available,place:npc.place,home:npc.place,guest:false,travelling:false,
-  activity:moving?(s.available?"Идёт · "+s.location:"Возвращается домой"):s.activity,
-  location:s.location,until:s.until,destination:{...to},remainingMs:moving?Math.max(0,hour+duration-now):0
+  activity:moving?(s.available?"Идёт · "+(event?.label||s.location):"Возвращается домой"):(event?.label||s.activity),
+  location:event?event.kind==="family"?"Семейный двор":"Место встречи":s.location,...(event?{social:event.kind}:{}),until:s.until,destination:{...to},remainingMs:moving?Math.max(0,hour+duration-now):0
  };
 }
 export function npcsPresent(place,now){return npcs.filter(n=>npcMotion(n,now).place===place);}

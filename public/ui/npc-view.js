@@ -4,6 +4,7 @@ import {availableCount} from "../settlements.js";
 import {npcMotion,npcsPresent} from "../npc-movement.js";
 import {advancedDialogue,dialogueJournal} from "./dialogue-view.js";
 import {residentPortrait,populationPage,residentFilters,residentPagination} from "./population-view.js";
+import {familyPanel} from "./household-view.js";
 const timeText=n=>String(n).padStart(2,"0")+":00";
 export function tripDetails(npc,m,esc,btn){
  if(!m.trip)return "";
@@ -31,7 +32,7 @@ export function npcDialog(key,{hero,now,esc,btn,shell,notify,show}){
  const s=npcMotion(npc,time),m=memoryFor(hero,npc.id),task=npcTask(npc);
  if(s.place!==place.id)return npcMapDialog(npc.id,{hero,now,esc,btn,shell,notify,show});
  let body='<div class="npc-dossier">'+residentPortrait(npc,esc,true)+'<div><div class="kicker">'+esc(roles[npc.role].name)+'</div><p>'+esc(npc.bio||roles[npc.role].bio)+'</p><small>'+esc(s.location)+' · '+esc(s.activity)+'</small></div></div><div class="npc-trust"><span>Отношения · '+esc(trustName(m.trust))+'</span><span>'+m.trust+' / 20</span><div><i style="width:'+m.trust*5+'%"></i></div></div>';
- body+=tripDetails(npc,s,esc,btn);
+ body+=tripDetails(npc,s,esc,btn)+familyPanel(npc,time,esc,btn);
  if(!s.available)body+='<p>Сейчас житель отдыхает. В следующий раз будет доступен с '+timeText(s.until)+'.</p>';
  else {
   body+=advancedDialogue(hero,npc,esc,btn);
@@ -64,5 +65,5 @@ export function npcMapDialog(id,ctx){
  if(m.place&&local?.id===m.place)return npcDialog("npc:"+id,ctx);
  const p=location(m.place||npc.place);
  const description=m.travelling?"Житель сейчас в дороге. Поговорить можно после прибытия.":"Чтобы поговорить с жителем, сначала доберись до поселения, где он находится.";
- shell(npc.name,'<div class="npc-dossier">'+residentPortrait(npc,esc,true)+'<div><div class="kicker">'+esc(npc.migration?"Сезонный работник · "+roles[npc.role].name:npc.travel?"Путешественник":roles[npc.role].name)+'</div><p>'+esc(npc.bio||roles[npc.role].bio)+'</p><small>'+esc(m.travelling?m.location:p.name+' · '+m.activity)+'</small></div></div>'+tripDetails(npc,m,esc,btn)+'<p>'+description+'</p><div class="dlg-actions">'+(!m.travelling?btn("К поселению","locate:"+p.id,"btn"):"")+btn("Закрыть","close")+'</div>',"Жители Скайрима");
+ shell(npc.name,'<div class="npc-dossier">'+residentPortrait(npc,esc,true)+'<div><div class="kicker">'+esc(npc.migration?"Сезонный работник · "+roles[npc.role].name:npc.travel?"Путешественник":roles[npc.role].name)+'</div><p>'+esc(npc.bio||roles[npc.role].bio)+'</p><small>'+esc(m.travelling?m.location:p.name+' · '+m.activity)+'</small></div></div>'+tripDetails(npc,m,esc,btn)+familyPanel(npc,now(),esc,btn)+'<p>'+description+'</p><div class="dlg-actions">'+(!m.travelling?btn("К поселению","locate:"+p.id,"btn"):"")+btn("Закрыть","close")+'</div>',"Жители Скайрима");
 }
