@@ -13,6 +13,8 @@ import {createMapView} from "./ui/map-view.js";
 import {npcDialog,npcMapDialog} from "./ui/npc-view.js";
 import {settlementDialog} from "./ui/settlement-view.js";
 import {developmentMarkup} from "./ui/development-view.js";
+import {roadLayerMarkup,carriageMarkup,signpostMarkup} from "./ui/road-view.js";
+import {roadJunctions} from "./roads.js";
 import {createNpcMap} from "./ui/npc-map.js";
 import {createCaravanMap} from "./ui/caravan-map.js";
 import {caravanDialog} from "./ui/caravan-view.js";
@@ -126,28 +128,8 @@ const note = (title, desc, action, symbol) =>
 const qname = (q) => (q ? city(q).quest : "");
 $("#emblem").innerHTML = emblem;
 $$("[data-icon]").forEach((i) => (i.innerHTML = icon(i.dataset.icon)));
-const paths = [
-  "markarth falkreath whiterun",
-  "markarth morthal solitude",
-  "morthal whiterun windhelm riften",
-  "morthal dawnstar winterhold windhelm",
-  "falkreath riften",
-];
 $("#routes").hidden=true;
-$("#routes").innerHTML =
-  '<svg viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">' +
-  paths
-    .map(
-      (path) =>
-        '<polyline points="' +
-        path
-          .split(" ")
-          .map((id) => city(id).x + "," + city(id).y)
-          .join(" ") +
-        '" fill="none" stroke="#dac49d" stroke-width="1.5" stroke-dasharray="3 5" vector-effect="non-scaling-stroke" opacity=".54"/>',
-    )
-    .join("") +
-  "</svg>";
+$("#routes").innerHTML=roadLayerMarkup();
 function notify(msg, bad = false) {
   const t = $("#toast");
   t.textContent = msg;
@@ -199,7 +181,7 @@ function applyPreferences(){
 }
 function persistPreferences(next){try{preferences=saveSettings(window.localStorage,next);}catch{preferences={...next};}applyPreferences();}
 function settingsDialog(){
- shell("Настройки",'<form id="settings-form" class="title-settings-form"><h3>Изображение</h3><label class="setting-line"><span>Анимация тумана</span><input type="checkbox" name="fog" '+(preferences.fog?"checked":"")+'></label><label class="setting-line"><span>Названия локаций</span><input type="checkbox" name="labels" '+(preferences.labels?"checked":"")+'></label><label class="setting-line"><span>Торговые пути</span><input type="checkbox" name="routes" '+(preferences.routes?"checked":"")+'></label><label class="setting-line"><span>Жители на карте</span><input type="checkbox" name="npcMarkers" '+(preferences.npcMarkers?"checked":"")+'></label><label class="setting-line"><span>Караваны на карте</span><input type="checkbox" name="caravanMarkers" '+(preferences.caravanMarkers?"checked":"")+'></label><h3>Живой мир</h3><label class="setting-line"><span>Субтитры NPC</span><input type="checkbox" name="subtitles" '+(preferences.subtitles?"checked":"")+'></label><label class="setting-line"><span>Голоса NPC (если есть локальный русский голос)</span><input type="checkbox" name="npcVoices" '+(preferences.npcVoices?"checked":"")+'></label><label class="setting-line"><span>Радиусы взаимодействия</span><input type="checkbox" name="interactionRadius" '+(preferences.interactionRadius?"checked":"")+'></label><label>Яркость карты <output id="brightness-value">'+preferences.brightness+'%</output><input name="brightness" type="range" min="70" max="130" step="5" value="'+preferences.brightness+'"></label><div class="dlg-actions"><button class="btn" type="submit">Применить</button><button type="button" class="outline" data-do="title-defaults">По умолчанию</button><button type="button" class="outline" data-do="title-fullscreen">Полный экран</button></div></form><p class="subtle">Настройки сохраняются в этом браузере. Esc — меню, M — карта, F11 — полный экран.</p>',"Skyrim Online · "+GAME_VERSION);
+ shell("Настройки",'<form id="settings-form" class="title-settings-form"><h3>Изображение</h3><label class="setting-line"><span>Анимация тумана</span><input type="checkbox" name="fog" '+(preferences.fog?"checked":"")+'></label><label class="setting-line"><span>Названия локаций</span><input type="checkbox" name="labels" '+(preferences.labels?"checked":"")+'></label><label class="setting-line"><span>Дороги и перекрёстки</span><input type="checkbox" name="routes" '+(preferences.routes?"checked":"")+'></label><label class="setting-line"><span>Жители на карте</span><input type="checkbox" name="npcMarkers" '+(preferences.npcMarkers?"checked":"")+'></label><label class="setting-line"><span>Караваны на карте</span><input type="checkbox" name="caravanMarkers" '+(preferences.caravanMarkers?"checked":"")+'></label><h3>Живой мир</h3><label class="setting-line"><span>Субтитры NPC</span><input type="checkbox" name="subtitles" '+(preferences.subtitles?"checked":"")+'></label><label class="setting-line"><span>Голоса NPC (если есть локальный русский голос)</span><input type="checkbox" name="npcVoices" '+(preferences.npcVoices?"checked":"")+'></label><label class="setting-line"><span>Радиусы взаимодействия</span><input type="checkbox" name="interactionRadius" '+(preferences.interactionRadius?"checked":"")+'></label><label>Яркость карты <output id="brightness-value">'+preferences.brightness+'%</output><input name="brightness" type="range" min="70" max="130" step="5" value="'+preferences.brightness+'"></label><div class="dlg-actions"><button class="btn" type="submit">Применить</button><button type="button" class="outline" data-do="title-defaults">По умолчанию</button><button type="button" class="outline" data-do="title-fullscreen">Полный экран</button></div></form><p class="subtle">Настройки сохраняются в этом браузере. Esc — меню, M — карта, F11 — полный экран.</p>',"Skyrim Online · "+GAME_VERSION);
 }
 function renderHeader() {
   const cl = state.climate;
@@ -392,7 +374,7 @@ function renderVitals(){
   bar.setAttribute("aria-valuenow",String(value));bar.setAttribute("aria-valuemax",String(max));
  }
  $("#vital-level").textContent="Уровень "+level(hero.xp);
- $("#sprint-world").disabled=!hero.journey||!!hero.journey.sprint||v.stamina<25||!survivalCanSprint(hero,now());
+ $("#sprint-world").disabled=!hero.journey||hero.journey.mode==="carriage"||!!hero.journey.sprint||v.stamina<25||!survivalCanSprint(hero,now());
  const spells=magicState(hero);
  for(const [hand,id] of [["left","light-world"],["right","heal-world"]]){
   const el=$("#"+id),s=spellById(spells[hand]),a=spellAvailability(hero,s,now());
@@ -481,6 +463,11 @@ async function dispatch(key) {
   if(key==="game-menu"){menuOpen=!menuOpen;syncMenu();return;}
   if(menuOpen){menuOpen=false;syncMenu();}
   if(key==="world-directory"||key==="world-events"||key.startsWith("events:"))return show(key);
+  if(key==="carriage-menu"){if(!h())return show("register");dialog=key;return shell("Извозчик",carriageMarkup(h(),now(),esc,btn),"Путешествие");}
+  if(key.startsWith("carriage-ride:")){if(!h())return show("register");await action("carriage",{to:key.slice(14)});close();go("atlas");locationOpen=false;syncLocationPanel();notify("Повозка отправилась в путь");return;}
+  if(key.startsWith("road-sign:")){const id=key.slice(10),body=signpostMarkup(id,h(),now(),esc,btn);if(body){dialog=key;return shell("Дорожный указатель",body,"Дороги Скайрима");}return;}
+  if(key.startsWith("road-focus:")){const p=roadJunctions.find(p=>p.id===key.slice(11));if(p){close();go("atlas");focusPoint(p,3);}return;}
+  if(key.startsWith("road-go:")){if(!h())return show("register");await action("road-waypoint",{to:key.slice(8)});close();go("atlas");locationOpen=false;syncLocationPanel();notify("Путь к перекрёстку начался");return;}
   if(key.startsWith("development:")){const place=key.slice(12);const data=await request("development?place="+encodeURIComponent(place));dialog=key;return shell("Дела поселения",developmentMarkup(data,h(),now(),esc,btn),"Помощь жителям");}
   if(key==="development-donate"||key.startsWith("development-project:")){const place=currentLocation(h())?.id;if(!place)return notify("Сначала прибудь в поселение.",true);await action(key==="development-donate"?"settlement-donate":"settlement-project",{project:key.split(":")[1]});notify("Вклад в поселение принят");return dispatch("development:"+place);}
   if(key.startsWith("merchant-invest:")){await action("merchant-invest",{shop:key.slice(16)});show("market");notify("Вложение принято");return;}

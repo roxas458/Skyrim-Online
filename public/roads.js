@@ -24,7 +24,7 @@ const chains=[
  ["riverwood","guardian","southcross","falkreath"],["helgen","orphanrock","ivarstead"],
  ["ivarstead","highhrothgar","throat"],["riverwood","bleakfalls"],["fortgreymoor","brokenfang","southcross"],
  ["southcross","bloatedmans","falkreath"],["westcross","kolskeggr","lefthand","markarth"],
- ["morthal","fortsnowhawk","dragonbridge"],["solitude","shadowgreen"],["helgen","avancnzel","riften"]
+ ["morthal","fortsnowhawk","dragonbridge"],["solitude","shadowgreen"],["helgen","avanchnzel","riften"]
 ];
 let graph;
 export function roadGraph(){

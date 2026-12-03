@@ -4,7 +4,7 @@ import {survivalCanSprint} from "../../public/survival.js";
 import {npcById} from "../../public/npcs.js";
 import {approachPoint,interactionState} from "../../public/proximity.js";
 import {recordLeg,addStat} from "./statistics.js";
-import {planRoadTrip,roadSeconds,carriageQuote,carriageStops} from "../../public/roads.js";
+import {planRoadTrip,roadSeconds,carriageQuote,carriageStops,roadJunctions,CARRIAGE_SPEED} from "../../public/roads.js";
 import {routeSample,journeyFraction,routeLength} from "../../public/route-geometry.js";
 function settle(h, position, now, exact=false) {
   recordLeg(h,position,now);
@@ -42,12 +42,12 @@ export function travelAction(h,action,now){
     const from=nearbyCity(h.position||location(h.place));check(!h.journey&&from&&carriageStops.includes(from.id),"Повозка доступна на городской стоянке.",409);
     const trip=carriageQuote(from.id,action.to);check(trip,"Нет такого рейса.",409);check(h.gold>=trip.price,"Недостаточно септимов.",409);
     const origin=worldPosition(h,now),target=pointOf(location(action.to)),path=[origin,...trip.points];h.gold-=trip.price;addStat(h,"journeys",1);addStat(h,"carriageTrips",1);
-    h.journey={mode:"carriage",exact:false,to:action.to,from:origin,target,path,start:now,end:now+Math.max(trip.seconds,Math.ceil(routeLength(path)/.16))*1000};log(h,now,"Поездка на повозке: "+location(action.to).name);return h;
+    h.journey={mode:"carriage",exact:false,to:action.to,from:origin,target,path,start:now,end:now+Math.max(trip.seconds,Math.ceil(routeLength(path)/CARRIAGE_SPEED))*1000};log(h,now,"Поездка на повозке: "+location(action.to).name);return h;
   }
-  if(t==="walk"||t==="travel"||t==="stop"||t==="approach-npc"){
+  if(t==="walk"||t==="travel"||t==="stop"||t==="approach-npc"||t==="road-waypoint"){
     const from=worldPosition(h,now);
     if(t==="stop"){check(h.journey,"Герой уже остановился.",409);settle(h,from,now,true);return h;}
-    let dest=t==="travel"?location(action.to):action.point;
+    let dest=t==="travel"?location(action.to):t==="road-waypoint"?roadJunctions.find(p=>p.id===action.to):action.point;
     if(t==="approach-npc"){
       const npc=typeof action.npc==="string"&&npcById(action.npc);
       check(npc,"Житель не найден.");
@@ -59,7 +59,7 @@ export function travelAction(h,action,now){
     check(validPoint(dest),"Выбери точку внутри карты.");
     const exact=t!=="travel",target=pointOf(exact?dest:nearbyLocation(dest)||dest);
     check(distance(from,target)>0.05,"Ты уже в этой точке.");
-    const plan=t==="travel"?planRoadTrip(from,target):null;
+    const plan=t==="travel"||t==="road-waypoint"?planRoadTrip(from,target):null;
     recordLeg(h,from,now);addStat(h,"journeys",1);
     h.position=pointOf(from);
     h.journey={exact,mode:plan?"road":"walk",to:nearbyLocation(target)?.id||null,from:pointOf(from),target,...(plan?{path:plan.points,roadNodes:plan.ids}:{}),start:now,end:now+(plan?roadSeconds(plan.length,h.race):walkingSeconds(from,target,h.race))*1000};

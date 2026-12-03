@@ -2,6 +2,7 @@ import {city,races,goods,reward,cityContract,contractDay,holdReputation,reputati
 import {npcsAt} from "../npcs.js";
 import {localEventsPanel} from "./event-view.js";
 import {furnishingsPanel} from "./development-view.js";
+import {carriageStops} from "../roads.js";
 import {shopHours} from "../economy.js";
 import {hoursText} from "./settlement-view.js";
 import {sites,site,siteTypes,guardianNames,siteCooldown} from "../locations.js";
@@ -64,6 +65,7 @@ export function renderDialog(key,ctx) {
         btn("Городское поручение · " + local.npc, "npc:" + local.id + "-resident", "outline", "chat") +
         btn("Торговцы и магазины", "market", "outline", "coin") +
         btn(inns[local.id][0], "inn", "outline", "moon") +
+        (carriageStops.includes(local.id)?btn("Извозчик","carriage-menu","outline","compass"):"") +
         btn("Наставники", "trainers", "outline", "book") +
         (homes[local.id]?btn(homes[local.id].name,"housing","outline","profile"):"") +
         btn(courts[local.id].palace, "court", "outline", "profile") +

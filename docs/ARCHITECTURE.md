@@ -105,3 +105,7 @@ rumours.js projects source events through completed NPC and caravan journeys; am
 ## Settlement Development (0.9.6)
 
 public/development.js defines bounded treasury/prosperity, project progress and merchant liquidity. Existing market_warehouse JSON records carry development state; villages use empty item counts. Shared daily simulation initializes all 18 locations. Market-store CAS batches atomically update a hero and the same settlement revision for trades and contributions. GET /api/development returns read-only summaries; game/development.js validates local presence, item and gold costs, skill and uniqueness of investment. Personal furnishing records extend existing properties without schema changes. The UI presents RPG-style assistance rather than city management.
+
+## Roads & Navigation (0.9.7)
+
+route-geometry.js is a pure arc-length interpolator; roads.js lazily constructs the undirected graph and caches shortest paths. New travel journeys persist path geometry and transport mode, old journeys retain linear interpolation. Travel and statistics use the same path length, including sprint splitting. NPC travel uses routeVia; caravan plans select geometry by cycle start to preserve historic deliveries. The road layer and signposts use the same graph as the server. Carriage quotes are deterministic, server validates location and payment and stores the path in the existing hero JSON. No database migration.
