@@ -23,7 +23,7 @@ export function interiorAction(h,a,now){
  const b=interiorRoom(h);check(b,"Ты не в здании.",409);
  const from=interiorPosition(h,now);
  if(a.type==="interior-stop"){check(interiorMoving(h,now),"Герой уже остановился.",409);h.interior={...h.interior,position:from,move:null,seated:null};return h;}
- if(a.type==="interior-exit"){const o=objectsFor(b).find(o=>o.id==="exit");check(objectNear(h,o,now),"Подойди к выходу.",409);h.interior=null;h.position=pointOf(b.door);log(h,now,"Выход: "+b.name);return h;}
+ if(a.type==="interior-exit"){check(b.kind!=="dungeon"||b.floor===0,"Вернись на первый уровень.",409);const o=objectsFor(b).find(o=>o.id==="exit");check(objectNear(h,o,now),"Подойди к выходу.",409);h.interior=null;h.position=pointOf(b.door);log(h,now,"Выход: "+b.name);return h;}
  if(a.type==="interior-use"){
   const o=objectsFor(b).find(o=>o.id===a.object);check(o&&objectNear(h,o,now),"Подойди к предмету.",409);
   check(["sit","inspect"].includes(o.action),"У этого предмета есть отдельное действие.",409);

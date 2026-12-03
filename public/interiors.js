@@ -1,3 +1,4 @@
+import {dungeonRoomById} from "./data/dungeons.js";
 import {cities,city,location,distance,basePosition,currentLocation,mapAspect} from "./world.js";
 import {inns,homes} from "./settlements.js";
 import {courts,merchants} from "./lore.js";
@@ -15,13 +16,13 @@ const layouts={
 const villages=["riverwood","rorikstead","ivarstead","dragonbridge","karthwasten","shorsstone","darkwater","kynesgrove","stonehills"];
 const rows=[...cities.flatMap(c=>[["inn",inns[c.id][0]],["shop",merchants[c.id].shop],["court",courts[c.id].palace],...(homes[c.id]?[["home",homes[c.id].name]]:[])].map(([kind,name],i)=>({id:c.id+"-"+kind,place:c.id,kind,name,door:{x:c.x+Math.cos(i*Math.PI/2+.5)*.48/mapAspect,y:c.y+Math.sin(i*Math.PI/2+.5)*.48}}))),...villages.map(id=>({id:id+"-hall",place:id,kind:"hall",name:"Общий дом",door:{x:location(id).x+.35/mapAspect,y:location(id).y+.15}}))];
 export const buildings=Object.freeze(rows);
-export const buildingById=id=>buildings.find(b=>b.id===id);
+export const buildingById=id=>buildings.find(b=>b.id===id)||dungeonRoomById(id);
 export const buildingsAt=place=>buildings.filter(b=>b.place===place);
-export const objectsFor=b=>layouts[b.kind]||[];
+export const objectsFor=b=>b?.objects||layouts[b?.kind]||[];
 export const interiorDistance=(a,b)=>Math.hypot(a.x-b.x,a.y-b.y);
 export const entryPoint=()=>({x:50,y:85});
 export function interiorRoom(hero){return buildingById(hero?.interior?.building);}
-export function canEnter(hero,b){return !!hero&&!!b&&!hero.interior&&!hero.journey&&currentLocation(hero)?.id===b.place&&(b.kind!=="home"||!!hero.properties?.[b.place]);}
+export function canEnter(hero,b){return !!hero&&!!b&&b.kind!=="dungeon"&&!hero.interior&&!hero.journey&&currentLocation(hero)?.id===b.place&&(b.kind!=="home"||!!hero.properties?.[b.place]);}
 export function interiorPosition(hero,now){const s=hero?.interior;if(!s)return null;return s.move?routeSample(s.move.path,journeyFraction(s.move,now)).position:{...s.position};}
 export function interiorMoving(hero,now){return !!hero?.interior?.move&&hero.interior.move.end>now;}
 export function validInteriorPoint(b,p){return !!p&&Number.isFinite(p.x)&&Number.isFinite(p.y)&&p.x>=5&&p.x<=95&&p.y>=5&&p.y<=90&&!objectsFor(b).some(o=>o.id!=="exit"&&Math.abs(p.x-o.x)<o.w/2+2&&Math.abs(p.y-o.y)<o.h/2+2);}

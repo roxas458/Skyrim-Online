@@ -1,3 +1,5 @@
+import {dungeonDirectory,dungeonOverview,dungeonClue} from "./ui/dungeon-view.js";
+import {dungeonById,dungeonProgress} from "./dungeons.js";
 import {craftingDirectory,craftingMarkup} from "./ui/crafting-view.js";
 import {stationById} from "./crafting.js";
 import {centerSkillRail} from "./ui/constellation-view.js";
@@ -403,6 +405,11 @@ function updateRace(id){
  for(const card of document.querySelectorAll("[data-race]")){const selected=Number(card.dataset.race)===id;card.classList.toggle("chosen",selected);card.setAttribute("aria-pressed",String(selected));}
 }
 function show(key){dialog=key;
+ if(key==="dungeon-directory"||key.startsWith("dungeon-info:")){
+  if(!h())return notify("Сначала создай персонажа.",true);
+  if(key==="dungeon-directory")return shell("Подземелья Скайрима",dungeonDirectory(h(),esc,btn),"Исследование");
+  const d=dungeonById(key.slice(13));if(d)return shell(d.name,dungeonOverview(h(),d,esc,btn),"Подземелье");return;
+ }
  if(key==="craft-directory"||key.startsWith("crafting:")){
   if(!h())return notify("Сначала создай персонажа.",true);
   if(key==="craft-directory")return shell("Ремесленные станции",craftingDirectory(h(),now(),esc,btn),"Ремесло");
@@ -464,6 +471,9 @@ async function action(type, extra = {}) {
   await refresh();
 }
 async function dispatch(key) {
+ if(key==="dungeon-directory"||key.startsWith("dungeon-info:"))return show(key);
+ if(key.startsWith("dungeon-focus:")){const d=dungeonById(key.slice(14));if(!d)return;close();go("atlas");focusPoint(d.floors[0].door,8);return;}
+ if(key.startsWith("dungeon-enter:")){await action("dungeon-enter",{dungeon:key.slice(14)});close();go("atlas");interiorView.render(true);return;}
  if(key==="craft-directory"||key.startsWith("crafting:"))return show(key);
  if(key.startsWith("craft-select:")){const [,station,item,option]=key.split(":");const s=stationById(station);if(!s||!h())return;dialog="crafting:"+station;return shell(s.name,craftingMarkup(h(),station,now(),esc,btn,item+":"+option),"Ремесло");}
  if(key.startsWith("craft-execute:")){const [,station,item,option]=key.split(":");await action("craft-station",{station,item,option:option==="none"?null:option});notify("Ремесленное действие завершено");return show("crafting:"+station);}
@@ -484,6 +494,15 @@ async function dispatch(key) {
   if(key.startsWith("building-enter:")){await action("interior-enter",{building:key.slice(15)});close();go("atlas");interiorView.render(true);return;}
   if(key.startsWith("interior-object:")){const hero=h(),b=interiorRoom(hero),o=b&&objectsFor(b).find(o=>o.id===key.slice(16));if(!o)return;
    if(!objectNear(hero,o,now())){await action("interior-approach",{object:o.id});notify("Подходишь: "+o.name);return;}
+   if(o.action.startsWith("dungeon-")){
+    const type=o.action.startsWith("dungeon-rune:")?"dungeon-rune":o.action;
+    if(type==="dungeon-inspect"){notify(o.name);return;}
+    await action(type,{object:o.id});interiorView.render(true);
+    if(type==="dungeon-clue")return shell("Каменная надпись",dungeonClue(b,esc,btn),"Древние руны");
+    if(type==="dungeon-rune"){const p=dungeonProgress(h(),b);notify(p.solved?"Печать открыта":p.step?"Руна активирована: "+p.step+"/3":"Последовательность сброшена");}
+    if(type==="dungeon-chest")notify("Сокровища получены");
+    return;
+   }
    if(o.action==="exit"){await action("interior-exit");close();go("atlas");focusPoint(worldPosition(h(),now()),10);return;}
    if(o.action==="sit"||o.action==="inspect"){await action("interior-use",{object:o.id});notify(o.action==="sit"?"Герой сел":"Осмотрено: "+o.name);return;}
    if(o.action==="rest-inn"||o.action==="rest-home"){await action("rest",{home:o.action==="rest-home"});notify("Силы восстановлены");return;}

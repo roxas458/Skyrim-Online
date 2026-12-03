@@ -21,7 +21,7 @@ export function createHero(name, race, appearance) {
     journey: null,
     interior:null,
     combat:null,combatPractice:{},combatWins:0,
-    wildlifeJournal:{},magicActive:{},perks:[],gearCraft:{},
+    wildlifeJournal:{},magicActive:{},perks:[],gearCraft:{},dungeonProgress:{},completedDungeons:[],
     gold: 25,
     xp: 0,
     inventory: {},
