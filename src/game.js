@@ -16,6 +16,7 @@ import {eventAction} from "./game/events.js";
 import {developmentAction} from "./game/development.js";
 import {survivalAt,survivalEnabled} from "../public/survival.js";
 import {survivalAction} from "./game/survival.js";
+import {wildlifeAction} from "./game/wildlife.js";
 import {combatAction} from "./game/combat.js";
 import {combatStatus} from "../public/combat.js";
 import {interiorAction,settleInterior} from "./game/interiors.js";
@@ -32,6 +33,7 @@ export function act(h,action,now,context={}){
  h.skills={...createSkills(h.race),...h.skills};
  if(combatAction(h,action,now))return h;
  check(h.combat?.status!=="active","Заверши или покинь учебное испытание.",409);
+ if(wildlifeAction(h,action,now))return h;
  if(interiorAction(h,action,now))return h;
  check(interiorAccess(h,action.type,action,now),"Подойди к нужному предмету или выйди на улицу.",409);
  if(h.interior&&action.type.startsWith("npc-"))check(!interiorMoving(h,now),"Сначала остановись.",409);

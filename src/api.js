@@ -7,6 +7,7 @@ import {
   publicHero,
 } from "./game.js";
 import { messages, worldPosition, currentLocation } from "../public/world.js";
+import {wildlifeEncounter,nearbyWildlife} from "../public/wildlife.js";
 import {regionalClimate} from "../public/regional-weather.js";
 import {calendarAt} from "../public/world-calendar.js";
 import {advanceWorld,readWorldEconomy} from "./game/world-simulation.js";
@@ -134,7 +135,7 @@ export async function snapshot(req, db, touch = true, attempt = 0) {
       "SELECT id,name,place,message,time FROM chat ORDER BY id DESC LIMIT 24",
     ).all()
   ).results.reverse();
-  return { hero, heroRevision, visitors, chat, now, calendar:calendarAt(now), climate:regionalClimate(now,hero?worldPosition(hero,now):null), market:await readMarket(db,hero,now) };
+  return { hero, heroRevision, visitors, chat, now, wildlife:{nearby:nearbyWildlife(hero,now),encounter:wildlifeEncounter(hero,now)}, calendar:calendarAt(now), climate:regionalClimate(now,hero?worldPosition(hero,now):null), market:await readMarket(db,hero,now) };
 }
 export async function api(req, db) {
   try {
