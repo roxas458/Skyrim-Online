@@ -1,12 +1,12 @@
 import {city} from "./world.js";
-import {economyProfiles} from "./data/settlement-economy.js";
+import {communityPlaces,communityProfile,communityState} from "./community-economy.js";
 import {shops} from "./settlements.js";
-export const settlementIds=Object.freeze(Object.keys(economyProfiles));
+export const settlementIds=communityPlaces;
 export const INVEST_COST=500,INVEST_SKILL=70,INVEST_LIMIT=3;
 export const merchantBase={market:1500,local:1000,inn:500};
 const clamp=(v,min,max)=>Math.max(min,Math.min(max,v));
 export function projectsFor(place){
- const category=economyProfiles[place]?.[1];if(!category)return [];
+ const category=communityProfile(place)?.[1];if(!category)return [];
  const workshop=category==="food"?{name:"Улучшение хозяйственных амбаров",item:"wheat"}:category==="ingredients"?{name:"Склад для травников",item:"herb"}:category==="potions"?{name:"Обновление алхимической мастерской",item:"herb"}:{name:"Ремонт местной мастерской",item:"iron"};
  return [{id:"workshop",...workshop,quantity:12,cost:120,category,description:"Расширяет местное производство и доход хозяйств."},{id:"stores",name:"Обновление общих запасов",item:"bread",quantity:15,cost:90,category:"food",description:"Улучшает снабжение поселения."},{id:"commons",name:"Благоустройство общего двора",item:"linen",quantity:10,cost:100,category:null,description:"Повышает благополучие жителей и доход поселения."}];
 }
@@ -19,10 +19,10 @@ export const furnishingPlans=[
  {id:"hearth",name:"Уютный очаг",gold:150,requires:{iron:2,linen:2}}
 ];
 export function seedDevelopment(place){
- return {treasury:city(place)?900:300,prosperity:50,projects:{},investments:{},merchantCash:Object.fromEntries(shops(place).map(s=>[s.id,merchantBase[s.id]])),income:0,expenses:0,civic:{supplies:0,completed:0,shelter:0,archive:0}};
+ return {treasury:city(place)?900:300,prosperity:50,projects:{},investments:{},merchantCash:Object.fromEntries(shops(place).map(s=>[s.id,merchantBase[s.id]])),income:0,expenses:0,civic:{supplies:0,completed:0,shelter:0,archive:0},...(!city(place)?{community:communityState()}: {})};
 }
 export function developmentState(place,raw){
- const seed=seedDevelopment(place);return raw?{...seed,...raw,projects:{...raw.projects},investments:{...raw.investments},merchantCash:{...seed.merchantCash,...raw.merchantCash}}:seed;
+ const seed=seedDevelopment(place);return raw?{...seed,...raw,projects:{...raw.projects},investments:{...raw.investments},merchantCash:{...seed.merchantCash,...raw.merchantCash},...(!city(place)?{community:communityState(raw.community)}:{})}:seed;
 }
 export function projectProgress(state,p){return Math.min(p.quantity,state.projects[p.id]||0);}
 export function productionBonus(place,state,category){return 1+projectsFor(place).filter(p=>p.category===category&&projectProgress(state,p)===p.quantity).length*.15;}

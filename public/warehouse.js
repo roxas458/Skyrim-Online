@@ -1,4 +1,5 @@
-import {goods} from "./world.js";
+import {goods,city} from "./world.js";
+import {advanceCommunity} from "./community-economy.js";
 import {shops,shopAllows} from "./settlements.js";
 import {npcsPresent} from "./npc-movement.js";
 import {householdDemand} from "./households.js";
@@ -30,6 +31,12 @@ export function dailyWarehouse(place,warehouse,day){
  const now=day*CARAVAN_DAY,prevEnd=now-1,profile=economyProfiles[place],present=npcsPresent(place,prevEnd),population=present.length,season=seasonalEconomy(place,prevEnd),event=eventEconomy(place,prevEnd);
  const development=developmentState(place,warehouse.development);
  const counts={...warehouse.counts},flow={produced:0,consumed:0,delivered:0,processed:0,shortages:0,householdConsumed:0};
+ if(!city(place)){
+  const community=advanceCommunity(place,development.community,day,population,development),entry=community.history.at(-1);
+  if(entry?.day===day){flow.produced=entry.foodProduced+entry.materialsProduced;flow.consumed=entry.foodUsed+entry.materialUsed;flow.shortages=entry.shortage;}
+  const next=advanceDevelopment(place,development,population,flow);next.community=community;
+  return {counts,flow,development:next};
+ }
  for(const {shop,item,key} of entries(place)){
   const delivery=deliveryStock(place,shop.id,item.id,prevEnd);
   let count=Math.max(0,(counts[key]??stockBase(place,shop,item,prevEnd))+delivery);

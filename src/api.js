@@ -17,6 +17,7 @@ import {wildlifeEncounter,nearbyWildlife} from "../public/wildlife.js";
 import {regionalClimate} from "../public/regional-weather.js";
 import {calendarAt} from "../public/world-calendar.js";
 import {advanceWorld,readWorldEconomy} from "./game/world-simulation.js";
+import {settlementDirectory,settlementLife} from "./game/settlement-life.js";
 import {recordOnline} from "./game/statistics.js";
 import {createSkills,initialVitals,vitalsAt} from "../public/character.js";
 import {readMarket,saveTrade,readDevelopment,saveDevelopment} from "./game/market-store.js";
@@ -146,6 +147,8 @@ export async function api(req, db) {
   try {
     const url = new URL(req.url),
       now = Date.now();
+    if(req.method==="GET"&&url.pathname==="/api/settlements")return json(await settlementDirectory(db,now));
+    if(req.method==="GET"&&url.pathname==="/api/settlement-life"){const data=await settlementLife(db,url.searchParams.get("place"),now);check(data,"Поселение не найдено.",404);return json(data);}
     if(req.method==="GET"&&url.pathname==="/api/development"){const data=await readDevelopment(db,url.searchParams.get("place"),now);check(data,"Поселение не найдено.",404);return json(data);}
     if(req.method==="GET"&&url.pathname==="/api/simulation"){
       const [economy,progress,online]=await Promise.all([readWorldEconomy(db,now),roadEncounterSnapshot(db,null,now),q(db,"SELECT COUNT(*) AS count FROM users WHERE seen>?",now-45000).first()]);
