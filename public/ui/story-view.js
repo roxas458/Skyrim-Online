@@ -3,7 +3,7 @@ import {npcById} from "../npcs.js";
 const title=(q,r)=>r?.status==="done"?"Завершено":r?"Выполняется":"Доступно";
 const link=s=>s.kind==="book"?"lore-library":s.kind==="guild"?"guild-info:"+s.target:s.kind==="dungeon"?"dungeon-focus:"+s.target:null;
 export function storyDirectory(h,esc,btn){
- return '<section class="story-panel"><header class="story-banner"><small>ХРОНИКИ ПУТЕШЕСТВЕННИКА</small><h3>Истории Скайрима</h3><p>Авторские сюжетные цепочки и побочные поручения</p></header>'+storyQuests.map(q=>{const r=storyRecord(h,q);return '<article class="story-entry"><div><b>'+esc(q.title)+'</b><small>'+esc(q.branches.length?"Сюжетная цепочка":"Побочное задание")+' · '+esc(title(q,r))+'</small><p>'+esc(q.description)+'</p></div>'+btn("Сведения","story-info:"+q.id)+'</article>';}).join("")+'</section>';
+ return '<section class="story-panel"><header class="story-banner"><small>ХРОНИКИ ПУТЕШЕСТВЕННИКА</small><h3>Истории Скайрима</h3><p>Авторские сюжетные цепочки и побочные поручения</p></header>'+btn("История владений","lore-atlas")+''+storyQuests.map(q=>{const r=storyRecord(h,q);return '<article class="story-entry"><div><b>'+esc(q.title)+'</b><small>'+esc(q.branches.length?"Сюжетная цепочка":"Побочное задание")+' · '+esc(title(q,r))+'</small><p>'+esc(q.description)+'</p></div>'+btn("Сведения","story-info:"+q.id)+'</article>';}).join("")+'</section>';
 }
 export function storyMarkup(h,q,now,esc,btn){
  const r=storyRecord(h,q),s=r?storyStage(q,r):q.first,b=storyRoute(q,r),finished=r?.status==="done",near=s&&storyContact(h,s.npc,now);

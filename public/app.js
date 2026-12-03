@@ -9,6 +9,7 @@ import {boundaryMarkup} from "./hold-boundaries.js";
 import {followerDirectory} from "./ui/follower-view.js";
 import {storyById} from "./story-quests.js";
 import {storyDirectory,storyMarkup} from "./ui/story-view.js";
+import {loreAtlas,regionLoreMarkup} from "./ui/regional-lore-view.js";
 import {encounterDirectory,encounterMarkup,createRoadEncounterMap} from "./ui/road-encounter-view.js";
 import {encounterById,nearbyRoadEncounters,encounterRecord} from "./road-encounters.js";
 import {coopMarkup,tradeMarkup} from "./ui/coop-view.js";
@@ -450,6 +451,7 @@ function updateRace(id){
  for(const card of document.querySelectorAll("[data-race]")){const selected=Number(card.dataset.race)===id;card.classList.toggle("chosen",selected);card.setAttribute("aria-pressed",String(selected));}
 }
 function show(key){dialog=key;
+ if(key==="lore-atlas"||key.startsWith("lore-region:")){if(!h())return notify("Сначала создай персонажа.",true);return shell("История Тамриэля",key==="lore-atlas"?loreAtlas(h(),now(),esc,btn):regionLoreMarkup(h(),key.slice(12),now(),esc,btn),"Хроники");}
  if(key==="enemy-room"){const g=state.enemyPopulation?.room;return shell("Существа в зале",g?enemySiteMarkup(state.enemyPopulation,g.building,esc,btn,h(),now()):"<p>В этом помещении нет сгенерированных противников.</p>","Подземелье");}
  if(key==="enemy-directory")return shell("Противники",enemyDirectory(state.enemyPopulation,esc,btn),"Население мира");
  if(key.startsWith("enemy-site:"))return shell("Местные существа",enemySiteMarkup(state.enemyPopulation,key.slice(11),esc,btn,h(),now()),"Население мира");
@@ -556,6 +558,7 @@ async function dispatch(key) {
  if(key.startsWith("follower-")){
   const [type,id,item,quantity]=key.split(":");await action(type,{id,...(item===undefined?{}:{item,quantity:Number(quantity)})});return show("followers-directory");
  }
+ if(key==="lore-atlas"||key.startsWith("lore-region:"))return show(key);
  if(key==="story-directory"||key.startsWith("story-info:"))return show(key);
  if(key.startsWith("story-start:")||key.startsWith("story-advance:")){
   const [type,quest,stage,choice]=key.split(":");
