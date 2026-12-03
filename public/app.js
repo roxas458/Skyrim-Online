@@ -166,10 +166,16 @@ $("#routes").hidden=true;
 $("#routes").innerHTML=roadLayerMarkup();
 function notify(msg, bad = false) {
   const t = $("#toast");
-  t.textContent = msg;
+  const message=String(msg);
+  t.replaceChildren();
+  const symbol=document.createElement("span");symbol.className="toast-icon";symbol.setAttribute("aria-hidden","true");symbol.innerHTML=icon(bad?"x":"check",20);
+  const copy=document.createElement("span");copy.className="toast-copy";copy.textContent=message;
+  t.append(symbol,copy);
   t.className = "toast visible" + (bad ? " bad" : "");
+  const inline=$("#dialog-notice");
+  if(inline){inline.textContent=message;inline.className="dialog-notice"+(bad?" bad":"");inline.hidden=false;}
   clearTimeout(toastTimer);
-  toastTimer = setTimeout(() => (t.className = "toast"), 3400);
+  toastTimer = setTimeout(() => {t.className="toast";const notice=$("#dialog-notice");if(notice)notice.hidden=true;}, 3400);
 }
 function choose(id) {
   selected = id;
@@ -368,7 +374,7 @@ function shell(title, body, kicker = "Скайрим Онлайн") {
     icon("x") +
     "</button></div>" +
     body +
-    '<p class="error" id="form-error" role="alert"></p>';
+    '<p class="dialog-notice" id="dialog-notice" role="status" hidden></p><p class="error" id="form-error" role="alert"></p>';
   if (!$("#modal").open) $("#modal").showModal();
 }
 function close() {
