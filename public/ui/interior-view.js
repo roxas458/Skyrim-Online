@@ -1,4 +1,4 @@
-import {buildingById,buildingsAt,interiorRoom,interiorPosition,interiorMoving,objectsFor,objectNear,canEnter,DOOR_RADIUS,validInteriorPoint} from "../interiors.js";
+import {buildingById,buildings,buildingsAt,interiorRoom,interiorPosition,interiorMoving,objectsFor,objectNear,canEnter,DOOR_RADIUS,validInteriorPoint} from "../interiors.js";
 import {worldPosition,currentLocation,distance,location} from "../world.js";
 import {npcsPresent,npcMotion} from "../npc-movement.js";
 import {shopHours} from "../economy.js";
@@ -12,10 +12,10 @@ export function buildingDetails(b,hero,time,esc,btn){
  const local=canEnter(hero,b),near=local&&distance(worldPosition(hero,time),b.door)<=DOOR_RADIUS,open=b.kind!=="shop"&&b.kind!=="inn"||shopHours({id:b.kind==="shop"?"local":"inn"},time).available;
  return '<p>'+esc(location(b.place).name)+' · '+types[b.kind]+'</p><p>'+(!open?"Сейчас дверь закрыта.":b.kind==="home"&&!hero?.properties?.[b.place]?"Сначала приобрети этот дом у управителя.":near?"Ты у двери. Можно войти.":local?"Подойди к двери, чтобы войти.":"Сначала прибудь в поселение пешком или на повозке.")+'</p><div class="dlg-actions">'+(near&&open?btn("Войти","building-enter:"+b.id,"btn"):local?btn("Подойти к двери","building-approach:"+b.id,"btn"):"")+(hero?.interior?btn("Вернуться в помещение","interior-return"):btn("Показать дверь","building-focus:"+b.id))+'</div>';
 }
-export function buildingPins(place,hero,esc){return buildingsAt(place).map(b=>'<button type="button" class="building-pin" data-do="building:'+b.id+'" title="'+esc(b.name)+'" aria-label="'+esc(b.name)+'" style="left:'+b.door.x+'%;top:'+b.door.y+'%">⌂</button>').join("");}
+export function buildingPins(place,hero,esc){return (place==="all"?buildings:buildingsAt(place)).map(b=>'<button type="button" class="building-pin" data-do="building:'+b.id+'" title="'+esc(b.name)+'" aria-label="'+esc(b.name)+'" style="left:'+b.door.x+'%;top:'+b.door.y+'%">⌂</button>').join("");}
 export function roomMarkup(b,hero,esc){
  const furn=hero.properties?.[b.place]?.furnishings||[];
- return '<div class="room-heading"><small>'+esc(location(b.place).name)+' · '+types[b.kind]+'</small><h2>'+esc(b.name)+'</h2><p>Нажми на пол для движения или на предмет, чтобы подойти и взаимодействовать.</p></div><div class="room-plan" data-room-plan aria-label="План помещения"><div class="room-floor"></div><div class="room-rug"></div>'+objectsFor(b).map(o=>'<button class="room-object room-'+o.type+'" type="button" data-do="interior-object:'+o.id+'" style="left:'+o.x+'%;top:'+o.y+'%;width:'+o.w+'%;height:'+o.h+'%" title="'+esc(o.name)+'" aria-label="'+esc(o.name)+'"><i aria-hidden="true">'+symbols[o.type]+'</i><span>'+esc(o.name)+'</span></button>').join("")+'<div class="room-actors"></div><div class="room-self"><i></i><span></span></div></div><div class="room-footer"><span id="room-status"></span><button type="button" data-do="interior-object:exit">Дверь · Выход</button><button type="button" data-do="cross-toggle">Меню · Tab</button></div>'+(b.kind==="home"?'<p class="room-furnishings">Обустройство: '+esc(furn.length?furn.map(id=>({bedroom:"Спальня",kitchen:"Кухонный уголок",study:"Кабинет"})[id]||id).join(" · "):"Базовая обстановка")+'</p>':"");
+ return '<div class="room-heading"><small>'+esc(location(b.place).name)+' · '+types[b.kind]+'</small><h2>'+esc(b.name)+'</h2><p>Нажми на пол для движения или на предмет, чтобы подойти и взаимодействовать.</p></div><div class="room-plan" data-room-plan aria-label="План помещения"><div class="room-floor"></div><div class="room-rug"></div>'+objectsFor(b).map(o=>'<button class="room-object room-'+o.type+'" type="button" data-do="interior-object:'+o.id+'" style="left:'+o.x+'%;top:'+o.y+'%;width:'+o.w+'%;height:'+o.h+'%" title="'+esc(o.name)+'" aria-label="'+esc(o.name)+'"><i aria-hidden="true">'+symbols[o.type]+'</i><span>'+esc(o.name)+'</span></button>').join("")+'<div class="room-actors"></div><div class="room-self"><i></i><span></span></div></div><div class="room-footer"><span id="room-status"></span><button id="room-stop" type="button" data-do="stop-walk" disabled>Стоп</button><button type="button" data-do="interior-object:exit">Дверь · Выход</button><button type="button" data-do="cross-toggle">Меню · Tab</button></div>'+(b.kind==="home"?'<p class="room-furnishings">Обустройство: '+esc(furn.length?furn.map(id=>({bedroom:"Спальня",kitchen:"Кухонный уголок",study:"Кабинет"})[id]||id).join(" · "):"Базовая обстановка")+'</p>':"");
 }
 export function createInteriorView({root,pins,terrain,hero,visitors,now,esc,visible,selected,walk,speaker}){
  let room=null,last=0,pinKey="";
@@ -24,7 +24,7 @@ export function createInteriorView({root,pins,terrain,hero,visitors,now,esc,visi
  const t=now(),wall=Date.now();if(!force&&wall-last<120)return;last=wall;
  const h=hero(),b=interiorRoom(h),shown=visible()&&!!b;
  document.body.classList.toggle("inside-building",!!b);root.hidden=!shown;
- const zoom=Number(terrain.dataset.zoom||1),place=currentLocation(h)?.id||selected(),key=zoom>=6&&!b?place||"":"";
+ const zoom=Number(terrain.dataset.zoom||1),key=zoom>=6&&!b?"all":"";
  if(key!==pinKey){pinKey=key;pins.innerHTML=key?buildingPins(key,h,esc):"";}
  if(!shown){room=null;return;}
  const signature=b.id+":"+JSON.stringify(h.properties?.[b.place]?.furnishings||[]);
@@ -36,6 +36,7 @@ export function createInteriorView({root,pins,terrain,hero,visitors,now,esc,visi
  const layer=root.querySelector(".room-actors"),ids=new Set(actors.map(a=>a.id));
  for(const node of [...layer.children])if(!ids.has(node.dataset.actor))node.remove();
  for(const a of actors){let node=[...layer.children].find(n=>n.dataset.actor===a.id);if(!node){node=document.createElement(a.npc?"button":"div");node.dataset.actor=a.id;node.className="room-actor"+(a.npc?" npc":" peer");if(a.npc){node.type="button";node.dataset.do="npc-interact:"+a.id;}const label=document.createElement("span");label.textContent=a.name;node.append(label);layer.append(node);}node.style.left=a.p.x+"%";node.style.top=a.p.y+"%";node.classList.toggle("near",!!a.near);node.classList.toggle("speaking",a.id===speaker());}
+ root.querySelector("#room-stop").disabled=!interiorMoving(h,t);
  root.querySelector("#room-status").textContent=interiorMoving(h,t)?"В помещении · идёшь":h.interior.seated?"Сидишь у "+objectsFor(b).find(o=>o.id===h.interior.seated)?.name.toLowerCase():"В помещении · свободное движение";
  }
  return {render};

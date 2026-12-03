@@ -12,9 +12,10 @@ export function interiorAction(h,a,now){
   if(b.kind==="shop"||b.kind==="inn")check(shopHours({id:b.kind==="shop"?"local":"inn"},now).available,"Дверь закрыта.",409);
   h.interior={building:b.id,position:entryPoint(),move:null,seated:null};h.position=pointOf(b.door);log(h,now,"Вход: "+b.name);return h;
  }
- if(!["interior-walk","interior-approach","interior-npc","interior-use","interior-exit"].includes(a.type))return null;
+ if(!["interior-walk","interior-approach","interior-npc","interior-use","interior-exit","interior-stop"].includes(a.type))return null;
  const b=interiorRoom(h);check(b,"Ты не в здании.",409);
  const from=interiorPosition(h,now);
+ if(a.type==="interior-stop"){check(interiorMoving(h,now),"Герой уже остановился.",409);h.interior={...h.interior,position:from,move:null,seated:null};return h;}
  if(a.type==="interior-exit"){const o=objectsFor(b).find(o=>o.id==="exit");check(objectNear(h,o,now),"Подойди к выходу.",409);h.interior=null;h.position=pointOf(b.door);log(h,now,"Выход: "+b.name);return h;}
  if(a.type==="interior-use"){
   const o=objectsFor(b).find(o=>o.id===a.object);check(o&&objectNear(h,o,now),"Подойди к предмету.",409);

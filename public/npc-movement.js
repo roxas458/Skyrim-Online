@@ -4,7 +4,7 @@ import {npcs,npcSchedule,npcsAt,roles} from "./npcs.js";
 import {travellerMotion,travellerPlan} from "./npc-travel.js";
 import {householdFor,socialEvent} from "./households.js";
 import {eventAt} from "./world-events.js";
-import {roomNPC} from "./interiors.js";
+import {roomNPC,buildingById} from "./interiors.js";
 export const NPC_WALK_SPEED=0.025;
 export const NPC_DETAIL_ZOOM=4;
 const HOUR=60000,TAU=2*Math.PI;
@@ -38,6 +38,8 @@ function localSocial(npc,t){
 function destination(npc,t){
  const s=npcSchedule(npc,t),a=npcAnchors(npc);
  if(!s.available)return a.home;
+ const inside=roomNPC(npc,{place:npc.place,available:s.available},t,s.activity===roles[npc.role].work);
+ if(inside)return buildingById(inside.building).door;
  if(s.activity===roles[npc.role].work)return a.work;
  const event=localSocial(npc,t);if(event)return socialPoint(npc,event);
  return Math.floor(t/HOUR)%2===0?a.leisure0:a.leisure1;

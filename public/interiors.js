@@ -40,14 +40,16 @@ export function roomNPC(npc,motion,now,working){
  if(now<INTERIOR_EPOCH||motion.travelling||motion.moving||!motion.available||!motion.place)return null;
  const place=motion.place;let kind=null;
  if(working&&["jarl","steward","guard","mage","thane"].includes(npc.role))kind="court";
- else if(working&&npc.role==="merchant")kind="shop";
- else if(working&&npc.role==="inn")kind="inn";
+ else if(working&&npc.role==="merchant")kind=city(place)?"shop":"hall";
+ else if(working&&npc.role==="inn")kind=city(place)?"inn":"hall";
  else if(motion.guest&&!npc.migration||(!working&&Math.floor(now/60000)%24>=19&&Math.floor(now/60000)%24<22))kind=city(place)?"inn":"hall";
  else if(working&&!city(place)&&["worker","baker","tailor","carpenter","scribe"].includes(npc.role))kind="hall";
  const b=buildingById(place+"-"+kind);if(!b)return null;
  const slots=kind==="court"?[{x:50,y:25},{x:35,y:35},{x:65,y:30},{x:50,y:55},{x:65,y:70}]:kind==="shop"?[{x:50,y:30},{x:30,y:40},{x:70,y:40}]:[{x:20,y:35},{x:35,y:60},{x:65,y:60},{x:65,y:30},{x:50,y:75},{x:35,y:80}];
- const hash=[...npc.id].reduce((n,c)=>(Math.imul(n,31)+c.charCodeAt(0))>>>0,0),index=npc.role==="jarl"||npc.role==="merchant"||npc.role==="inn"?0:npc.role==="steward"?1:hash%slots.length;
- const p=slots[index];return {building:b.id,position:p,name:b.name};
+ const hash=[...npc.id].reduce((n,c)=>(Math.imul(n,31)+c.charCodeAt(0))>>>0,0),index=!npc.generated&&["jarl","merchant","inn"].includes(npc.role)?0:!npc.generated&&npc.role==="steward"?1:hash%slots.length;
+ const preferred=slots[index];let p=preferred;
+ if(npc.generated||motion.guest){const candidates=[];for(let x=10;x<=90;x+=5)for(let y=10;y<=85;y+=5){const pt={x,y};if(validInteriorPoint(b,pt)&&interiorDistance(pt,preferred)<=20)candidates.push(pt);}if(candidates.length)p=candidates[hash%candidates.length];}
+ if(!validInteriorPoint(b,p))p=entryPoint();return {building:b.id,position:p,name:b.name};
 }
 export function sameRoom(hero,motion){return (hero?.interior?.building||null)===(motion.interior?.building||null);}
 export function interiorAccess(hero,type,a,now){
@@ -55,7 +57,7 @@ export function interiorAccess(hero,type,a,now){
  const objects=objectsFor(b),near=action=>objects.some(o=>o.action===action&&objectNear(hero,o,now));
  if(["walk","travel","road-waypoint","carriage","sprint","stop","approach-npc","gather","site-work","site-survey","guardian","camp-rest"].includes(type))return false;
  if(["buy","sell","merchant-invest"].includes(type)){const shop=type==="merchant-invest"?a.shop:a.shop||"market";return b.kind==="shop"&&shop==="local"&&near("shop-local")||b.kind==="inn"&&shop==="inn"&&near("inn");}
- if(type==="craft")return b.kind==="shop"&&near("inspect");
+ if(type==="craft")return b.kind==="shop"&&objects.some(o=>o.id==="bench"&&objectNear(hero,o,now));
  if(type==="rest")return a.home?b.kind==="home"&&near("rest-home"):b.kind==="inn"&&near("rest-inn");
  if(["deposit","withdraw","house-furnish"].includes(type))return b.kind==="home"&&near("housing");
  if(["thane","house-buy","contract","train","settlement-project","settlement-donate"].includes(type))return b.kind==="court"&&(near("court")||near("development"))||b.kind==="hall"&&["settlement-project","settlement-donate"].includes(type)&&near("development");

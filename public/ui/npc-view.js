@@ -13,7 +13,7 @@ export function tripDetails(npc,m,esc,btn){
  const t=m.trip,direction=t.stage==="return"?[t.to,t.from]:[t.from,t.to];
  const titles={home:"Дома",outbound:"В пути",visit:"Гостит",return:"Возвращается домой"};
  const next={home:"До отправления",outbound:"До прибытия",visit:"До обратного пути",return:"До возвращения"};
- return '<div class="npc-trip"><div class="kicker">'+(t.migration?"Сезонная работа":"Путешествие")+' · '+esc(titles[t.stage])+'</div><h3>'+esc(location(direction[0]).name)+' → '+esc(location(direction[1]).name)+'</h3><p>'+esc(t.purpose)+'</p><p class="npc-route-text">'+esc((t.stage==="return"?[...t.route].reverse():t.route).map(id=>location(id).name).join(" · "))+'</p><div class="row"><span>'+next[t.stage]+'</span><b>'+formatTravel(t.nextIn/1000)+'</b></div><div class="dlg-actions">'+(hero.interior?btn("В помещение","interior-return"):btn("Найти на карте","npc-locate:"+npc.id))+btn("Место назначения","locate:"+direction[1])+'</div></div>';
+ return '<div class="npc-trip"><div class="kicker">'+(t.migration?"Сезонная работа":"Путешествие")+' · '+esc(titles[t.stage])+'</div><h3>'+esc(location(direction[0]).name)+' → '+esc(location(direction[1]).name)+'</h3><p>'+esc(t.purpose)+'</p><p class="npc-route-text">'+esc((t.stage==="return"?[...t.route].reverse():t.route).map(id=>location(id).name).join(" · "))+'</p><div class="row"><span>'+next[t.stage]+'</span><b>'+formatTravel(t.nextIn/1000)+'</b></div><div class="dlg-actions">'+btn("Найти на карте","npc-locate:"+npc.id)+btn("Место назначения","locate:"+direction[1])+'</div></div>';
 }
 export function npcDialog(key,{hero,now,esc,btn,shell,notify,show}){
  const place=currentLocation(hero);
@@ -37,7 +37,7 @@ export function npcDialog(key,{hero,now,esc,btn,shell,notify,show}){
  body+=tripDetails(npc,s,esc,btn)+familyPanel(npc,time,esc,btn);
  if(!s.available)body+='<p>Сейчас житель отдыхает. В следующий раз будет доступен с '+timeText(s.until)+'.</p>';
  else if(!sameRoom(hero,s))body+='<p>Житель находится '+(s.interior?esc(buildingById(s.interior.building).name):"на улице")+'</p>'+(s.interior?btn("К зданию","building:"+s.interior.building):btn("Вернуться к выходу","interior-return")); 
- else if(!proximity.canTalk)body+='<div class="npc-proximity-note"><h3>Подойди ближе</h3><p>Разговор и передача предметов доступны только рядом с жителем.</p>'+(proximity.canApproach?btn("Подойти к жителю","npc-approach:"+npc.id,"btn"):"")+btn("Найти на карте","npc-locate:"+npc.id)+'</div>';
+ else if(!proximity.canTalk)body+='<div class="npc-proximity-note"><h3>Подойди ближе</h3><p>Разговор и передача предметов доступны только рядом с жителем.</p>'+(proximity.canApproach?btn("Подойти к жителю","npc-approach:"+npc.id,"btn"):"")+(hero.interior?btn("В помещение","interior-return"):btn("Найти на карте","npc-locate:"+npc.id))+'</div>';
  else {
   body+=advancedDialogue(hero,npc,esc,btn,time);
   body+='<details class="npc-quick"><summary>Короткие вопросы</summary><div class="npc-speech">«'+esc(npcReply(npc,m,m.lastTopic||"greeting"))+'»</div><div class="npc-topics">'+Object.entries(topics).map(([id,name])=>btn(name,"npc-talk:"+npc.id+":"+id)).join("")+'</div></details>';

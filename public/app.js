@@ -531,7 +531,7 @@ async function dispatch(key) {
   if(key==="survival-camp"){await action("camp-rest");return show("survival");}
   if(key.startsWith("survival-food:")){await action("consume",{item:key.slice(14)});return show("survival");}
   if(key==="nearby-talk"){const e=nearbyResidents(hero,now(),TALK_RADIUS)[0];if(!e)return notify("Рядом нет свободного жителя.",true);return dispatch("npc-interact:"+e.npc.id);}
-  if(key.startsWith("npc-interact:")){const id=key.slice(13),npc=npcById(id);if(!npc)return;const s=interactionState(hero,npc,now());if(hero.interior&&s.canApproach){await action("interior-npc",{npc:id});return;}if(!s.near)return show("npc-map:"+id);if(hero.journey){if(hero.journey.end>now())await action("stop");else await refresh();}return show("npc-map:"+id);}
+  if(key.startsWith("npc-interact:")){const id=key.slice(13),npc=npcById(id);if(!npc)return;const s=interactionState(hero,npc,now());if(hero.interior&&s.canApproach){await action("interior-npc",{npc:id});return;}if(!s.near)return show("npc-map:"+id);if(hero.interior&&interiorMoving(hero,now()))await action("interior-stop");if(hero.journey){if(hero.journey.end>now())await action("stop");else await refresh();}return show("npc-map:"+id);}
   if(key.startsWith("npc-approach:")){const id=key.slice(13);await action(hero.interior?"interior-npc":"approach-npc",{npc:id});close();go("atlas");locationOpen=false;syncLocationPanel();if(!h().interior)focusPoint(worldPosition(h(),now()),10);notify("Подходишь к жителю");return;}
   if(key==="npc-list"||key.startsWith("npc-list:")||key.startsWith("npc:"))return show(key);
   if(["npc-talk:","npc-accept:","npc-deliver:","npc-dialogue:"].some(prefix=>key.startsWith(prefix))){const [type,npc,topic]=key.split(":");await action(type,{npc,topic,choice:topic});show("npc:"+npc);if(type==="npc-deliver")notify("Просьба выполнена. Доверие выросло!");return;}
@@ -539,7 +539,7 @@ async function dispatch(key) {
   if(key.startsWith("discard:")){const id=key.slice(8);if(!canDiscard(hero,id))return notify("Сначала сними предмет.",true);shell("Бросить предмет?", "<p>"+esc(itemName(id))+" × 1. Предмет будет удалён из сумки.</p><div class=\"dlg-actions\">"+btn("Бросить","discard-confirm:"+id,"btn")+btn("Отмена","close")+"</div>","Инвентарь");return;}
   if(key.startsWith("discard-confirm:")){await action("discard",{item:key.slice(16)});close();redrawInventory();return;}
   if(key==="site-work"||key==="site-survey"||key.startsWith("guardian:")){const p=site(currentLocation(hero)?.id);if(!p)return notify("Сначала доберись до места.",true);await action(key==="site-work"?"site-work":key==="site-survey"?"survey":"guardian",{site:p.id,guardian:key.split(":")[1]});show("world-site");notify("Действие выполнено");return;}
-  if(key.startsWith("shop-")){if(!atCity(hero))return notify("Сначала доберись до города.",true);activeShop=key.slice(5);marketCategory="all";marketSearch="";return show("market");}
+  if(key.startsWith("shop-")){if(!atCity(hero))return notify("Сначала доберись до города.",true);const room=interiorRoom(hero),shop=key.slice(5);if(room&&!(room.kind==="shop"&&shop==="local"||room.kind==="inn"&&shop==="inn"))return notify("Здесь другой торговец.",true);activeShop=shop;marketCategory="all";marketSearch="";return show("market");}
   if(key==="rest-inn"||key==="rest-home"){await action("rest",{home:key==="rest-home"});show(key==="rest-home"?"housing":"inn");notify("Силы восстановлены");return;}
   if(key==="house-buy"){await action("house-buy");show("housing");notify("Дом приобретён");return;}
   if(key.startsWith("train-")){await action("train",{skill:key.slice(6)});show("trainers");return;}
@@ -548,7 +548,7 @@ async function dispatch(key) {
   if(key==="heal-world"){const s=spellById(magicState(h()).right);await action("spell-cast",{hand:"right"});notify(s?.name||"Заклинание применено");return;}
   if(key==="sprint-world"){await action("sprint");return;}
   if(key==="light-world"){const s=spellById(magicState(h()).left);await action("spell-cast",{hand:"left"});notify(s?.name||"Заклинание применено");return;}
-  if(key==="stop-walk"){if(hero.journey)await action("stop");return;}
+  if(key==="stop-walk"){if(hero.interior&&interiorMoving(hero,now()))await action("interior-stop");else if(hero.journey)await action("stop");return;}
   if (key === "enter") {
     if(selected===currentLocation(hero)?.id)return show(site(selected)?"world-site":"city");
     await action("travel", { to: selected });

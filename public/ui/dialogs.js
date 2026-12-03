@@ -3,6 +3,7 @@ import {npcsAt} from "../npcs.js";
 import {localEventsPanel} from "./event-view.js";
 import {furnishingsPanel} from "./development-view.js";
 import {carriageStops} from "../roads.js";
+import {interiorRoom} from "../interiors.js";
 import {shopHours} from "../economy.js";
 import {hoursText} from "./settlement-view.js";
 import {sites,site,siteTypes,guardianNames,siteCooldown} from "../locations.js";
@@ -182,7 +183,8 @@ export function renderDialog(key,ctx) {
     );
   } else if (key === "market") {
     if(!hero)return show("register");
-    const options=shops(local.id),merchant=options.find(x=>x.id===activeShop)||options[0];
+    const room=interiorRoom(hero),options=shops(local.id).filter(s=>!room||room.kind==="shop"&&s.id==="local"||room.kind==="inn"&&s.id==="inn"),merchant=options.find(x=>x.id===activeShop)||options[0];
+    if(!merchant)return notify("В этом здании нет торговой стойки.",true);
     const categories={all:"Все товары",weapons:"Оружие",equipment:"Одежда и броня",potions:"Зелья",food:"Пища",ingredients:"Ингредиенты",materials:"Материалы",books:"Книги",misc:"Прочее"};
     shell(merchant.name,'<div class="shop-tabs">'+options.map(x=>btn(x.name,"shop-"+x.id,x.id===merchant.id?"btn":"outline")).join("")+'</div><p>'+esc(merchant.seller)+' · '+esc(local.name)+'</p><div class="row"><span>Кошелёк</span><b>'+hero.gold+' септимов</b></div><div class="market-filters"><label>Поиск<input id="market-search" type="search" value="'+esc(marketSearch)+'" placeholder="Название предмета"></label><label>Категория<select id="market-category">'+Object.entries(categories).map(([id,name])=>'<option value="'+id+'" '+(marketCategory===id?"selected":"")+'>'+name+'</option>').join("")+'</select></label><label>Количество<select id="trade-quantity">'+[1,2,5,10,20].map(n=>'<option '+(marketQuantity===n?"selected":"")+'>'+n+'</option>').join("")+'</select></label></div><div id="market-results">'+marketItems(hero,merchant,local.id)+'</div><p class="subtle">Цена за единицу. Надетые предметы защищены от продажи.</p>',"Торговля");
   } else if (key === "factions") {
