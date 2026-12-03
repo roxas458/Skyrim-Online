@@ -1,3 +1,4 @@
+import {localProfile,localRecordText} from "../../public/location-development.js";
 import {buildingById,canEnter,DOOR_RADIUS,entryPoint,interiorRoom,interiorPosition,interiorMoving,interiorPath,validInteriorPoint,objectsFor,objectNear,objectApproach,INDOOR_SPEED,interiorDistance} from "../../public/interiors.js";
 import {distance,basePosition,pointOf} from "../../public/world.js";
 import {shopHours} from "../../public/economy.js";
@@ -18,6 +19,13 @@ export function interiorAction(h,a,now){
   check(distance(basePosition(h),b.door)<=DOOR_RADIUS,"Подойди к двери.",409);
   if(b.kind==="shop"||b.kind==="inn")check(shopHours({id:b.kind==="shop"?"local":"inn"},now).available,"Дверь закрыта.",409);
   h.interior={building:b.id,position:entryPoint(),move:null,seated:null};h.position=pointOf(b.door);log(h,now,"Вход: "+b.name);return h;
+ }
+ if(a.type==="site-record"){
+  const b=interiorRoom(h),p=b?.local&&localProfile(b.place),o=b&&objectsFor(b).find(o=>o.id==="local-record");
+  check(p&&o&&objectNear(h,o,now),"Подойди к местной записи.",409);
+  h.localRecords||={};
+  if(!Object.hasOwn(h.localRecords,p.id)){h.localRecords[p.id]=now;h.xp+=4;log(h,now,"Прочитано: "+p.record+" · "+p.place.name);}
+  return h;
  }
  if(!["interior-walk","interior-approach","interior-npc","interior-use","interior-exit","interior-stop"].includes(a.type))return null;
  const b=interiorRoom(h);check(b,"Ты не в здании.",409);

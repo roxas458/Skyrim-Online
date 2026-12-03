@@ -1,9 +1,11 @@
+import {localProfile} from "./location-development.js";
 import {loreBooks,loreNotes,loreTexts,loreById} from "./data/lore-texts.js";
 import {cities} from "./world.js";
 import {interiorRoom,objectsFor,objectNear} from "./interiors.js";
 export {loreBooks,loreNotes,loreTexts,loreById};
 export function shelfTitles(room){
  if(!room)return [];
+ if(room.local)return localProfile(room.place)?.books||[];
  const i=Math.max(0,cities.findIndex(c=>c.id===room.place));
  const id=n=>loreBooks[(i+n)%loreBooks.length].id;
  if(room.kind==="inn")return [id(0),id(1),"book","noteInn"];

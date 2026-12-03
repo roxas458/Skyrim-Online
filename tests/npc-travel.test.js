@@ -44,7 +44,7 @@ test("visitors stay at destination for one day, sleep and return home",()=>{
 test("all NPCs are counted once, visiting residents and road markers follow actual position",()=>{
  for(const phase of [0,400000,1000000,2000000,5000000]){
   const entries=npcMapEntries(phase,1),groups=entries.filter(e=>e.kind==="cluster"),road=entries.filter(e=>e.travelling);
-  assert.equal(groups.length,18);assert.equal(groups.reduce((sum,g)=>sum+g.total,0)+road.length,npcs.length);
+  assert.equal(groups.length,54);assert.equal(groups.reduce((sum,g)=>sum+g.total,0)+road.length,npcs.length);
   assert.equal(new Set(entries.map(e=>e.id)).size,entries.length);
  }
  const p=npcTravelPlan(n),t=absolute(p,p.arrive+1000);

@@ -7,5 +7,5 @@ test("simulation overview uses persisted flows and real regional data",()=>{
  const economy=cities.map(c=>({place:c.id,day:calendar.absoluteDay,revision:1,flow:{produced:123,consumed:45,shortages:6}}));
  const html=simulationMarkup({now,calendar,economy},String,btn);
  for(const c of cities){assert.ok(html.includes(c.name));assert.ok(html.includes("settlement:"+c.id));}
- assert.ok(html.includes(calendar.date));assert.ok(html.includes("123"));assert.ok(html.includes("358"));assert.ok(html.includes("63"));assert.ok(regionalPanel("winterhold",now,String).includes("°C"));assert.equal(temperatureText(3),"+3 °C");
+ assert.ok(html.includes(calendar.date));assert.ok(html.includes("123"));assert.ok(html.includes("502"));assert.ok(html.includes("99"));assert.ok(regionalPanel("winterhold",now,String).includes("°C"));assert.equal(temperatureText(3),"+3 °C");
 });

@@ -13,7 +13,7 @@ for(const npc of npcs){
  if(!groups.has(npc.place))groups.set(npc.place,npcsAt(npc.place));
  const all=groups.get(npc.place),group=all.filter(n=>!!n.generated===!!npc.generated),center=location(npc.place);
  const i=group.indexOf(npc),a=TAU*(i+.35)/group.length+(npc.generated?.17:0);
- const point=(angle,r)=>Object.freeze({x:center.x+Math.cos(angle)*r/mapAspect,y:center.y+Math.sin(angle)*r});
+ const point=(angle,r)=>{const radius=npc.localResident?r*.45:r;return Object.freeze({x:center.x+Math.cos(angle)*radius/mapAspect,y:center.y+Math.sin(angle)*radius});};
  anchors.set(npc.id,Object.freeze({home:point(a,.64),work:point(a+.55,.32),leisure0:point(a+1.30,.56),leisure1:point(a+2.10,.48)}));
 }
 // Relatives share a home anchor; tiny offsets at social gatherings keep markers distinct.

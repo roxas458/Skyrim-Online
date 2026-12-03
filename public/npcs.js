@@ -1,6 +1,7 @@
 import {cities,climate,goods} from "./world.js";
 import {courts,merchants} from "./lore.js";
 import {inns} from "./settlements.js";
+import {localResidents,inhabitedLocations,localProfile} from "./location-development.js";
 import {villageResidents} from "./data/npcs/villages.js";
 import {travellerProfiles} from "./data/npcs/travellers.js";
 import {professions,generatedPopulation} from "./data/npcs/population.js";
@@ -39,6 +40,8 @@ for(const [place,list] of Object.entries(villageResidents))for(const [id,name,ro
 for(const travel of travellerProfiles)add(travel.place,"traveller",travel.name,"resident","Окрестности поселения",{travel,bio:"Путешественник из родного поселения. "+travel.purpose+" — часть обычной жизни."});
 const places=[...cities.map(c=>c.id),...Object.keys(villageResidents)];
 for(const [i,place] of places.entries())residents.push(...generatedPopulation(place,i,i<cities.length));
+residents.push(...localResidents);
+places.push(...inhabitedLocations.map(p=>p.id));
 export const npcs=Object.freeze(residents);
 const byId=new Map(npcs.map(n=>[n.id,n])),byPlace=new Map(places.map(p=>[p,Object.freeze(npcs.filter(n=>n.place===p))]));
 export const npcById=id=>byId.get(id);
@@ -59,7 +62,7 @@ export const topics={greeting:"Поздороваться",life:"Расскаж�
 export function npcTask(npc){
  const id=roles[npc.role].item;if(!id)return null;
  const item=goods.find(g=>g.id===id);
- return {id:npc.id,item:id,name:item.name,quantity:2,gold:2*item.base+12,xp:10,title:"Припасы для "+npc.name};
+ return {id:npc.id,item:id,name:item.name,quantity:2,gold:2*item.base+12,xp:10,title:npc.localResident?localProfile(npc.place).industry+" · "+npc.name:"Припасы для "+npc.name};
 }
 export function npcReply(npc,memory,topic){
  const r=roles[npc.role];

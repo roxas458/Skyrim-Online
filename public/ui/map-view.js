@@ -1,3 +1,5 @@
+import {localProfile} from "../location-development.js";
+import {buildingsAt} from "../interiors.js";
 import {atlasMatches} from "../atlas-detail.js";
 import {cities,city,worldPosition,walkingSeconds,formatTravel,currentLocation,location} from "../world.js";
 import {sites,site,siteTypes} from "../locations.js";
@@ -80,7 +82,7 @@ function renderMap() {
     icon(!hero ? "profile" : current ? "compass" : "boot", 18) +
     action +
     "</button></div>";
-  if(psite)renderSitePanel(psite,hero);
+  if(psite){renderSitePanel(psite,hero);if(localProfile(psite.id))$("#location .locbody").insertAdjacentHTML("beforeend",'<div class="dlg-actions">'+btn("Сведения о месте","site-info:"+psite.id)+(buildingsAt(psite.id).length?btn("Помещения","buildings:"+psite.id):"")+'</div>');}
   const population=npcsAt(selected).length;
   if(population)$("#location .locbody").insertAdjacentHTML("beforeend",'<div class="dlg-actions">'+btn("Жители на карте · "+population,"npc-focus:"+selected,"outline","profile")+btn("Жизнь поселения","settlement:"+selected)+btn("Здания","buildings:"+selected)+"</div>");
   $("#location").insertAdjacentHTML("afterbegin",'<button class="panel-close" data-do="close-location" aria-label="Закрыть сведения">×</button>');

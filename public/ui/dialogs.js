@@ -4,7 +4,8 @@ import {npcsAt} from "../npcs.js";
 import {localEventsPanel} from "./event-view.js";
 import {furnishingsPanel} from "./development-view.js";
 import {carriageStops} from "../roads.js";
-import {interiorRoom} from "../interiors.js";
+import {localProfile} from "../location-development.js";
+import {interiorRoom,buildingsAt} from "../interiors.js";
 import {shopHours} from "../economy.js";
 import {hoursText} from "./settlement-view.js";
 import {sites,site,siteTypes,guardianNames,siteCooldown} from "../locations.js";
@@ -55,6 +56,7 @@ export function renderDialog(key,ctx) {
     else if(p.resource){const elapsed=now()-(hero.siteWork?.[p.id]??-Infinity);body+='<div class="row"><span>Ресурс</span><b>'+esc(itemName(p.resource))+'</b></div><p>Расход 10 выносливости · повторный сбор через 60 сек.</p><div class="dlg-actions">'+(elapsed>=siteCooldown?btn(siteTypes[p.type].action,"site-work","btn"):"<p>Ресурс восстанавливается. Открой окно позже.</p>")+'</div>';}
     else body+='<p>Можно исследовать внешний участок локации.</p><div class="dlg-actions">'+((hero.surveyed||[]).includes(p.id)?"<p>Место уже исследовано.</p>":btn(siteTypes[p.type].action,"site-survey","btn"))+'</div>';
     if(dungeonById(p.id))body+='<div class="dlg-actions">'+btn("Войти в подземелье","dungeon-enter:"+p.id,"btn")+btn("Подробнее","dungeon-info:"+p.id)+'</div>';
+    if(localProfile(p.id))body+='<div class="dlg-actions">'+btn("Сведения о месте","site-info:"+p.id)+(buildingsAt(p.id).length?btn("Войти в помещение","buildings:"+p.id,"btn"):"")+'</div>';
     if(npcsAt(p.id).length)body+='<div class="dlg-actions">'+btn("Войти в здания","buildings:"+p.id)+btn("Жители поселения","npc-list","btn")+btn("Жизнь поселения","settlement:"+p.id)+"</div>";
     shell(p.name,body,siteTypes[p.type].name);
   } else if (key === "city") {

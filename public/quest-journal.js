@@ -1,4 +1,5 @@
 import {city,cities,location,nearbyLocation,worldPosition,level,races,goods,cityContract,reward} from "./world.js";
+import {localProfile,localRecordText} from "./location-development.js";
 import {followers,followerRecord,followerQuestTarget} from "./followers.js";
 import {counselRecords,counselLabels} from "./dialogue-context.js";
 import {storyQuests,storyRecord,storyStage,storyObjective,storyReady,storyEnding,storyReward} from "./story-quests.js";
@@ -49,6 +50,8 @@ export function questEntries(h,now){
  }
  entries.push({id:"misc:exploration",category:"misc",title:"Исследование Скайрима",status:"note",description:"Мои открытия и путешествия по Скайриму. Посещённые города и обнаруженные места остаются на карте.",objectives:[objective("Посещено городов: "+(h.visited||[]).length+" / "+cities.length),objective("Открыто мест: "+(h.discovered||[]).length),objective("Исследовано мест: "+(h.surveyed||[]).length)],links:[...(h.discovered||[]).map(id=>location(id)).filter(Boolean).map(p=>[p.name,"locate:"+p.id]),["Атлас открытий","world-directory"]]});
  for(const c of followers){const r=followerRecord(h,c.id);if(r)entries.push({id:"follower:"+c.id,category:"people",title:c.quest.title+" · "+c.name,status:r.quest==="done"?"done":"active",description:c.quest.text,objectives:[objective(followerQuestTarget(c)||c.quest.title,r.quest==="done")],reward:c.quest.gold+" септ. · "+c.quest.xp+" опыта",details:"followers-directory"});}
+ const records=Object.entries(h.localRecords||{}).filter(([id,time])=>localProfile(id)&&Number.isFinite(time)).sort((a,b)=>b[1]-a[1]);
+ if(records.length)entries.push({id:"misc:local-records",category:"misc",title:"Местные летописи",status:"note",description:"Записи, прочитанные в новых помещениях.",objectives:[],history:records.map(([id,time])=>({date:journalDate(time),text:localRecordText(localProfile(id))})),links:records.map(([id])=>[localProfile(id).place.name,"site-info:"+id])});
  const advice=counselRecords(h);if(advice.length)entries.push({id:"misc:counsel",category:"misc",title:"Советы жителей",status:"note",description:"Мысли и советы, записанные во время разговоров. Последние 40 записей.",objectives:[],history:advice.map(a=>({date:journalDate(a.time),text:a.name+" · "+counselLabels[a.kind]+": "+a.text})),links:[...new Map(advice.map(a=>[a.npc,[a.name,"npc-map:"+a.npc]])).values()]});
  entries.push({id:"misc:people",category:"misc",title:"Знакомства",status:"note",description:"Люди, с которыми мне довелось познакомиться в путешествиях.",objectives:[],links:npcs.filter(n=>h.npcMemory?.[n.id]?.meetings>0).map(n=>[n.name,"npc-map:"+n.id])});
  entries.push({id:"misc:history",category:"misc",title:"Хроника путешествий",status:"note",description:"Последние записи о моих приключениях.",objectives:[],history:(h.history||[]).map(x=>({text:x.text,date:journalDate(x.time)}))});

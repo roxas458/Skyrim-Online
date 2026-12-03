@@ -1,3 +1,4 @@
+import {localProfile} from "./location-development.js";
 import {perkBonus} from "./data/perks.js";
 import {climate,tradeQuote,location} from "./world.js";
 import {shops,shopAllows} from "./settlements.js";
@@ -37,7 +38,7 @@ export function economyQuote(item,place,shop,now,hero,delta=0){
 }
 export const stockKey=(shop,item)=>shop+":"+item;
 export function settlementSummary(place,now){
- const p=location(place),profile=economyProfiles[place];
+ const p=location(place),local=localProfile(place),profile=economyProfiles[place]||(local?.roles?[local.industry,["farm","dock","village"].includes(p.type)?"food":"materials","food"]:null);
  if(!p||!profile)return null;
  const residents=npcsPresent(place,now).map(n=>({npc:n,motion:npcMotion(n,now)}));
  const homeTotal=npcsAt(place).length,guests=residents.filter(x=>x.motion.guest).length,away=homeTotal-residents.filter(x=>!x.motion.guest).length;

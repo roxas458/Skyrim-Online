@@ -1,3 +1,4 @@
+import {localRooms,localProfile} from "./location-development.js";
 import {guildHalls} from "./data/guild-halls.js";
 import {jailRoom} from "./data/jails.js";
 import {dungeonRoomById} from "./data/dungeons.js";
@@ -17,7 +18,14 @@ const layouts={
 };
 const villages=["riverwood","rorikstead","ivarstead","dragonbridge","karthwasten","shorsstone","darkwater","kynesgrove","stonehills"];
 const rows=[...cities.flatMap(c=>[["inn",inns[c.id][0]],["shop",merchants[c.id].shop],["court",courts[c.id].palace],...(homes[c.id]?[["home",homes[c.id].name]]:[])].map(([kind,name],i)=>({id:c.id+"-"+kind,place:c.id,kind,name,door:{x:c.x+Math.cos(i*Math.PI/2+.5)*.48/mapAspect,y:c.y+Math.sin(i*Math.PI/2+.5)*.48}}))),...villages.map(id=>({id:id+"-hall",place:id,kind:"hall",name:"Общий дом",door:{x:location(id).x+.35/mapAspect,y:location(id).y+.15}}))];
-export const buildings=Object.freeze([...rows,...guildHalls]);
+// Rooms are original 2D layouts. Their doorway is the exact existing atlas anchor.
+function localRoom(p){
+ const occupied=!!p.roles,v=p.variant,flip=x=>v===1?100-x:x,record=obj("local-record",p.record,"tablet",flip(82),20,12,12,"site-record");
+ const objects=occupied?[door,record,obj("table","Рабочий стол","table",50,42+v*5,22,12,"sit"),obj("hearth","Очаг","hearth",flip(20),20,14,12,"inspect"),obj("shelf","Книжная полка","shelf",flip(18),65,10,20,"bookshelf"),obj("crate","Хозяйственные запасы","crate",flip(82),65,12,16,"inspect")]:
+ [door,record,obj("pillar","Каменная опора","pillar",flip(32),35+v*6,12,12,"inspect"),obj("bench","Место для отдыха","bench",flip(74),65,18,8,"sit"),obj("shelf","Путевые записи","shelf",flip(18),20,10,14,"bookshelf")];
+ return {id:p.id+(occupied?"-hall":"-site-room"),place:p.id,kind:occupied?"hall":"site-room",name:p.room+" · "+p.place.name,door:{x:p.place.x,y:p.place.y},theme:p.place.type,local:true,objects};
+}
+export const buildings=Object.freeze([...rows,...guildHalls,...localRooms.map(localRoom)]);
 export const buildingById=id=>buildings.find(b=>b.id===id)||dungeonRoomById(id)||jailRoom(id);
 export const buildingsAt=place=>buildings.filter(b=>b.place===place);
 export const objectsFor=b=>b?.objects||layouts[b?.kind]||[];
@@ -42,7 +50,8 @@ export function objectApproach(b,o,from){const points=[];for(let x=5;x<=95;x+=5)
 export function roomNPC(npc,motion,now,working){
  if(now<INTERIOR_EPOCH||motion.travelling||motion.moving||!motion.available||!motion.place)return null;
  const place=motion.place;let kind=null;
- if(working&&["jarl","steward","guard","mage","thane"].includes(npc.role))kind="court";
+ if(npc.localResident&&working&&["worker","baker","tailor","carpenter","scribe","smith","inn"].includes(npc.role))kind="hall";
+ else if(working&&["jarl","steward","guard","mage","thane"].includes(npc.role))kind="court";
  else if(working&&npc.role==="merchant")kind=city(place)?"shop":"hall";
  else if(working&&npc.role==="inn")kind=city(place)?"inn":"hall";
  else if(motion.guest&&!npc.migration||(!working&&Math.floor(now/60000)%24>=19&&Math.floor(now/60000)%24<22))kind=city(place)?"inn":"hall";

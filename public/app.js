@@ -1,3 +1,5 @@
+import {localProfile,localRecordText} from "./location-development.js";
+import {locationDevelopmentMarkup,locationDevelopmentDirectory} from "./ui/location-development-view.js";
 import {visibleAtlasPins} from "./atlas-detail.js";
 import {createMapQuality} from "./ui/map-quality.js";
 import {boundaryMarkup} from "./hold-boundaries.js";
@@ -425,6 +427,9 @@ function updateRace(id){
  for(const card of document.querySelectorAll("[data-race]")){const selected=Number(card.dataset.race)===id;card.classList.toggle("chosen",selected);card.setAttribute("aria-pressed",String(selected));}
 }
 function show(key){dialog=key;
+ if(key==="location-development")return shell("Новые локации",locationDevelopmentDirectory(h(),esc,btn),"Живой мир");
+ const local=key.startsWith("site-info:")?localProfile(key.slice(10)):key.startsWith("settlement:")?localProfile(key.slice(11)):null;
+ if(local)return shell(local.place.name,locationDevelopmentMarkup(h(),local,now(),esc,btn),"Локация");
  if(key==="followers-directory"){if(!h())return notify("Сначала создай персонажа.",true);return shell("Спутники",followerDirectory(h(),now(),esc,btn),"Путешествие");}
  if(key==="story-directory"||key.startsWith("story-info:")){if(!h())return notify("Сначала создай персонажа.",true);if(key==="story-directory")return shell("Истории Скайрима",storyDirectory(h(),esc,btn),"Сюжеты");const q=storyById(key.slice(11));if(q)return shell(q.title,storyMarkup(h(),q,now(),esc,btn),"Сюжеты");return;}
  if(key==="road-encounters"||key.startsWith("road-event:")){if(!h())return notify("Сначала создай персонажа.",true);return key==="road-encounters"?shell("Дорожные встречи",encounterDirectory(h(),state.roadEncounters||[],now(),esc,btn),"Живой мир"):shell("Встреча в пути",encounterMarkup(h(),encounterById(key.slice(11),now()),state.roadEncounters||[],now(),esc,btn),"Живой мир");}
@@ -511,6 +516,7 @@ async function action(type, extra = {}) {
   await refresh();
 }
 async function dispatch(key) {
+ if(key==="location-development"||key.startsWith("site-info:"))return show(key);
  if(key==="followers-directory")return show(key);
  if(key.startsWith("follower-")){
   const [type,id,item,quantity]=key.split(":");await action(type,{id,...(item===undefined?{}:{item,quantity:Number(quantity)})});return show("followers-directory");
@@ -587,6 +593,7 @@ async function dispatch(key) {
     if(type==="dungeon-chest")notify("Сокровища получены");
     return;
    }
+   if(o.action==="site-record"){await action("site-record");const p=localProfile(b.place);return shell(p.record,"<p>"+esc(localRecordText(p))+"</p>"+btn("Сведения о месте","site-info:"+p.id),"Местная летопись");}
    if(o.action==="justice-release")return dispatch("justice-release");
    if(o.action==="exit"){await action("interior-exit");close();go("atlas");focusPoint(worldPosition(h(),now()),10);return;}
    if(o.action==="sit"||o.action==="inspect"){await action("interior-use",{object:o.id});notify(o.action==="sit"?"Герой сел":"Осмотрено: "+o.name);return;}

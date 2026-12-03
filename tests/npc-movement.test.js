@@ -36,7 +36,7 @@ test("work commute progresses slowly; sleeping NPC disappears after reaching hom
 test("overview clusters and detailed NPC markers reflect the same world clock",()=>{
  const time=12*H+30000,clusters=npcMapEntries(time,1),details=npcMapEntries(time,NPC_DETAIL_ZOOM);
  const groups=clusters.filter(e=>e.kind==="cluster"),road=clusters.filter(e=>e.travelling);
- assert.equal(groups.length,18);
+ assert.equal(groups.length,54);
  assert.equal(groups.reduce((sum,c)=>sum+c.total,0)+road.length,npcs.length);
  assert.equal(groups.reduce((sum,c)=>sum+c.count,0)+road.length,details.length);
  assert.equal(new Set(details.map(d=>d.id)).size,details.length);
