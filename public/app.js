@@ -867,5 +867,6 @@ focusPoint(location(selected));
 refresh().catch(() => {titleReady=true;renderHeader();notify("Связь с миром прервана. Пробуем снова.", true);});
 connect();
 setInterval(tick, 500);
-function frame(){interiorView.render();encounterHud.render();if(!titleOpen){drawPlayers();if(page==="atlas"){npcMap.render();caravanMap.render();wildlifeMap.render();roadEncounterMap.render();}}requestAnimationFrame(frame);}
+let lastWorldFrame=-Infinity;
+function frame(timestamp=0){if(timestamp-lastWorldFrame>=33){lastWorldFrame=timestamp;if(!document.hidden){interiorView.render();encounterHud.render();if(!titleOpen){drawPlayers();if(page==="atlas"){npcMap.render();caravanMap.render();wildlifeMap.render();roadEncounterMap.render();}}}}requestAnimationFrame(frame);}
 requestAnimationFrame(frame);

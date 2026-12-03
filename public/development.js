@@ -16,7 +16,7 @@ export const furnishingPlans=[
  {id:"study",name:"Кабинет",gold:300,requires:{linen:2,ingot:2}}
 ];
 export function seedDevelopment(place){
- return {treasury:city(place)?900:300,prosperity:50,projects:{},investments:{},merchantCash:Object.fromEntries(shops(place).map(s=>[s.id,merchantBase[s.id]])),income:0,expenses:0};
+ return {treasury:city(place)?900:300,prosperity:50,projects:{},investments:{},merchantCash:Object.fromEntries(shops(place).map(s=>[s.id,merchantBase[s.id]])),income:0,expenses:0,civic:{supplies:0,completed:0,shelter:0,archive:0}};
 }
 export function developmentState(place,raw){
  const seed=seedDevelopment(place);return raw?{...seed,...raw,projects:{...raw.projects},investments:{...raw.investments},merchantCash:{...seed.merchantCash,...raw.merchantCash}}:seed;

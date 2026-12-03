@@ -1,3 +1,4 @@
+import {regionalNews} from "../civic-world.js";
 import {npcsAt,npcById,npcSchedule,memoryFor,trustName,roles,topics,npcTask,npcReply,npcs} from "../npcs.js";
 import {currentLocation,location,climate,formatTravel} from "../world.js";
 import {availableCount} from "../settlements.js";
@@ -15,7 +16,7 @@ export function tripDetails(npc,m,esc,btn){
  const next={home:"До отправления",outbound:"До прибытия",visit:"До обратного пути",return:"До возвращения"};
  return '<div class="npc-trip"><div class="kicker">'+(t.migration?"Сезонная работа":"Путешествие")+' · '+esc(titles[t.stage])+'</div><h3>'+esc(location(direction[0]).name)+' → '+esc(location(direction[1]).name)+'</h3><p>'+esc(t.purpose)+'</p><p class="npc-route-text">'+esc((t.stage==="return"?[...t.route].reverse():t.route).map(id=>location(id).name).join(" · "))+'</p><div class="row"><span>'+next[t.stage]+'</span><b>'+formatTravel(t.nextIn/1000)+'</b></div><div class="dlg-actions">'+btn("Найти на карте","npc-locate:"+npc.id)+btn("Место назначения","locate:"+direction[1])+'</div></div>';
 }
-export function npcDialog(key,{hero,now,esc,btn,shell,notify,show}){
+export function npcDialog(key,{hero,now,esc,btn,shell,notify,show,roadProgress=[]}){
  const place=currentLocation(hero);
  if(!place)return notify("Сначала доберись до поселения.",true);
  const time=now();
@@ -40,6 +41,8 @@ export function npcDialog(key,{hero,now,esc,btn,shell,notify,show}){
  else if(!proximity.canTalk)body+='<div class="npc-proximity-note"><h3>Подойди ближе</h3><p>Разговор и передача предметов доступны только рядом с жителем.</p>'+(proximity.canApproach?btn("Подойти к жителю","npc-approach:"+npc.id,"btn"):"")+(hero.interior?btn("В помещение","interior-return"):btn("Найти на карте","npc-locate:"+npc.id))+'</div>';
  else {
   if(npc.role==="guard")body+='<div class="dlg-actions">'+btn("Законы и штрафы","justice-guard:"+npc.id,"btn")+'</div>';
+  const news=regionalNews(s.place,time,roadProgress);
+  if(news.shared)body+='<section class="living-news"><h3>Вести владения</h3><p>«'+esc(news.shared.complete?"Путники уже пополнили наши запасы. Спасибо всем, кто помог.":"На дороге собирают припасы: "+news.shared.title+".")+'»</p><p>'+esc(news.shared.title)+' · '+news.shared.count+'/'+news.shared.goal+'</p>'+btn("Узнать подробнее","road-event:"+news.shared.id)+(news.local?'<p>'+esc(news.local.title)+' — '+esc(news.local.text)+'</p>':"")+'</section>';
   body+=advancedDialogue(hero,npc,esc,btn,time);
   body+='<details class="npc-quick"><summary>Короткие вопросы</summary><div class="npc-speech">«'+esc(npcReply(npc,m,m.lastTopic||"greeting"))+'»</div><div class="npc-topics">'+Object.entries(topics).map(([id,name])=>btn(name,"npc-talk:"+npc.id+":"+id)).join("")+'</div></details>';
   if(task){

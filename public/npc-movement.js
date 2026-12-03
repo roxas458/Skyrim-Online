@@ -60,7 +60,12 @@ function outdoorMotion(npc,now){
  };
 }
 export function npcMotion(npc,now){const m=outdoorMotion(npc,now),inside=roomNPC(npc,m,now,m.activity===roles[npc.role].work);return inside?{...m,interior:inside,location:inside.name}:m;}
-export function npcsPresent(place,now){return npcs.filter(n=>npcMotion(n,now).place===place);}
+// Exact-time index: all settlement reads for one simulation tick share the same positions.
+let presenceTime=null,presenceIndex=new Map();
+export function npcsPresent(place,now){
+ if(presenceTime!==now){const index=new Map();for(const n of npcs){const p=npcMotion(n,now).place;if(!index.has(p))index.set(p,[]);index.get(p).push(n);}presenceTime=now;presenceIndex=index;}
+ return [...(presenceIndex.get(place)||[])];
+}
 export function npcMapEntries(now,zoom){
  const entries=[],motions=new Map([...groups.keys()].map(place=>[place,[]])),travelling=[];
  for(const npc of npcs){

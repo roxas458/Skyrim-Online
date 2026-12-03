@@ -33,7 +33,7 @@ export function createSnapshotGate(){
 }
 
 export function createConnection({apply,refresh,onOffline}){
- let socket,retry=null,refreshing=false;
+ let socket,retry=null,refreshing=false,lastPacket=0,failures=0;
 function connect() {
   clearTimeout(retry);retry=null;
   if (socket) {
@@ -47,22 +47,23 @@ function connect() {
       window.location.host +
       "/api/live",
   );
-  socket = ws;
+  socket = ws;lastPacket=Date.now();
   ws.onmessage = (e) => {
     if (socket === ws) {
       try {
-        apply(JSON.parse(e.data));
+        const next=JSON.parse(e.data);if(!Number.isFinite(next?.now))return;
+        lastPacket=Date.now();failures=0;apply(next);
       } catch {}
     }
   };
   ws.onclose = () => {
     if(socket!==ws)return;
     onOffline();
-    retry=setTimeout(()=>{if(socket===ws)connect();},6500);
+    failures++;retry=setTimeout(()=>{if(socket===ws)connect();},Math.min(30000,2000*2**Math.min(4,failures)));
   };
 }
 setInterval(() => {
-  if (socket?.readyState === WebSocket.OPEN) socket.send("sync");
+  if (socket?.readyState === WebSocket.OPEN){if(Date.now()-lastPacket>20000)socket.close();else socket.send("sync");}
 }, 12000);
 setInterval(() => {
   if ((!socket || socket.readyState !== WebSocket.OPEN)&&!refreshing){

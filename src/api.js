@@ -1,3 +1,4 @@
+import {roadEncounters} from "../public/road-encounters.js";
 import {roadEncounterSnapshot,sharedEncounterAction} from "./game/road-encounter-store.js";
 import {coopSnapshot,coopAction} from "./game/coop-store.js";
 import {settleJustice} from "./game/justice.js";
@@ -138,14 +139,18 @@ export async function snapshot(req, db, touch = true, attempt = 0) {
       "SELECT id,name,place,message,time FROM chat ORDER BY id DESC LIMIT 24",
     ).all()
   ).results.reverse();
-  return { hero, heroRevision, visitors, chat, coop:await coopSnapshot(db,row,now,visitors), roadEncounters:await roadEncounterSnapshot(db,row,now), now, wildlife:{nearby:nearbyWildlife(hero,now),encounter:wildlifeEncounter(hero,now)}, calendar:calendarAt(now), climate:regionalClimate(now,hero?worldPosition(hero,now):null), market:await readMarket(db,hero,now) };
+  const [coop,roadProgress,market]=await Promise.all([coopSnapshot(db,row,now,visitors),roadEncounterSnapshot(db,row,now),readMarket(db,hero,now)]);
+  return { hero, heroRevision, visitors, chat, coop, roadEncounters:roadProgress, now, wildlife:{nearby:nearbyWildlife(hero,now),encounter:wildlifeEncounter(hero,now)}, calendar:calendarAt(now), climate:regionalClimate(now,hero?worldPosition(hero,now):null), market };
 }
 export async function api(req, db) {
   try {
     const url = new URL(req.url),
       now = Date.now();
     if(req.method==="GET"&&url.pathname==="/api/development"){const data=await readDevelopment(db,url.searchParams.get("place"),now);check(data,"Поселение не найдено.",404);return json(data);}
-    if(req.method==="GET"&&url.pathname==="/api/simulation")return json({now,calendar:calendarAt(now),economy:await readWorldEconomy(db,now)});
+    if(req.method==="GET"&&url.pathname==="/api/simulation"){
+      const [economy,progress,online]=await Promise.all([readWorldEconomy(db,now),roadEncounterSnapshot(db,null,now),q(db,"SELECT COUNT(*) AS count FROM users WHERE seen>?",now-45000).first()]);
+      return json({now,calendar:calendarAt(now),economy,living:{roadCount:roadEncounters(now).length,sharedComplete:progress.filter(p=>p.count>=p.goal).length,progress,online:Number(online?.count||0)}});
+    }
     if (req.method === "GET" && url.pathname === "/api/world")
       return json(await snapshot(req, db));
     check(req.method === "POST", "Метод недоступен.", 405);

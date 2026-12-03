@@ -42,6 +42,8 @@ async function notify(socket) {
     socket.busy = false;
   }
 }
+let broadcastTimer=null;
+function broadcastSoon(){if(broadcastTimer)return;broadcastTimer=setTimeout(()=>{broadcastTimer=null;for(const peer of socketServer.clients)notify(peer);},120);broadcastTimer.unref();}
 const server = createServer(async (r, res) => {
   try {
     const u = makeURL(r);
@@ -64,8 +66,7 @@ const server = createServer(async (r, res) => {
         body: chunks.length ? Buffer.concat(chunks) : undefined,
       });
       reply = await api(request, db);
-      if (r.method === "POST" && reply.ok)
-        for (const peer of socketServer.clients) notify(peer);
+      if (r.method === "POST" && reply.ok)broadcastSoon();
     } else {
       const dir = join(root, "public");
       const file = resolve(
