@@ -29,7 +29,7 @@ export function createHero(name, race, appearance) {
     completed: [],
     visited: ["whiterun"],
     faction: null,
-    guildMemberships:{},
+    guildMemberships:{},coopRewards:[],
     gathered: 0,
     talked: [],
     history: [],

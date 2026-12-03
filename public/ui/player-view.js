@@ -14,6 +14,7 @@ export function renderPlayers({$,h,state,now}){
   let summon=node.querySelector(".summon-marker");
   if(fx.summon){if(!summon){summon=document.createElement("span");summon.className="summon-marker";node.append(summon);}if(summon.textContent!==fx.summon)summon.textContent=fx.summon;}
   else summon?.remove();
+  node.classList.toggle("party-peer",player.name!==hero?.name&&!!state.coop?.party?.members.some(m=>m.id===player.playerId));
   node.classList.toggle("training",player.combat?.status==="active");
   node.classList.toggle("self",player.name===hero?.name);node.classList.toggle("carriage-rider",player.journey?.mode==="carriage");
   const p=worldPosition(player,now());node.style.left=p.x+"%";node.style.top=p.y+"%";

@@ -1,3 +1,4 @@
+import {coopMarkup,tradeMarkup} from "./ui/coop-view.js";
 import {guildDirectory,guildMarkup} from "./ui/guild-view.js";
 import {guildById} from "./guilds.js";
 import {justiceMarkup,durationText} from "./ui/justice-view.js";
@@ -93,7 +94,7 @@ const escapeHTML = (v) =>
 const esc = escapeHTML;
 let state = {
     hero: null,
-    visitors: [],
+    visitors: [],coop:null,
     chat: [],
     now: Date.now(),
     climate: climate(),
@@ -165,7 +166,7 @@ const wildlifeMap=createWildlifeMap({layer:$("#wildlife-layer"),terrain:$("#terr
 let lastWildlifeEncounter=null,lastWildlifeNotice=-Infinity;
 const npcMap=createNpcMap({layer:$("#npc-layer"),terrain:$("#terrain"),now,enabled:()=>preferences.npcMarkers,speaker:encounterHud.speaker});
 const caravanMap=createCaravanMap({layer:$("#caravan-layer"),now,enabled:()=>preferences.caravanMarkers});
-const interiorView=createInteriorView({root:$("#interior-world"),pins:$("#building-layer"),terrain:$("#terrain"),hero:h,visitors:()=>state.visitors,now,esc,visible:()=>!titleOpen&&page==="atlas",selected:()=>selected,walk:point=>run(()=>action("interior-walk",{point})),speaker:encounterHud.speaker});
+const interiorView=createInteriorView({root:$("#interior-world"),pins:$("#building-layer"),terrain:$("#terrain"),hero:h,visitors:()=>state.visitors,partyIds:()=>state.coop?.party?.members.map(m=>m.id)||[],now,esc,visible:()=>!titleOpen&&page==="atlas",selected:()=>selected,walk:point=>run(()=>action("interior-walk",{point})),speaker:encounterHud.speaker});
 const {renderMap,directoryBody}=createMapView({$,h,now,getSelected:()=>selected,getState:()=>state,esc,btn,note,atCity,syncLocationPanel,tick});
 function syncLocationPanel(){
  $("#location").hidden=!locationOpen;
@@ -412,6 +413,7 @@ function updateRace(id){
  for(const card of document.querySelectorAll("[data-race]")){const selected=Number(card.dataset.race)===id;card.classList.toggle("chosen",selected);card.setAttribute("aria-pressed",String(selected));}
 }
 function show(key){dialog=key;
+ if(key==="coop-directory"||key.startsWith("coop-trade:")){if(!h())return notify("Сначала создай персонажа.",true);return key==="coop-directory"?shell("Совместная игра",coopMarkup(h(),state.coop,state.visitors,now(),esc,btn),"Multiplayer"):shell("Обмен предметами",tradeMarkup(h(),state.coop,Number(key.slice(11)),state.visitors,now(),esc,btn),"Multiplayer");}
  if(key==="guild-directory"||key==="factions"||key.startsWith("guild-info:")){if(!h())return notify("Сначала создай персонажа.",true);if(key.startsWith("guild-info:")){const g=guildById(key.slice(11));if(g)return shell(g.name,guildMarkup(h(),g,now(),esc,btn),"Гильдии и фракции");return;}return shell("Гильдии и фракции",guildDirectory(h(),now(),esc,btn),"Организации");}
  if(key==="justice-directory"||key.startsWith("justice-guard:")){if(!h())return notify("Сначала создай персонажа.",true);return shell("Правосудие Скайрима",justiceMarkup(h(),now(),esc,btn,key.startsWith("justice-guard:")?key.slice(14):null),"Законы владений");}
  if(key==="lore-library"||key==="bookshelf"){
@@ -454,6 +456,7 @@ function apply(next,token=snapshotGate.token()) {
     !next.hero?.journey &&
     next.hero && (!prev.journey.to || currentLocation(next.hero)?.id === prev.journey.to);
   if(prev?.name!==next.hero?.name){journalState=defaultJournalState();magicUI=defaultMagicState();selectedSkill="restoration";selectedPerk=null;if(!next.hero)setCross(false);}
+  const coopChanged=JSON.stringify(state.coop)!==JSON.stringify(next.coop);
   state = next;
   if(prev?.name!==next.hero?.name){lastWildlifeEncounter=null;lastWildlifeNotice=-Infinity;}
   const encounter=next.wildlife?.encounter;
@@ -474,6 +477,7 @@ function apply(next,token=snapshotGate.token()) {
     if (page !== "atlas" && (page!=="inventory"||changed)) other();
   }
   updateChat();
+  if(dialog==="coop-directory"&&$("#modal").open&&(coopChanged||changed||peers)&&!$("#modal form :focus")&&!waiting&&h())show("coop-directory");
   if(dialog==="combat"&&$( "#modal").open&&(changed||peers)&&h())show("combat");
   if(dialog==="market"&&$("#modal").open&&(marketChanged||changed))updateMarketResults();
   drawPlayers();
@@ -488,6 +492,11 @@ async function action(type, extra = {}) {
   await refresh();
 }
 async function dispatch(key) {
+ if(key==="coop-directory"||key.startsWith("coop-trade:"))return show(key);
+ if(key.startsWith("coop:")){
+  const [,type,arg]=key.split(":");const extra=["party-invite","friend-invite","friend-remove","party-kick"].includes(type)?{target:Number(arg)}:arg?{id:arg}:{};
+  await request("coop",{type,...extra});await refresh();return show("coop-directory");
+ }
  if(key==="guild-directory"||key==="factions"||key.startsWith("guild-info:"))return show(key);
  if(key.startsWith("guild-approach:")){const g=guildById(key.slice(15));if(!g||interiorRoom(h())?.guild!==g.id)return;await action("interior-approach",{object:"guild-desk"});close();go("atlas");notify("Подходишь к представителю");return;}
  if(["guild-join:","guild-accept:","guild-report:","guild-complete:"].some(prefix=>key.startsWith(prefix))){const [type,id]=key.split(":");await action(type,{guild:id});notify(type==="guild-join"?"Членство подтверждено":type==="guild-accept"?"Задание принято":type==="guild-report"?"Отметка записана":"Глава завершена");return show("guild-info:"+id);}
@@ -756,7 +765,13 @@ document.addEventListener("submit", (e) => {
   const f = e.target,
     data = new FormData(f);
   run(async () => {
-    if(f.id==="appearance-form"){
+    if(f.id==="coop-trade-form"){
+      await request("coop",{type:"trade-offer",target:Number(data.get("target")),give:data.get("give"),giveQty:Number(data.get("giveQty")),want:data.get("want"),wantQty:Number(data.get("wantQty"))});await refresh();notify("Предложение обмена отправлено");show("coop-directory");
+    }else if(f.id==="coop-chat-form"){
+      await request("coop",{type:"party-chat",phrase:Number(data.get("phrase"))});await refresh();show("coop-directory");
+    }else if(f.id==="coop-quest-form"){
+      await request("coop",{type:"quest-start",dungeon:data.get("dungeon")});await refresh();show("coop-directory");
+    }else if(f.id==="appearance-form"){
       await action("change-appearance",{appearance:creatorAppearance()});close();other();notify("Внешность сохранена");
     }else if (f.id === "account-form") {
       await request(dialog === "register" ? "register" : "login", {

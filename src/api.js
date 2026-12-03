@@ -1,3 +1,4 @@
+import {coopSnapshot,coopAction} from "./game/coop-store.js";
 import {settleJustice} from "./game/justice.js";
 import {
   GameError,
@@ -128,7 +129,7 @@ export async function snapshot(req, db, touch = true, attempt = 0) {
     const peer=JSON.parse(u.state);
     // Private homes are personal instances: do not expose another owner's room or path.
     if(["home","jail"].includes(interiorRoom(peer)?.kind)&&u.id!==row?.id)return [];
-    return [publicHero(peer,now)];
+    return [{...publicHero(peer,now),...(row?{playerId:u.id}:{})}];
   });
   const chat = (
     await q(
@@ -136,7 +137,7 @@ export async function snapshot(req, db, touch = true, attempt = 0) {
       "SELECT id,name,place,message,time FROM chat ORDER BY id DESC LIMIT 24",
     ).all()
   ).results.reverse();
-  return { hero, heroRevision, visitors, chat, now, wildlife:{nearby:nearbyWildlife(hero,now),encounter:wildlifeEncounter(hero,now)}, calendar:calendarAt(now), climate:regionalClimate(now,hero?worldPosition(hero,now):null), market:await readMarket(db,hero,now) };
+  return { hero, heroRevision, visitors, chat, coop:await coopSnapshot(db,row,now,visitors), now, wildlife:{nearby:nearbyWildlife(hero,now),encounter:wildlifeEncounter(hero,now)}, calendar:calendarAt(now), climate:regionalClimate(now,hero?worldPosition(hero,now):null), market:await readMarket(db,hero,now) };
 }
 export async function api(req, db) {
   try {
@@ -237,6 +238,7 @@ export async function api(req, db) {
       ).run();
       return json({ ok: true }, 200, { "set-cookie": cookie(req, "", 0) });
     }
+    if (url.pathname === "/api/coop") return json(await coopAction(db,row,b,now));
     if (url.pathname === "/api/action") {
       check(typeof b.type==="string"&&b.type.length>0&&b.type.length<=80,"Неизвестное действие.");
       const hero=JSON.parse(row.state),context={};

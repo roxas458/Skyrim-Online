@@ -30,3 +30,5 @@ export const marketStock = sqliteTable("market_stock", {
 export const marketWarehouse = sqliteTable("market_warehouse", {
  place:text("place").primaryKey(),day:integer("day").notNull(),revision:integer("revision").notNull().default(0),state:text("state").notNull()
 });
+
+export const coopWorld=sqliteTable("coop_world",{id:integer("id").primaryKey(),revision:integer("revision").notNull().default(0),state:text("state").notNull()});
