@@ -1,0 +1,61 @@
+import {enemyTypes,ENEMY_CYCLE} from "../../public/data/enemies.js";
+import {sites} from "../../public/locations.js";
+import {cities,races,goods,distance,validPoint,worldPosition} from "../../public/world.js";
+import {localProfile} from "../../public/location-development.js";
+const hash=s=>{let h=2166136261;for(const c of s)h=Math.imul(h^c.charCodeAt(0),16777619)>>>0;h^=h>>>16;h=Math.imul(h,0x7feb352d);h^=h>>>15;return (h>>>0);};
+const pick=(xs,key)=>xs[hash(key)%xs.length];
+const dwemer=new Set(["avanch nzel".replaceAll(" ",""),"mzulft","bthardamz","nchuandzel","mzinchaleft","alftand","kagrenzel"]);
+const special=Object.freeze({
+ bleakfalls:["draugr","bandit"],saarthal:["draugr"],ustengrav:["draugr"],labyrinthian:["draugr","necromancer"],volunruud:["draugr"],
+ brokenfang:["vampire"],movarth:["vampire"],haemars:["vampire"],glenmoril:["mage","necromancer"],wolfskull:["necromancer"],
+ sightlesspit:["falmer","spider"],shimmermist:["falmer","spider"],bloatedmans:["spriggan","wolf"],shadowgreen:["spriggan","wolf"],
+ eldergleam:["spriggan"],bonestrewn:["giant"],greenspring:["spriggan","wolf"],silentmoons:["bandit","outlaw"],robbersgorge:["bandit","outlaw"]
+});
+function profile(p){
+ if(localProfile(p.id)?.roles||cities.some(c=>distance(c,p)<=.8))return null;
+ if(dwemer.has(p.id))return ["dwemer","falmer"];
+ if(Object.hasOwn(special,p.id))return special[p.id];
+ // Author-created roadside shelters and inhabited sites remain safe.
+ if(p.origin==="fan"&&["camp","tower","pass"].includes(p.type))return null;
+ switch(p.type){
+ case "ruin":return ["draugr","draugr","spider","necromancer"];
+ case "fort":case "tower":return ["bandit","outlaw","mage"];
+ case "camp":return ["bandit","outlaw"];
+ case "cave":return ["dawnstar","winterhold"].includes(p.hold)?["frosttroll","spider","falmer"]:["troll","spider","wolf","bandit"];
+ case "grove":return ["spriggan","wolf"];
+ case "pass":return ["wolf","troll"];
+ default:return null;
+ }
+}
+const anchors=sites.map(p=>({p,types:profile(p)})).filter(x=>x.types);
+const first=["Арвен","Берин","Велар","Дален","Эйрин","Ильвар","Келан","Ларен","Мирен","Невар","Орвен","Ралин","Селин","Тарен","Улвен","Фарен"];
+const surnames=["Северный Лист","Каменная Тропа","Серый Ветер","Лунная Роща","Старая Дорога","Тихий Холм","Речной Камень","Снежная Ветвь"];
+const roles=["Странник","Искатель","Дозорный","Знаток"];
+const itemIds=new Set(goods.map(g=>g.id));
+let cachedEpoch=null,cached=null;
+function member(p,types,epoch,index){
+ const key=p.id+"|"+epoch+"|"+index,type=pick(types,key+":type"),def=enemyTypes[type],humanoid=def.kind==="humanoid";
+ const race=humanoid?hash(key+":race")%races.length:null,level=def.min+hash(key+":level")%(def.max-def.min+1);
+ const angle=hash(key+":angle")%360*Math.PI/180,offset=.13+(hash(key+":offset")%15)/100;
+ const pos={x:p.x+Math.cos(angle)*offset,y:p.y+Math.sin(angle)*offset};
+ const position=validPoint(pos)&&!cities.some(c=>distance(c,pos)<=.75)?pos:{x:p.x,y:p.y};
+ const equipment=humanoid?(["mage","necromancer"].includes(type)?"Магическое облачение":"Дорожное снаряжение"):null;
+ const possessions=humanoid?Object.fromEntries([pick(["bread","linen","herb"],key+":item")].filter(id=>itemIds.has(id)).map(id=>[id,1])):{};
+ return Object.freeze({id:"enemy:"+p.id+":"+epoch+":"+index,type,name:humanoid?pick(first,key+":first")+" "+pick(surnames,key+":last"):def.name,race,sex:humanoid?hash(key+":sex")%2:null,appearance:humanoid?hash(key+":appearance")%16:null,role:humanoid?pick(roles,key+":role"):null,level,equipment,possessions:Object.freeze(possessions),position:Object.freeze(position)});
+}
+export function generateEnemyPopulation(now){
+ const epoch=Math.floor(now/ENEMY_CYCLE);
+ if(epoch===cachedEpoch&&cached)return cached;
+ const groups=anchors.map(({p,types})=>{
+  const count=1+hash(p.id+"|"+epoch+":count")%3;
+  return Object.freeze({site:p.id,hold:p.hold,name:p.name,position:Object.freeze({x:p.x,y:p.y}),members:Object.freeze(Array.from({length:count},(_,i)=>member(p,types,epoch,i)))});
+ });
+ const counts=Object.fromEntries(Object.keys(enemyTypes).map(id=>[id,0]));for(const g of groups)for(const m of g.members)counts[m.type]++;
+ cachedEpoch=epoch;cached=Object.freeze({epoch,until:(epoch+1)*ENEMY_CYCLE,siteCount:groups.length,total:groups.reduce((n,g)=>n+g.members.length,0),counts:Object.freeze(counts),groups:Object.freeze(groups)});
+ return cached;
+}
+export function enemyPopulationSnapshot(hero,now){
+ const p=generateEnemyPopulation(now),point=hero&&!hero.interior?worldPosition(hero,now):null;
+ // A shared catalogue and nearby public roster only, never per-player randomized generation.
+ return {epoch:p.epoch,until:p.until,siteCount:p.siteCount,total:p.total,counts:p.counts,nearby:point?p.groups.filter(g=>distance(g.position,point)<=3.5).map(g=>({...g,members:g.members.map(({possessions,...m})=>m)})):[]};
+}

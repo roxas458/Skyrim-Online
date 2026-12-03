@@ -1,3 +1,4 @@
+import {enemyDirectory,enemySiteMarkup,createEnemyMap} from "./ui/enemy-view.js";
 import {houseCollections} from "./housing.js";
 import {housingDirectory,homeCollectionMarkup} from "./ui/housing-view.js";
 import {localProfile,localRecordText} from "./location-development.js";
@@ -177,6 +178,7 @@ function choose(id) {
 const encounterHud=createEncounterHud({root:$("#encounter-overlay"),rings:$("#interaction-rings"),hero:h,now,visible:()=>!titleOpen&&page==="atlas"&&!menuOpen&&!crossOpen&&!$("#modal").open,preferences:()=>preferences});
 const wildlifeMap=createWildlifeMap({layer:$("#wildlife-layer"),terrain:$("#terrain"),now,enabled:()=>$("#show-wildlife").checked&&!h()?.interior});
 let lastWildlifeEncounter=null,lastWildlifeNotice=-Infinity,lastRoadNotice=null;
+const enemyMap=createEnemyMap({layer:$("#enemy-layer"),data:()=>state.enemyPopulation,visible:()=>!!h()&&!h().interior&&!titleOpen&&page==="atlas"&&$("#show-enemies").checked});
 const roadEncounterMap=createRoadEncounterMap({layer:$("#road-encounter-layer"),hero:h,now,shared:()=>state.roadEncounters||[],visible:()=>!titleOpen&&page==="atlas"});
 const npcMap=createNpcMap({layer:$("#npc-layer"),terrain:$("#terrain"),now,enabled:()=>preferences.npcMarkers,speaker:encounterHud.speaker});
 const caravanMap=createCaravanMap({layer:$("#caravan-layer"),now,enabled:()=>preferences.caravanMarkers});
@@ -429,6 +431,8 @@ function updateRace(id){
  for(const card of document.querySelectorAll("[data-race]")){const selected=Number(card.dataset.race)===id;card.classList.toggle("chosen",selected);card.setAttribute("aria-pressed",String(selected));}
 }
 function show(key){dialog=key;
+ if(key==="enemy-directory")return shell("Противники",enemyDirectory(state.enemyPopulation,esc,btn),"Население мира");
+ if(key.startsWith("enemy-site:"))return shell("Местные существа",enemySiteMarkup(state.enemyPopulation,key.slice(11),esc,btn),"Население мира");
  if(key==="housing-directory")return shell("Недвижимость",housingDirectory(h(),esc,btn),"Дома");
  if(key.startsWith("house-collection:")){const kind=key.slice(17);if(Object.hasOwn(houseCollections,kind)&&h())return shell(houseCollections[kind].name,homeCollectionMarkup(h(),kind,now(),esc,btn),"Недвижимость");return;}
  if(key==="location-development")return shell("Новые локации",locationDevelopmentDirectory(h(),esc,btn),"Живой мир");
@@ -520,6 +524,7 @@ async function action(type, extra = {}) {
   await refresh();
 }
 async function dispatch(key) {
+ if(key==="enemy-directory"||key.startsWith("enemy-site:"))return show(key);
  if(key==="housing-directory"||key.startsWith("house-collection:"))return show(key);
  if(key.startsWith("house-style:")){await action("house-style",{style:key.slice(12)});return show("housing");}
  if(key.startsWith("house-store:")||key.startsWith("house-retrieve:")){const [type,collection,item]=key.split(":");await action(type,{collection,item,quantity:1});return show("house-collection:"+collection);}
@@ -907,5 +912,5 @@ refresh().catch(() => {titleReady=true;renderHeader();notify("Связь с ми
 connect();
 setInterval(tick, 500);
 let lastWorldFrame=-Infinity;
-function frame(timestamp=0){if(timestamp-lastWorldFrame>=33){lastWorldFrame=timestamp;if(!document.hidden){interiorView.render();encounterHud.render();if(!titleOpen){drawPlayers();if(page==="atlas"){npcMap.render();caravanMap.render();wildlifeMap.render();roadEncounterMap.render();}}}}requestAnimationFrame(frame);}
+function frame(timestamp=0){if(timestamp-lastWorldFrame>=33){lastWorldFrame=timestamp;if(!document.hidden){interiorView.render();encounterHud.render();if(!titleOpen){drawPlayers();if(page==="atlas"){npcMap.render();caravanMap.render();wildlifeMap.render();roadEncounterMap.render();enemyMap.render();}}}}requestAnimationFrame(frame);}
 requestAnimationFrame(frame);

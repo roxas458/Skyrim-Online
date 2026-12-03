@@ -1,5 +1,6 @@
 import {advanceHeroClock} from "./game/hero-clock.js";
 import {roadEncounters} from "../public/road-encounters.js";
+import {enemyPopulationSnapshot} from "./game/enemy-population.js";
 import {roadEncounterSnapshot,sharedEncounterAction} from "./game/road-encounter-store.js";
 import {coopSnapshot,coopAction} from "./game/coop-store.js";
 import {settleJustice} from "./game/justice.js";
@@ -139,7 +140,7 @@ export async function snapshot(req, db, touch = true, attempt = 0) {
     ).all()
   ).results.reverse();
   const [coop,roadProgress,market]=await Promise.all([coopSnapshot(db,row,now,visitors),roadEncounterSnapshot(db,row,now),readMarket(db,hero,now)]);
-  return { hero, heroRevision, visitors, chat, coop, roadEncounters:roadProgress, now, wildlife:{nearby:nearbyWildlife(hero,now),encounter:wildlifeEncounter(hero,now)}, calendar:calendarAt(now), climate:regionalClimate(now,hero?worldPosition(hero,now):null), market };
+  return { hero, heroRevision, visitors, chat, coop, roadEncounters:roadProgress, enemyPopulation:enemyPopulationSnapshot(hero,now), now, wildlife:{nearby:nearbyWildlife(hero,now),encounter:wildlifeEncounter(hero,now)}, calendar:calendarAt(now), climate:regionalClimate(now,hero?worldPosition(hero,now):null), market };
 }
 export async function api(req, db) {
   try {
