@@ -1,6 +1,7 @@
 import {location,pointOf,distance,mapAspect,climate} from "./world.js";
 import {inns} from "./settlements.js";
 import {npcSchedule} from "./npcs.js";
+import {routeVia} from "./roads.js";
 export const TRAVEL_HOUR=60000;
 export const TRAVEL_DAY=24*TRAVEL_HOUR;
 export const TRAVEL_CYCLE=7*TRAVEL_DAY;
@@ -32,7 +33,7 @@ export function travellerPlan(npc,home){
  if(plans.has(npc.id))return plans.get(npc.id);
  const {route,index,purpose,stayDays=1}=npc.travel||npc.migration,to=route.at(-1);
  const guest=guestAnchor(to,index);
- const points=[{...home},...route.slice(1,-1).map(id=>pointOf(location(id))),guest];
+ const points=[{...home},...routeVia(route),guest];
  const outbound=makePath(points),inbound=makePath([...points].reverse());
  const duration=Math.ceil(outbound.length/TRAVEL_SPEED*1000);
  // Stagger by seven days and six hours. At least one complete day at the destination.

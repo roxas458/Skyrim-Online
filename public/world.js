@@ -1,4 +1,5 @@
 import {sites,site} from "./locations.js";
+import {routeSample,journeyFraction} from "./route-geometry.js";
 export const cities = [
   {
     id: "whiterun",
@@ -282,7 +283,8 @@ export function worldPosition(h, now) {
   if (!j) return origin;
   const from=validPoint(j.from)?j.from:origin, to=validPoint(j.target)?j.target:location(j.to);
   if (!to) return origin;
-  const f=Math.max(0,Math.min(1,(now-j.start)/Math.max(1,j.end-j.start)));
+  const f=journeyFraction(j,now);
+  if(Array.isArray(j.path)&&j.path.length>=2&&j.path.every(validPoint))return routeSample(j.path,f).position;
   return {x:from.x+(to.x-from.x)*f,y:from.y+(to.y-from.y)*f};
 }
 export function nearbyCity(p) {return cities.find(c=>distance(c,p)<=0.75)||null;}

@@ -2,6 +2,7 @@ import {caravans} from "./data/caravans.js";
 import {location,pointOf,distance,goods} from "./world.js";
 import {pointAlong} from "./npc-travel.js";
 import {routeDelay} from "./world-events.js";
+import {routeVia} from "./roads.js";
 export {caravans};
 export const CARAVAN_DAY=1440000,CARAVAN_CYCLE=5*CARAVAN_DAY,CARAVAN_SPEED=.035;
 const mod=(n,m)=>((n%m)+m)%m;
@@ -13,16 +14,19 @@ function makePath(points){
  }
  return {points,segments,length};
 }
-const plans=new Map(caravans.map(c=>{
- const points=c.route.map(id=>pointOf(location(id))),outbound=makePath(points),inbound=makePath([...points].reverse());
+// Preserve historical cargo schedules; switch each caravan only at a new cycle.
+export const ROAD_CARAVAN_EPOCH=Date.UTC(2026,11,4);
+function buildPlans(roads){return new Map(caravans.map(c=>{
+ const points=roads?routeVia(c.route):c.route.map(id=>pointOf(location(id))),outbound=makePath(points),inbound=makePath([...points].reverse());
  const duration=Math.ceil(outbound.length/CARAVAN_SPEED*1000),depart=6*60000,arrive=depart+duration,returnAt=arrive+6*60000,homeAt=returnAt+duration;
  if(homeAt>=CARAVAN_CYCLE)throw Error("Caravan cycle too short: "+c.id);
  return [c.id,{outbound,inbound,duration,depart,arrive,returnAt,homeAt,offset:(c.index%5)*CARAVAN_DAY+(c.index%5)*60000}];
-}));
+}));}
+const plans=buildPlans(false),roadPlans=buildPlans(true);
 export const caravanById=id=>caravans.find(c=>c.id===id);
-export const caravanPlan=c=>plans.get(c.id);
+export const caravanPlan=(c,now=0)=>{const p=plans.get(c.id),start=now-mod(now+p.offset,CARAVAN_CYCLE);return start>=ROAD_CARAVAN_EPOCH?roadPlans.get(c.id):p;};
 export function scheduledCaravanPlan(c,now){
- const p=caravanPlan(c),phase=mod(now+p.offset,CARAVAN_CYCLE),start=now-phase;
+ const p=caravanPlan(c,now),phase=mod(now+p.offset,CARAVAN_CYCLE),start=now-phase;
  const delay=routeDelay(c.id,start,CARAVAN_CYCLE-p.homeAt);
  return {...p,start,phase,delay,arrive:p.arrive+delay,returnAt:p.returnAt+delay,homeAt:p.homeAt+delay};
 }
