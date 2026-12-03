@@ -119,6 +119,7 @@ let state = {
   delta = 0,
   locationOpen = false,
   menuOpen = false,
+  directoryOpen = null,
   crossOpen=false,crossSelected="skills",crossReturn=null,
   titleOpen = true,
   titleReady = false,
@@ -138,7 +139,7 @@ $("#hold-layer").innerHTML=boundaryMarkup();
 const h = () => state.hero;
 let atlasViewport=null;
 function syncAtlasDetail(view=atlasViewport){if(!view)return;atlasViewport=view;const nodes=[...$("#pins").querySelectorAll("[data-city]")],entries=nodes.map(n=>location(n.dataset.city)).filter(Boolean).map(p=>({...p,type:p.type||"capital"})),filtered=$("#site-filter").value!=="all"||$("#hold-filter").value!=="all";const shown=visibleAtlasPins(entries,view,{selected,filtered,known:h()?.discovered||[]});for(const n of nodes)n.hidden=!shown.has(n.dataset.city);$("#atlas-pin-count").textContent="В области карты: "+shown.size+" / "+entries.length+" · всего "+(sites.length+cities.length);}
-const {transform,focusPoint,focusPin,focusSelected}=createMapController({$,h,now,onViewport:view=>{mapQuality.update(view);syncAtlasDetail(view);},getSelected:()=>selected,isBlocked:()=>!!h()?.interior||crossOpen||menuOpen||page!=="atlas"||titleOpen,onWalk:point=>run(async()=>{if(!h())return show("register");await action("walk",{point});locationOpen=false;syncLocationPanel();})});
+const {transform,focusPoint,focusPin,focusSelected}=createMapController({$,h,now,onViewport:view=>{mapQuality.update(view);syncAtlasDetail(view);},getSelected:()=>selected,isBlocked:()=>!!h()?.interior||crossOpen||menuOpen||directoryOpen||page!=="atlas"||titleOpen,onWalk:point=>run(async()=>{if(!h())return show("register");await action("walk",{point});locationOpen=false;syncLocationPanel();})});
 const btn = (label, action, style = "outline", symbol = "") =>
   '<button class="' +
   style +
@@ -188,10 +189,21 @@ function syncLocationPanel(){
  $("#location").hidden=!locationOpen;
  $("#toggle-location").setAttribute("aria-expanded",String(locationOpen));
 }
+function setDirectory(group=null,restoreFocus=false){
+ const previous=directoryOpen;
+ directoryOpen=group&&$("#game-group-"+group)?group:null;
+ $("#game-directory").hidden=!directoryOpen;
+ for(const panel of $$('[data-game-panel]'))panel.hidden=panel.dataset.gamePanel!==directoryOpen;
+ for(const button of $$('[data-game-group]'))button.setAttribute('aria-expanded',String(button.dataset.gameGroup===directoryOpen));
+ if(restoreFocus&&previous&&!directoryOpen)$(`[data-game-group="${previous}"]`)?.focus({preventScroll:true});
+}
 function syncMenu(){
  if(menuOpen&&crossOpen)setCross(false);
+ if(menuOpen)setDirectory();
  $("#game-menu").hidden=!menuOpen;
  $("#menu-toggle").setAttribute("aria-expanded",String(menuOpen));
+ for(const selector of ['#game-bar','#atlas','#other','#return-map'])$(selector).inert=menuOpen||crossOpen;
+ document.body.classList.toggle('system-open',menuOpen);
 }
 function titleSync(){
  const hero=h();
@@ -206,7 +218,7 @@ function titleSync(){
 function setTitle(open){
  titleOpen=open;document.body.classList.toggle("title-active",open);
  $("#title-screen").hidden=!open;$("main").inert=open;
- if(open){setCross(false);menuOpen=false;syncMenu();locationOpen=false;syncLocationPanel();titleSync();const choice=h()?$("#title-continue"):$('[data-do="title-new"]');choice.focus({preventScroll:true});}
+ if(open){setDirectory();setCross(false);menuOpen=false;syncMenu();locationOpen=false;syncLocationPanel();titleSync();const choice=h()?$("#title-continue"):$('[data-do="title-new"]');choice.focus({preventScroll:true});}
  else{go("atlas");transform();if(h())focusPoint(worldPosition(h(),now()));}
 }
 function applyPreferences(){
@@ -280,13 +292,13 @@ function setCross(open){
  const root=$("#cross-menu");if(open===crossOpen)return;
  if(open&&(titleOpen||!h()||$("#modal").open))return;
  crossOpen=open;root.hidden=!open;document.body.classList.toggle("cross-open",open);$("#cross-toggle").setAttribute("aria-expanded",String(open));
- $("#atlas").inert=open;$("#other").inert=open;$("#return-map").inert=open;
+ $("#atlas").inert=open;$("#other").inert=open;$("#return-map").inert=open;$("#game-bar").inert=open;if(open)setDirectory();
  if(open){crossReturn=document.activeElement;menuOpen=false;syncMenu();locationOpen=false;syncLocationPanel();$("#layer-menu").hidden=true;updateCrossMenu(root,h(),now(),crossSelected);root.querySelector('[data-cross-choice="'+crossSelected+'"]')?.focus({preventScroll:true});}
  else{if(crossReturn?.isConnected&&!crossReturn.closest("[hidden]"))crossReturn.focus({preventScroll:true});crossReturn=null;}
 }
 function crossKey(e){
  if(titleOpen||$("#modal").open||e.repeat||e.target.closest?.("input,textarea,select")||e.ctrlKey||e.altKey||e.metaKey)return;
- if(e.key==="Tab"&&h()){e.preventDefault();e.stopImmediatePropagation();setCross(!crossOpen);return;}
+ if(e.key==="Tab"&&h()&&!menuOpen&&!directoryOpen&&!e.target.closest?.("#game-bar,#game-directory")){e.preventDefault();e.stopImmediatePropagation();setCross(!crossOpen);return;}
  if(!crossOpen)return;
  if(e.key==="Escape"){e.preventDefault();e.stopImmediatePropagation();setCross(false);return;}
  const dest=crossDirection(e.key);
@@ -322,7 +334,7 @@ function journalKey(e){
 function go(next) {
   setCross(false);
   page = next;
-  menuOpen=false;syncMenu();
+  setDirectory();menuOpen=false;syncMenu();
   locationOpen=false;syncLocationPanel();
   $("#page-title").textContent = {
     atlas: "Игровой мир",
@@ -646,7 +658,7 @@ async function dispatch(key) {
   if(key==="title-fullscreen"){return toggleFullscreen();}
   if(key==="title-logout"){if(!h())return;return shell("Выйти из аккаунта?","<p>Герой останется сохранённым на сервере. Для возвращения понадобится войти снова.</p><div class=\"dlg-actions\">"+btn("Выйти","logout","btn")+btn("Отмена","close")+"</div>","Skyrim Online");}
   if(key==="close-location"){locationOpen=false;syncLocationPanel();return;}
-  if(key==="game-menu"){menuOpen=!menuOpen;syncMenu();return;}
+  if(key==="game-menu"){menuOpen=!menuOpen;syncMenu();if(menuOpen)$("#game-menu [data-do=game-menu]")?.focus({preventScroll:true});else $("#menu-toggle").focus({preventScroll:true});return;}
   if(menuOpen){menuOpen=false;syncMenu();}
   if(key==="world-directory"||key==="world-events"||key.startsWith("events:"))return show(key);
   if(key==="carriage-menu"){if(!h())return show("register");dialog=key;return shell("Извозчик",carriageMarkup(h(),now(),esc,btn),"Путешествие");}
@@ -794,6 +806,9 @@ async function run(fn) {
 document.addEventListener("click", (e) => {
   const b = e.target.closest("button");
   if (!b) return;
+  if(b.dataset.gameGroup){const group=b.dataset.gameGroup;setDirectory(directoryOpen===group?null:group);return;}
+  if(b.hasAttribute("data-game-close")){setDirectory(null,true);return;}
+  if(b.closest("#game-directory"))setDirectory(null,true);
   if(creatorClick(b,$("#modal"),esc))return;
   if(b.dataset.invCategory){inventoryCategory=b.dataset.invCategory;inventorySelected=null;redrawInventory();return;}
   if(b.dataset.invItem){const id=b.dataset.invItem;inventorySelected=id;redrawInventory();return;}
@@ -802,6 +817,7 @@ document.addEventListener("click", (e) => {
   if (b.dataset.nav) return go(b.dataset.nav);
   if (b.dataset.do) run(() => dispatch(b.dataset.do));
 });
+document.addEventListener("pointerdown",e=>{if(directoryOpen&&!e.target.closest("#game-bar,#game-directory"))setDirectory();});
 $("#cross-menu").innerHTML=crossMenuMarkup();
 $("#cross-menu").addEventListener("pointerover",e=>{const b=e.target.closest("[data-cross-choice]");if(b){crossSelected=b.dataset.crossChoice;updateCrossMenu($("#cross-menu"),h(),now(),crossSelected);}});
 $("#cross-menu").addEventListener("focusin",e=>{const b=e.target.closest("[data-cross-choice]");if(b){crossSelected=b.dataset.crossChoice;updateCrossMenu($("#cross-menu"),h(),now(),crossSelected);}});
@@ -904,7 +920,7 @@ async function toggleFullscreen() {
 }
 $("#expand").onclick=toggleFullscreen;
 $("#online").onclick = () => show("chat");
-document.addEventListener("keydown",e=>{if(e.target.closest?.("input,textarea,select")||$("#modal").open||e.repeat||titleOpen)return;if(e.key==="Escape"){if(page!=="atlas")go("atlas");else if(menuOpen){menuOpen=false;syncMenu();}else if(locationOpen){locationOpen=false;syncLocationPanel();}else{menuOpen=true;syncMenu();}}else if(e.key.toLowerCase()==="m"||e.key.toLowerCase()==="ь"){go("atlas");}else if(!menuOpen&&page==="atlas"&&(e.key.toLowerCase()==="e"||e.key.toLowerCase()==="у")){e.preventDefault();run(()=>dispatch("nearby-talk"));}});
+document.addEventListener("keydown",e=>{if(e.target.closest?.("input,textarea,select")||$("#modal").open||e.repeat||titleOpen)return;if(e.key==="Escape"){if(directoryOpen){setDirectory(null,true);}else if(menuOpen){menuOpen=false;syncMenu();$("#menu-toggle").focus({preventScroll:true});}else if(page!=="atlas")go("atlas");else if(locationOpen){locationOpen=false;syncLocationPanel();}else{menuOpen=true;syncMenu();$("#game-menu [data-do=game-menu]")?.focus({preventScroll:true});}}else if(e.key.toLowerCase()==="m"||e.key.toLowerCase()==="ь"){go("atlas");}else if(!menuOpen&&page==="atlas"&&(e.key.toLowerCase()==="e"||e.key.toLowerCase()==="у")){e.preventDefault();run(()=>dispatch("nearby-talk"));}});
 window.addEventListener("resize", transform);
 renderMap();
 applyPreferences();
