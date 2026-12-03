@@ -11,7 +11,7 @@ export function dungeonAction(h,a,now){
  if(!r){check(false,"Сначала войди в подземелье.",409);}
  const d=dungeonById(r.dungeon),progress=dungeonProgress(h,r);
  if(!type.startsWith("dungeon-")){
-  const allowed=["interior-walk","interior-approach","interior-stop","spell-cast","spell-equip","spell-learn","read-tome","heal-spell","light-spell","equip","unequip","consume","favorite","discard","attribute","perk-unlock"];
+  const allowed=["interior-walk","interior-approach","interior-stop","spell-cast","spell-equip","spell-learn","read-tome","heal-spell","light-spell","equip","unequip","consume","favorite","discard","attribute","perk-unlock","book-open","book-page","book-take"];
   if(type==="interior-exit"){check(r.floor===0,"Вернись на первый уровень.",409);return null;}
   check(allowed.includes(type),"Это действие недоступно в подземелье.",409);return null;
  }
@@ -41,6 +41,7 @@ export function dungeonAction(h,a,now){
   check(progress.solved,"Сначала открой печать.",409);check(!progress.claimed,"Сокровища уже получены.",409);
   progress.claimed=true;save();h.gold+=r.reward.gold;h.xp+=r.reward.xp;
   for(const [id,n] of Object.entries(r.reward.items))h.inventory[id]=(h.inventory[id]||0)+n;
+  if(r.floor===0){const note=d.theme==="cave"?"noteCave":"noteRuin";h.inventory[note]=(h.inventory[note]||0)+1;}
   log(h,now,"Найдено сокровище: "+r.name);
   if(dungeonSummary(h,d).complete){h.completedDungeons||=[];if(!h.completedDungeons.includes(d.id)){h.completedDungeons.push(d.id);h.xp+=15;log(h,now,"Подземелье исследовано: "+d.name);}}
   return h;

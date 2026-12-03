@@ -1,3 +1,5 @@
+import {libraryMarkup,bookMarkup} from "./ui/book-view.js";
+import {loreById,bookmarkPage} from "./books.js";
 import {dungeonDirectory,dungeonOverview,dungeonClue} from "./ui/dungeon-view.js";
 import {dungeonById,dungeonProgress} from "./dungeons.js";
 import {craftingDirectory,craftingMarkup} from "./ui/crafting-view.js";
@@ -405,6 +407,14 @@ function updateRace(id){
  for(const card of document.querySelectorAll("[data-race]")){const selected=Number(card.dataset.race)===id;card.classList.toggle("chosen",selected);card.setAttribute("aria-pressed",String(selected));}
 }
 function show(key){dialog=key;
+ if(key==="lore-library"||key==="bookshelf"){
+  if(!h())return notify("Сначала создай персонажа.",true);
+  return shell(key==="bookshelf"?"Книжная полка":"Библиотека Скайрима",libraryMarkup(h(),now(),esc,btn,key==="bookshelf"),"Книги и записки");
+ }
+ if(key.startsWith("book-reader:")){
+  const id=key.slice(12),b=loreById(id);if(!b||!h())return;
+  return shell(b.title,bookMarkup(h(),id,now(),esc,btn),b.kind==="note"?"Записка":"Чтение");
+ }
  if(key==="dungeon-directory"||key.startsWith("dungeon-info:")){
   if(!h())return notify("Сначала создай персонажа.",true);
   if(key==="dungeon-directory")return shell("Подземелья Скайрима",dungeonDirectory(h(),esc,btn),"Исследование");
@@ -471,6 +481,16 @@ async function action(type, extra = {}) {
   await refresh();
 }
 async function dispatch(key) {
+ if(key==="lore-library"||key==="bookshelf")return show(key);
+ if(key.startsWith("readbook-")||key.startsWith("book-open:")){
+  const id=key.slice(key.startsWith("readbook-")?9:10);if(!loreById(id))return;await action("book-open",{item:id});return show("book-reader:"+id);
+ }
+ if(key.startsWith("book-page:")){
+  const [,id,p]=key.split(":");await action("book-page",{item:id,page:Number(p)});return show("book-reader:"+id);
+ }
+ if(key.startsWith("book-take:")){
+  const id=key.slice(10);await action("book-take",{item:id});notify("Книга добавлена в инвентарь");return show("book-reader:"+id);
+ }
  if(key==="dungeon-directory"||key.startsWith("dungeon-info:"))return show(key);
  if(key.startsWith("dungeon-focus:")){const d=dungeonById(key.slice(14));if(!d)return;close();go("atlas");focusPoint(d.floors[0].door,8);return;}
  if(key.startsWith("dungeon-enter:")){await action("dungeon-enter",{dungeon:key.slice(14)});close();go("atlas");interiorView.render(true);return;}
@@ -696,6 +716,14 @@ $("#cross-menu").innerHTML=crossMenuMarkup();
 $("#cross-menu").addEventListener("pointerover",e=>{const b=e.target.closest("[data-cross-choice]");if(b){crossSelected=b.dataset.crossChoice;updateCrossMenu($("#cross-menu"),h(),now(),crossSelected);}});
 $("#cross-menu").addEventListener("focusin",e=>{const b=e.target.closest("[data-cross-choice]");if(b){crossSelected=b.dataset.crossChoice;updateCrossMenu($("#cross-menu"),h(),now(),crossSelected);}});
 document.addEventListener("keydown",crossKey,true);
+ document.addEventListener("keydown",e=>{
+  if(!$("#modal").open||!dialog.startsWith("book-reader:")||e.repeat||e.ctrlKey||e.altKey||e.metaKey||e.target.closest?.("input,textarea,select"))return;
+  const reader=$("#modal .lore-reader"),id=reader?.dataset.loreId,p=Number(reader?.dataset.lorePage),b=loreById(id);
+  if(!b)return;
+  if(e.key==="ArrowLeft"||e.key==="ArrowRight"){
+   const next=p+(e.key==="ArrowLeft"?-2:2);if(next>=0&&next<b.pages.length){e.preventDefault();run(()=>dispatch("book-page:"+id+":"+next));}
+  }else if(["e","у"].includes(e.key.toLowerCase())&&reader.querySelector('[data-do="book-take:'+id+'"]')){e.preventDefault();run(()=>dispatch("book-take:"+id));}
+ });
 document.addEventListener("keydown",e=>{if(page!=="skills"||crossOpen||titleOpen||$("#modal").open||e.target.closest?.("input,textarea,select")||!["ArrowLeft","ArrowRight"].includes(e.key))return;e.preventDefault();run(()=>dispatch(e.key==="ArrowLeft"?"skill-prev":"skill-next"));});
 document.addEventListener("keydown",inventoryKey);
 document.addEventListener("keydown",journalKey);

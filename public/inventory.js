@@ -1,3 +1,4 @@
+import {loreById} from "./data/lore-texts.js";
 import {spellForTome,magicState} from "./spells.js";
 import {goods} from "./world.js";
 import {extraWeights} from "./catalog.js";
@@ -17,6 +18,7 @@ export function inventoryAction(hero,id){
  const eq=equipment[id];
  if(eq)return hero.equipped?.[eq.slot]===id?["Снять","unequip"]:["Надеть","equip"];
  if(consumables[id])return ["Использовать","consume"];
+ if(loreById(id))return ["Читать","readbook"];
  const s=spellForTome(id);if(s&&!magicState(hero).known.includes(s.id))return ["Прочитать","readtome"];
  return null;
 }

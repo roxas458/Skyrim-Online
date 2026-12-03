@@ -3,6 +3,7 @@ import {basePosition,nearbyCity,nearbySite,level} from "../public/world.js";
 import {vitalsAt,createSkills} from "../public/character.js";
 import {GameError,check} from "./game/core.js";
 import {arrive,travelAction} from "./game/travel.js";
+import {booksAction} from "./game/books.js";
 import {dungeonAction} from "./game/dungeons.js";
 import {publicDungeon} from "../public/dungeons.js";
 import {craftingAction} from "./game/crafting.js";
@@ -39,6 +40,7 @@ export function act(h,action,now,context={}){
  if(h.combat?.status==="active"&&["spell-cast","spell-equip"].includes(action.type)&&magicAction(h,action,now))return h;
  check(h.combat?.status!=="active","Заверши или покинь учебное испытание.",409);
  if(dungeonAction(h,action,now))return h;
+ if(booksAction(h,action,now))return h;
  if(wildlifeAction(h,action,now))return h;
  if(craftingAction(h,action,now))return h;
  if(interiorAction(h,action,now))return h;
