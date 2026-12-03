@@ -400,7 +400,7 @@ async function dispatch(key) {
   if(key==="caravan-directory"||key.startsWith("caravan:"))return show(key);
   if(key.startsWith("npc-locate:")){const npc=npcById(key.slice(11));if(!npc)return;close();go("atlas");focusPoint(npcMotion(npc,now()).position);return;}
   if(key.startsWith("npc-focus:")){const id=key.slice(10);if(!location(id))return;close();selected=id;go("atlas");focusSelected(10);return;}
-  if(key.startsWith("household-locate:")){const home=householdById(key.slice(17));if(!home)return;close();go("atlas");focusPoint(npcAnchors(home.members[0]).home);return;}
+  if(key.startsWith("household-locate:")){const home=householdById(key.slice(17));if(!home)return;close();go("atlas");focusPoint(npcAnchors(home.members[0]).home,10);return;}
   if(key.startsWith("household:")||key.startsWith("households:")||key.startsWith("npc-map:")||key.startsWith("settlement:"))return show(key);
   if(key.startsWith("locate:")){const id=key.slice(7);if(!location(id))return;close();selected=id;go("atlas");locationOpen=true;syncLocationPanel();focusSelected(2);return;}
   if(["city","market","contract-board","factions","court","crafting","inn","trainers","housing"].includes(key)&&h()&&!atCity(h()))return notify("Сначала доберись до города.",true);

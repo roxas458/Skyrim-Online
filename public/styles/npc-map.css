@@ -17,3 +17,5 @@
 #npc-layer .npc-map-person.guest:not(.travelling){background:#738eab;border-color:#d0dfed;color:#f3f7ff}
 
 #npc-layer .npc-map-person.migrant.guest:not(.travelling){background:#8c7ca7;border-color:#e0d2f3}#npc-layer .npc-map-person.migrant.travelling{background:#806a9d;border-color:#d3bee9}
+
+#npc-layer .npc-map-home{transform:translate(-50%,-50%) scale(var(--counter-zoom,1));width:15px;height:15px;border-radius:3px;background:#374944;border:1px solid #c1cdb7;color:#e3e7d4;font-size:13px;opacity:.86}#npc-layer .npc-map-home:hover,#npc-layer .npc-map-home:focus-visible{opacity:1;z-index:11}

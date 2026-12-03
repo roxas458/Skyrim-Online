@@ -77,3 +77,7 @@ portrait-materials.js encapsulates SVG paint definitions, textures, and clipped 
 ## Dynamic Population (0.9.0)
 
 public/data/npcs/population.js adds stable generated roster and profession data. npcs.js indexes by id and home; npc-travel.js shares the same route interpolation for seasonal migration with longer visits and work schedules. Warehouse uses actual presence at daily rollover. npc-appearance.js generates stable cosmetic portraits from resident IDs; population-view.js handles pagination and profession summaries. Map UI culls local offscreen markers. Existing persisted NPC memory stays keyed by immutable IDs, no new migration.
+
+## Living Families (0.9.1)
+
+households.js indexes immutable adult family membership and reciprocal friends. npc-movement.js shares home anchors and derives free-time gathering destinations with existing continuous interpolation; travelling residents retain the travel model. Dialogue graph adds family/friend nodes, preserving all prior states. household-view.js displays read-only family dossiers and actual member presence; npc-map renders home markers at detailed zoom. Warehouse daily demand includes bounded extra household consumption; existing flow records without the new statistic render zero. No extra DB writes or migrations.

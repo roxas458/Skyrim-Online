@@ -24,7 +24,7 @@ export function npcAnchors(npc){return anchors.get(npc.id);}
 function socialPoint(npc,event){
  const p=anchors.get(event.anchor).leisure1,i=householdFor(npc.id).members.indexOf(npc);
  // Offsets point inward so all positions remain within the local radius.
- const center=location(npc.place),factor=.84+i*.035;
+ const center=location(npc.place),factor=event.kind==="friend"?(npc.id===event.anchor?.84:.96):.84+i*.035;
  return {x:center.x+(p.x-center.x)*factor,y:center.y+(p.y-center.y)*factor};
 }
 function localSocial(npc,t){

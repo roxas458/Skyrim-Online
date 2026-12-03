@@ -1,4 +1,5 @@
-import {npcMapEntries} from "../npc-movement.js";
+import {npcMapEntries,npcAnchors} from "../npc-movement.js";
+import {households} from "../households.js";
 // Reuse DOM nodes, update at 10 Hz. No NPC-specific network requests.
 export function createNpcMap({layer,terrain,now,enabled}){
  const nodes=new Map();
@@ -10,21 +11,24 @@ export function createNpcMap({layer,terrain,now,enabled}){
   layer.hidden=!active;
   if(!active)return;
   const bounds=layer.getBoundingClientRect(),width=document.documentElement.clientWidth,height=document.documentElement.clientHeight;
-  const entries=npcMapEntries(time,zoom).filter(e=>{if(e.kind==="cluster"||e.travelling)return true;const x=bounds.left+bounds.width*e.position.x/100,y=bounds.top+bounds.height*e.position.y/100;return x>=-100&&x<=width+100&&y>=-100&&y<=height+100;}),wanted=new Set(entries.map(e=>e.id));
+  const homes=zoom>=8?households.map(h=>({kind:"household",id:h.id,name:h.name,position:npcAnchors(h.members[0]).home})):[];
+  const entries=[...homes,...npcMapEntries(time,zoom)].filter(e=>{if(e.kind==="cluster"||e.travelling)return true;const x=bounds.left+bounds.width*e.position.x/100,y=bounds.top+bounds.height*e.position.y/100;return x>=-100&&x<=width+100&&y>=-100&&y<=height+100;}),wanted=new Set(entries.map(e=>e.id));
   for(const [id,node] of nodes)if(!wanted.has(id)){node.remove();nodes.delete(id);}
   for(const entry of entries){
    let node=nodes.get(entry.id);
    if(!node){
     node=document.createElement("button");node.type="button";
-    node.className=entry.kind==="cluster"?"npc-map-cluster":"npc-map-person";
-    node.dataset.do=entry.kind==="cluster"?"npc-focus:"+entry.place:"npc-map:"+entry.id;
+    node.className=entry.kind==="cluster"?"npc-map-cluster":entry.kind==="household"?"npc-map-home":"npc-map-person";
+    node.dataset.do=entry.kind==="cluster"?"npc-focus:"+entry.place:entry.kind==="household"?"household:"+entry.id:"npc-map:"+entry.id;
     const mark=document.createElement("i");mark.setAttribute("aria-hidden","true");node.append(mark);
     const label=document.createElement("span");node.append(label);
     layer.append(node);nodes.set(entry.id,node);
    }
    const [mark,label]=node.children;
    node.style.left=entry.position.x+"%";node.style.top=entry.position.y+"%";
-   if(entry.kind==="cluster"){
+   if(entry.kind==="household"){
+    mark.textContent="⌂";label.textContent=entry.name;node.setAttribute("aria-label","Домохозяйство: "+entry.name);
+   }else if(entry.kind==="cluster"){
     mark.textContent=String(entry.count);
     label.textContent=entry.name+" · "+entry.count+"/"+entry.total;
     node.classList.toggle("quiet",entry.count===0);
