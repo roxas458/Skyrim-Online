@@ -1,0 +1,6 @@
+import {lifeProfile,interests,npcMood,acquaintanceSummary} from "../npc-life.js";
+export function npcLifePanel(hero,npc,motion,now,progress,esc){
+ const p=lifeProfile(npc),m=npcMood(npc,now,motion,progress),a=acquaintanceSummary(hero,npc);
+ const labels={help:"Выполнена просьба",promise:"Принята просьба",talk:"Разговор"};
+ return '<section class="npc-life-panel"><h3>Личность и повседневность</h3><div class="npc-life-grid"><div><small>Характер</small><b>'+esc(p.personality)+'</b></div><div><small>Настроение</small><b>'+esc(m.name)+'</b><small>'+esc(m.reason)+'</small></div><div><small>Интересы</small><b>'+esc(p.interests.map(i=>interests[i].name).join(" · "))+'</b></div><div><small>Цель</small><b>'+esc(a.trust>=5?p.goal:"Откроется при доверии 5")+'</b></div></div><h4>Память о знакомстве</h4><p>Дней знакомства: '+a.meetings+' · '+(a.helped?"Помнит оказанную помощь":"Совместных поручений пока нет")+'</p>'+(a.history.length?'<div class="npc-life-history">'+a.history.slice(-5).reverse().map(x=>'<div class="row"><span>'+esc(labels[x.kind]||"Встреча")+'</span><small>'+esc(x.topic||"")+' · день '+x.day+'</small></div>').join("")+'</div>':'<p class="subtle">История пополняется при разговорах и выполнении просьб.</p>')+'</section>';
+}

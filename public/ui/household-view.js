@@ -1,10 +1,11 @@
+import {relationStrength} from "../npc-life.js";
 import {householdFor,householdById,householdPresence,relationsFor} from "../households.js";
 import {npcMotion,npcsPresent} from "../npc-movement.js";
 import {roles} from "../npcs.js";
 import {location} from "../world.js";
 export function familyPanel(npc,time,esc,btn){
  const home=householdFor(npc.id);if(!home)return "";
- const rows=relationsFor(npc).map(({npc:n,kind})=>{const m=npcMotion(n,time);return '<div class="household-member"><div><b>'+esc(n.name)+'</b><small>'+esc(kind)+' · '+esc(m.place?location(m.place).name:"В дороге")+'</small></div>'+btn("Сведения","npc-map:"+n.id)+'</div>';}).join("");
+ const rows=relationsFor(npc).map(({npc:n,kind})=>{const m=npcMotion(n,time),bond=relationStrength(npc,n,kind,time,npcMotion);return '<div class="household-member"><div><b>'+esc(n.name)+'</b><small>'+esc(bond.label)+' · '+bond.meetings+' встреч за 14 дней</small><small>'+esc(kind)+' · '+esc(m.place?location(m.place).name:"В дороге")+'</small></div>'+btn("Сведения","npc-map:"+n.id)+'</div>';}).join("");
  return '<section class="household-panel"><h3>Семья и знакомые</h3><div class="row"><span>'+esc(home.name)+'</span>'+btn("Домохозяйство","household:"+home.id)+'</div>'+rows+'</section>';
 }
 export function householdSummary(place,s,esc,btn){

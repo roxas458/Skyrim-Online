@@ -1,3 +1,4 @@
+import {lifeProfile,interests,temperamentFor} from "./npc-life.js";
 import {personalities,roleDialogue,localStories,individualDialogue} from "./data/npcs/dialogue.js";
 import {city,location,holdReputation} from "./world.js";
 import {skillValue} from "./character.js";
@@ -7,12 +8,8 @@ import {householdFor,friendFor} from "./households.js";
 import {eventAt} from "./world-events.js";
 import {npcMotion} from "./npc-movement.js";
 import {rumoursAt,rumourText} from "./rumours.js";
-export const DIALOGUE_NODES=Object.freeze(["root","profession","advice","local","story","values","helpful","independent","trust","reputation","speech","task","family","friend","news","rumours","recognition"]);
-const temperamentKeys=Object.keys(personalities);
-export function personalityFor(npc){
- const hash=[...npc.id].reduce((n,c)=>(n*31+c.charCodeAt(0))>>>0,0);
- return personalities[individualDialogue[npc.id]?.personality||temperamentKeys[hash%temperamentKeys.length]];
-}
+export const DIALOGUE_NODES=Object.freeze(["root","profession","advice","local","story","values","helpful","independent","trust","reputation","speech","task","family","friend","news","rumours","recognition","interests","plans"]);
+export const personalityFor=temperamentFor;
 export function dialogueState(hero,npc){
  const old=memoryFor(hero,npc.id).dialogue||{};
  return {node:DIALOGUE_NODES.includes(old.node)?old.node:"root",stance:["helpful","independent"].includes(old.stance)?old.stance:null,clue:localStories[npc.place]?.[1]===old.clue?old.clue:null,seen:Array.isArray(old.seen)?old.seen.filter(n=>DIALOGUE_NODES.includes(n)).slice(-12):[]};
@@ -31,6 +28,7 @@ export function dialogueView(hero,npc,now=Date.now()){
    add("trust","Можем поговорить откровенно?","trust",m.trust<5?"Доверие 5":null);
    add("reputation","Что говорят о моих заслугах?","reputation",rep<5?"Репутация владения 5":null);
    add("speech","Поделись особым советом","speech",speech<30?"Красноречие 30":null);
+   add("interests","Чем увлекаешься?","interests");add("plans","О чём мечтаешь?","plans",m.trust<5?"Доверие 5":null);
    add("news","Что нового в поселении?","news");
    add("rumours","Какие вести из других владений?","rumours");
    if(m.meetings>0)add("recognition","Помнишь нашу прошлую встречу?","recognition");
@@ -53,6 +51,8 @@ export function dialogueView(hero,npc,now=Date.now()){
   case "news":{const place=npcMotion(npc,now).place;news=place?eventAt(place,now):null;line=news?news.news:"Пока всё спокойно. У каждого свои повседневные заботы.";break;}
   case "rumours":{const place=npcMotion(npc,now).place;rumour=place?rumoursAt(place,now)[0]||null:null;line=rumour?rumourText(rumour,now):"Пока не слышал свежих вестей от прибывших путников. Спроси позже, когда придут новые обозы.";break;}
   case "recognition":line=m.task==="done"?"Конечно. Помню, как ты помог с припасами, "+hero.name+".":m.task==="active"?"Помню нашу договорённость о припасах. Рад видеть тебя снова.":m.trust>=5?"Мы уже хорошо знакомы, "+hero.name+". "+p.patient:"Да, мы уже встречались. "+p.patient;break;
+  case "interests":line=lifeProfile(npc).interests.map(id=>interests[id].line).join(" ");break;
+  case "plans":line="У меня есть одна цель: "+lifeProfile(npc).goal.toLowerCase()+". Надеюсь, однажды получится.";break;
   case "task":line=npcReply(npc,m,"work");break;
  }
  if(state.node!=="root")add("back","Вернуться к темам разговора","root");

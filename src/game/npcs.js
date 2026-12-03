@@ -1,3 +1,4 @@
+import {rememberNpcAction} from "../../public/npc-life.js";
 import {currentLocation} from "../../public/world.js";
 import {npcById,memoryFor,npcTask,topics,worldDay} from "../../public/npcs.js";
 import {npcMotion} from "../../public/npc-movement.js";
@@ -43,6 +44,7 @@ export function npcAction(h,action,now){
    log(h,now,"Выполнена просьба: "+npc.name);
   }
  }
+ rememberNpcAction(m,t,now,t==="npc-dialogue"?m.dialogue.node:t==="npc-talk"?m.lastTopic:null);
  h.npcMemory||={};h.npcMemory[npc.id]=m;
  return h;
 }
