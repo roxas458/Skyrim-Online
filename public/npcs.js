@@ -5,6 +5,7 @@ import {localResidents,inhabitedLocations,localProfile} from "./location-develop
 import {villageResidents} from "./data/npcs/villages.js";
 import {travellerProfiles} from "./data/npcs/travellers.js";
 import {professions,generatedPopulation} from "./data/npcs/population.js";
+import {storyCharacters} from "./data/story-characters.js";
 // All dialogue and daily schedules are original adaptations; capital names reuse existing lore.
 export const roles={
  ...professions,
@@ -40,7 +41,7 @@ for(const [place,list] of Object.entries(villageResidents))for(const [id,name,ro
 for(const travel of travellerProfiles)add(travel.place,"traveller",travel.name,"resident","Окрестности поселения",{travel,bio:"Путешественник из родного поселения. "+travel.purpose+" — часть обычной жизни."});
 const places=[...cities.map(c=>c.id),...Object.keys(villageResidents)];
 for(const [i,place] of places.entries())residents.push(...generatedPopulation(place,i,i<cities.length));
-residents.push(...localResidents);
+residents.push(...localResidents,...storyCharacters);
 places.push(...inhabitedLocations.map(p=>p.id));
 export const npcs=Object.freeze(residents);
 const byId=new Map(npcs.map(n=>[n.id,n])),byPlace=new Map(places.map(p=>[p,Object.freeze(npcs.filter(n=>n.place===p))]));

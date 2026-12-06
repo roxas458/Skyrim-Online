@@ -21,6 +21,7 @@ export function storyAction(h,a,now){
  if(!q.branches.length||r.stage===2){const reward=storyRoute(q,r)||q;r.status="done";r.finished=now;h.gold+=reward.gold;h.xp+=reward.xp;log(h,now,"Завершено: "+q.title+" · "+reward.ending);}
  else {r.stage++;log(h,now,"Этап завершён: "+s.title);}
  h.storyProgress[q.id]=r;
+ if(r.status==="done"&&q.id==="forgotten-legacy"){const ally=r.route==="council"?"dragonbridge-archive-witness":"winterhold-archive-keeper";const memory={...memoryFor(h,ally)};memory.trust=Math.min(20,memory.trust+4);h.npcMemory[ally]=memory;}
  if(r.status==="done"&&q.next&&!h.storyProgress[q.next]){const next=storyById(q.next);if(next&&storyUnlocked(h,next)){h.storyProgress[next.id]={status:"active",stage:0,route:null,started:now,history:[]};log(h,now,"Принято: "+next.title);}}
  return h;
 }

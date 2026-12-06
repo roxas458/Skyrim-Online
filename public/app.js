@@ -9,6 +9,7 @@ import {boundaryMarkup} from "./hold-boundaries.js";
 import {followerDirectory} from "./ui/follower-view.js";
 import {storyById} from "./story-quests.js";
 import {storyDirectory,storyMarkup} from "./ui/story-view.js";
+import {campaignMarkup} from "./ui/campaign-view.js";
 import {loreAtlas,regionLoreMarkup} from "./ui/regional-lore-view.js";
 import {encounterDirectory,encounterMarkup,createRoadEncounterMap} from "./ui/road-encounter-view.js";
 import {encounterById,nearbyRoadEncounters,encounterRecord} from "./road-encounters.js";
@@ -461,6 +462,7 @@ function updateRace(id){
  for(const card of document.querySelectorAll("[data-race]")){const selected=Number(card.dataset.race)===id;card.classList.toggle("chosen",selected);card.setAttribute("aria-pressed",String(selected));}
 }
 function show(key){dialog=key;
+ if(key==="main-campaign"){if(!h())return notify("Сначала создай персонажа.",true);return shell("Эхо забытых",campaignMarkup(h(),esc,btn),"Основная история");}
  if(key==="prologue")return shell("Пленник без имени",prologueMarkup(newPrologue,esc),"Пролог");
  if(key==="register"&&!validPrologue(newPrologue)){newPrologue=initialPrologue();return show("prologue");}
  if(key==="lore-atlas"||key.startsWith("lore-region:")){if(!h())return notify("Сначала создай персонажа.",true);return shell("История Тамриэля",key==="lore-atlas"?loreAtlas(h(),now(),esc,btn):regionLoreMarkup(h(),key.slice(12),now(),esc,btn),"Хроники");}
@@ -577,7 +579,7 @@ async function dispatch(key) {
   const [type,id,item,quantity]=key.split(":");await action(type,{id,...(item===undefined?{}:{item,quantity:Number(quantity)})});return show("followers-directory");
  }
  if(key==="lore-atlas"||key.startsWith("lore-region:"))return show(key);
- if(key==="story-directory"||key.startsWith("story-info:"))return show(key);
+ if(key==="main-campaign"||key==="story-directory"||key.startsWith("story-info:"))return show(key);
  if(key.startsWith("story-start:")||key.startsWith("story-advance:")){
   const [type,quest,stage,choice]=key.split(":");
   await action(type,{quest,...(stage===undefined?{}:{stage:Number(stage)}),...(choice===undefined?{}:{choice})});

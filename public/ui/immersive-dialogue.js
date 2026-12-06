@@ -1,4 +1,5 @@
 import {dialogueView} from "../dialogue.js";
+import {campaignReply} from "../campaign.js";
 import {storyQuests,storyRecord,storyStage,storyUnlocked} from "../story-quests.js";
 import {memoryFor,npcReply,npcTask,roles,topics} from "../npcs.js";
 import {availableCount} from "../settlements.js";
@@ -20,6 +21,7 @@ export function conversationMarkup(hero,npc,motion,now,esc,mode="main",war=null)
   line=provinceDialogue(war,npc,motion)||"Пока у меня нет свежих вестей.";
   add("Местные дела","civil-war-local:"+motion.place);add("Вернуться к темам разговора","npc:"+id);
  }else{
+  if(v.state.node==="root")line=campaignReply(hero,npc)||line;
   for(const q of storyQuests.filter(q=>q.main&&storyUnlocked(hero,q))){const r=storyRecord(hero,q);if((r?storyStage(q,r):q.first)?.npc===id)add("Основная история · "+q.title,"story-info:"+q.id);}
   for(const o of v.choices)add(o.label,"npc-dialogue:"+id+":"+o.id,o.locked);
   if(v.news)add("Узнать о событии: "+v.news.title,"events:"+v.news.place);

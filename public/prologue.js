@@ -1,4 +1,4 @@
-export const MAIN_STORY=Object.freeze(["forgotten-letter","forgotten-archives","forgotten-accord"]);
+export const MAIN_STORY=Object.freeze(["forgotten-letter","forgotten-archives","forgotten-accord","forgotten-witness","forgotten-sanctum","forgotten-legacy"]);
 export const backgrounds=Object.freeze({
  traveler:{name:"Странник",description:"Ты искал место, где можно начать новую жизнь.",extra:{bread:2,apple:1}},
  scholar:{name:"Ученик писца",description:"Ты путешествовал в поисках старых записей.",extra:{magickaPotion:1,linen:1}},
