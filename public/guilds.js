@@ -13,7 +13,7 @@ export function guildJoinStatus(h,g,now){
  if(!g||!h)return "Организация не найдена";
  if(guildRecord(h,g.id))return "Уже состоит";
  const rival=rivalGuild(g.id);
- if(rival&&guildRecord(h,rival))return "Состоит в другой стороне";
+ if(rival&&(guildRecord(h,rival)||h.faction===guildById(rival)?.name))return "Состоит в другой стороне";
  if(justiceRecord(h,g.city).bounty)return "Сначала урегулируй штраф";
  if(!atGuildDesk(h,g.id,now))return "Подойди к столу в штаб-квартире";
  return null;

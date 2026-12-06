@@ -13,7 +13,7 @@ import {loreById} from "../public/books.js";
 const read=p=>readFileSync(new URL("../"+p,import.meta.url),"utf8");
 test("Alpha II version matches package, lock, title, and release manifest",()=>{
  const pkg=JSON.parse(read("package.json")),lock=JSON.parse(read("package-lock.json"));
- assert.equal(GAME_VERSION,"0.30.0");assert.equal(pkg.version,GAME_VERSION);assert.equal(lock.version,GAME_VERSION);assert.equal(lock.packages[""].version,GAME_VERSION);
+ assert.match(GAME_VERSION,/^0\.(?:3[0-9]|[4-9][0-9])\.\d+$/);assert.equal(pkg.version,GAME_VERSION);assert.equal(lock.version,GAME_VERSION);assert.equal(lock.packages[""].version,GAME_VERSION);
  assert.equal(releaseManifest.version,GAME_VERSION);assert.equal(releaseManifest.stage,GAME_STAGE);assert.ok(read("public/index.html").includes('id="title-version">'+GAME_VERSION));assert.ok(releaseMarkup(String,(n,k)=>n+":"+k).includes(GAME_STAGE));
 });
 test("Alpha II content references are unique and resolve across world, NPC, settlement and story systems",()=>{

@@ -1,5 +1,6 @@
 import {advanceHeroClock} from "./game/hero-clock.js";
 import {releaseManifest} from "../public/release.js";
+import {civilWarSnapshot,civilWarAction} from "./game/civil-war-store.js";
 import {roadEncounters} from "../public/road-encounters.js";
 import {sharedPopulationSnapshot,usesSharedEncounter,sharedEnemyAction} from "./game/enemy-encounter-store.js";
 import {roadEncounterSnapshot,sharedEncounterAction} from "./game/road-encounter-store.js";
@@ -141,13 +142,14 @@ export async function snapshot(req, db, touch = true, attempt = 0) {
       "SELECT id,name,place,message,time FROM chat ORDER BY id DESC LIMIT 24",
     ).all()
   ).results.reverse();
-  const [coop,roadProgress,market]=await Promise.all([coopSnapshot(db,row,now,visitors),roadEncounterSnapshot(db,row,now),readMarket(db,hero,now)]);
-  return { hero, heroRevision, visitors, chat, coop, roadEncounters:roadProgress, enemyPopulation:await sharedPopulationSnapshot(db,hero,now,visitors,row?.id), now, wildlife:{nearby:nearbyWildlife(hero,now),encounter:wildlifeEncounter(hero,now)}, calendar:calendarAt(now), climate:regionalClimate(now,hero?worldPosition(hero,now):null), market };
+  const [coop,roadProgress,market,civilWar]=await Promise.all([coopSnapshot(db,row,now,visitors),roadEncounterSnapshot(db,row,now),readMarket(db,hero,now),civilWarSnapshot(db,now)]);
+  return { hero, heroRevision, visitors, chat, coop, civilWar, roadEncounters:roadProgress, enemyPopulation:await sharedPopulationSnapshot(db,hero,now,visitors,row?.id), now, wildlife:{nearby:nearbyWildlife(hero,now),encounter:wildlifeEncounter(hero,now)}, calendar:calendarAt(now), climate:regionalClimate(now,hero?worldPosition(hero,now):null), market };
 }
 export async function api(req, db) {
   try {
     const url = new URL(req.url),
       now = Date.now();
+    if(req.method==="GET"&&url.pathname==="/api/civil-war")return json(await civilWarSnapshot(db,now));
     if(req.method==="GET"&&url.pathname==="/api/version")return json(releaseManifest);
     if(req.method==="GET"&&url.pathname==="/api/settlements")return json(await settlementDirectory(db,now));
     if(req.method==="GET"&&url.pathname==="/api/settlement-life"){const data=await settlementLife(db,url.searchParams.get("place"),now);check(data,"Поселение не найдено.",404);return json(data);}
@@ -250,6 +252,7 @@ export async function api(req, db) {
       return json({ ok: true }, 200, { "set-cookie": cookie(req, "", 0) });
     }
     if (url.pathname === "/api/road-encounter") return json(await sharedEncounterAction(db,row,b,now));
+    if (url.pathname === "/api/civil-war") return json(await civilWarAction(db,row,b,now));
     if (url.pathname === "/api/coop") return json(await coopAction(db,row,b,now));
     if (url.pathname === "/api/action") {
       check(typeof b.type==="string"&&b.type.length>0&&b.type.length<=80,"Неизвестное действие.");

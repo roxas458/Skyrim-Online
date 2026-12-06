@@ -1,4 +1,6 @@
 import {localProfile} from "../location-development.js";
+import {holdControl} from "../civil-war.js";
+import {warHoldMarkup} from "./civil-war-view.js";
 import {buildingsAt} from "../interiors.js";
 import {atlasMatches} from "../atlas-detail.js";
 import {cities,city,worldPosition,walkingSeconds,formatTravel,currentLocation,location} from "../world.js";
@@ -22,7 +24,7 @@ function renderMap() {
       ).length;
       return (
         '<button class="pin ' +
-        (p.id === selected ? "active" : "") +
+        (p.id === selected ? "active" : "") + (state.civilWar?.holds?.[p.id]?" war-"+holdControl(state.civilWar.holds[p.id].score):"") +
         '" style="left:' +
         p.x +
         "%;top:" +
@@ -85,6 +87,7 @@ function renderMap() {
     action +
     "</button></div>";
   if(psite){renderSitePanel(psite,hero);if(localProfile(psite.id))$("#location .locbody").insertAdjacentHTML("beforeend",'<div class="dlg-actions">'+btn("Сведения о месте","site-info:"+psite.id)+(buildingsAt(psite.id).length?btn("Помещения","buildings:"+psite.id):"")+'</div>');}
+  if(state.civilWar?.holds?.[c.id])$("#location .locbody").insertAdjacentHTML("beforeend",warHoldMarkup(state.civilWar,c.id,esc,btn));
   const population=npcsAt(selected).length;
   if(population)$("#location .locbody").insertAdjacentHTML("beforeend",'<div class="dlg-actions">'+btn("Жители на карте · "+population,"npc-focus:"+selected,"outline","profile")+btn("Жизнь поселения","settlement:"+selected)+btn("Здания","buildings:"+selected)+(city(selected)?btn("История владения","lore-region:"+selected):"")+"</div>");
   $("#location").insertAdjacentHTML("afterbegin",'<button class="panel-close" data-do="close-location" aria-label="Закрыть сведения">×</button>');

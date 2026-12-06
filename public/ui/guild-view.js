@@ -6,7 +6,7 @@ const emblem=g=>'<div class="guild-emblem" style="--guild-color:'+g.color+'" ari
 export function guildDirectory(h,now,esc,btn){
  const count=guilds.filter(g=>guildRecord(h,g.id)).length;
  const active=guilds.filter(g=>guildRecord(h,g.id)?.active);
- return '<div class="guild-panel"><header class="guild-title"><small>ОРГАНИЗАЦИИ СКАЙРИМА</small><h3>Гильдии и фракции</h3><p>Членство: '+count+'/5 · Активные задания: '+active.length+'</p></header>'+guilds.map(g=>{
+ return '<div class="guild-panel"><header class="guild-title"><small>ОРГАНИЗАЦИИ СКАЙРИМА</small><h3>Гильдии и фракции</h3><p>Членство: '+count+'/5 · Активные задания: '+active.length+'</p></header>'+btn("Гражданская война","civil-war")+guilds.map(g=>{
  const r=guildRecord(h,g.id);return '<article class="guild-card">'+emblem(g)+'<div class="guild-card-body"><b>'+esc(g.name)+'</b><small>'+esc(g.hq)+' · '+esc(city(g.city).name)+'</small><small>'+esc(guildRank(h,g))+(r?' · Главы '+r.completed+'/3 · Репутация '+r.reputation:"")+'</small></div>'+btn("Подробнее","guild-info:"+g.id)+'</article>';
  }).join("")+(h.faction&&!guilds.some(g=>g.name===h.faction)?'<p>Прежняя принадлежность: '+esc(h.faction)+'. Для этой организации пока нет отдельной сюжетной линии.</p>':"")+'<p class="subtle">Можно вступать в несколько гильдий. Две стороны гражданского конфликта взаимоисключающие.</p></div>';
 }

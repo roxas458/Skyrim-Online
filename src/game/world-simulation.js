@@ -2,6 +2,7 @@ import {cities} from "../../public/world.js";
 import {settlementIds,developmentState} from "../../public/development.js";
 import {calendarAt} from "../../public/world-calendar.js";
 import {ensureWarehouse} from "./market-store.js";
+import {readCivilWar} from "./civil-war-store.js";
 const cache=new WeakMap();
 // Cache only a completed day or an in-flight job; the persisted city revisions are the authority.
 // Independent worker instances may race safely using the warehouse compare-and-swap.
@@ -13,6 +14,7 @@ export async function advanceWorld(db,now){
   const rows=(await db.prepare("SELECT place,day FROM market_warehouse").bind().all()).results;
   const last=new Map(rows.map(r=>[r.place,r.day]));
   for(const place of settlementIds)if(!(last.get(place)>=day))await ensureWarehouse(db,place,day);
+  await readCivilWar(db,now);
   return {day,cities:cities.length};
  })();
  const job={day,promise};cache.set(db,job);

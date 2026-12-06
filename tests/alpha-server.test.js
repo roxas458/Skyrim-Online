@@ -40,7 +40,7 @@ test("real HTTP and WebSocket server persists two-player party across restart",{
  const dir=await mkdtemp(join(tmpdir(),"skyrim-alpha-")),db=join(dir,"world.sqlite");let server;
  try{
   server=await start(db);let base=server.base;
-  const html=await fetch(base,{signal:AbortSignal.timeout(10000)});assert.equal(html.status,200);assert.ok((await html.text()).includes("0.30.0"));
+  const html=await fetch(base,{signal:AbortSignal.timeout(10000)});assert.equal(html.status,200);assert.ok((await html.text()).includes(releaseManifest.version));
   assert.deepEqual((await call(base,"version")).data,releaseManifest);
   const a=(await call(base,"register","",{name:"Альва",race:0,password:"alpha-test-password-a"})).cookie;
   const b=(await call(base,"register","",{name:"Бренна",race:1,password:"alpha-test-password-b"})).cookie;

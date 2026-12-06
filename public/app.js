@@ -91,6 +91,7 @@ import {
 import { icon, emblem } from "./icons.js";
 import {GAME_VERSION,GAME_STAGE,DEFAULT_SETTINGS,loadSettings,saveSettings} from "./title.js";
 import {releaseMarkup} from "./ui/release-view.js";
+import {civilWarMarkup} from "./ui/civil-war-view.js";
 import {inventoryCategories,inventoryItems,itemWeight,totalWeight,inventoryAction,canDiscard} from "./inventory.js";
 import {itemArt} from "./item-art.js";
 import {sites,site,siteTypes,guardianNames,siteCooldown} from "./locations.js";
@@ -509,6 +510,7 @@ function apply(next,token=snapshotGate.token()) {
   if(prev?.name!==next.hero?.name){journalState=defaultJournalState();magicUI=defaultMagicState();selectedSkill="restoration";selectedPerk=null;if(!next.hero)setCross(false);}
   const roadChanged=JSON.stringify(state.roadEncounters)!==JSON.stringify(next.roadEncounters);
   const coopChanged=JSON.stringify(state.coop)!==JSON.stringify(next.coop);
+  const warChanged=state.civilWar?.revision!==next.civilWar?.revision;
   state = next;
   if(prev?.name!==next.hero?.name){lastWildlifeEncounter=null;lastWildlifeNotice=-Infinity;lastRoadNotice=null;}
   const encounter=next.wildlife?.encounter;
@@ -526,7 +528,7 @@ function apply(next,token=snapshotGate.token()) {
     notify(destination?"Прибытие в "+destination.name:"Путь завершён");
   }
   renderHeader();
-  if (changed || peers || arrived) {
+  if (changed || peers || arrived || warChanged) {
     renderMap();
     if (page !== "atlas" && (page!=="inventory"||changed)) other();
   }
@@ -548,6 +550,8 @@ async function action(type, extra = {}) {
   await refresh();
 }
 async function dispatch(key) {
+ if(key==="civil-war"||key.startsWith("civil-war:")){const data=await request("civil-war");dialog=key;return shell("Гражданская война",civilWarMarkup(h(),data,key.split(":")[1],now(),esc,btn),"Кампания Скайрима");}
+ if(key.startsWith("civil-war-mission:")){const [,hold,mission]=key.split(":");await request("civil-war",{type:"mission",hold,mission});await refresh();return dispatch("civil-war:"+hold);}
  if(key.startsWith("enemy-claim:")){await action("combat-shared-claim",{enemy:key.slice(12)});return show("combat");}
  if(key.startsWith("enemy-challenge:")){await action("combat-enemy-start",{enemy:key.slice(16)});return show("combat");}
  if(key==="enemy-room"||key==="enemy-directory"||key.startsWith("enemy-site:"))return show(key);
