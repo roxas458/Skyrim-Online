@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import {npcs,npcById,npcSchedule} from "../public/npcs.js";
 import {npcMotion,npcAnchors,npcMapEntries,NPC_WALK_SPEED,NPC_DETAIL_ZOOM} from "../public/npc-movement.js";
 import {location,distance,validPoint} from "../public/world.js";
-import {npcMapDialog} from "../public/ui/npc-view.js";
+import {npcMapDialog,npcDialog} from "../public/ui/npc-view.js";
 import {createHero,act} from "../src/game.js";
 const H=60000,DAY=24*H,npc=npcById("whiterun-merchant");
 test("all NPC anchors and motion stay in valid local settlement bounds",()=>{
@@ -47,5 +47,5 @@ test("remote map inspection is read only; local conversation is still authoritat
  const ctx={hero,now:()=>12*H,esc:String,btn:(label,key)=>label+":"+key,shell:(title,body)=>{html=title+body;},notify:()=>{throw Error("unexpected notification")}};
  npcMapDialog("riften-merchant",ctx);assert.ok(html.includes("locate:riften"));assert.ok(!html.includes("npc-talk:"));
  assert.throws(()=>act(hero,{type:"npc-talk",npc:"riften-merchant",topic:"greeting"},12*H));
- npcMapDialog(npc.id,ctx);assert.ok(html.includes("npc-approach:"+npc.id));assert.ok(!html.includes("npc-talk:"));hero.position={...npcMotion(npc,12*H).position};npcMapDialog(npc.id,ctx);assert.ok(html.includes("npc-talk:"+npc.id));assert.throws(()=>act(hero,{type:"npc-talk",npc:npc.id,topic:"greeting"},22*H));
+ npcMapDialog(npc.id,ctx);assert.ok(html.includes("npc-approach:"+npc.id));assert.ok(!html.includes("npc-talk:"));hero.position={...npcMotion(npc,12*H).position};npcMapDialog(npc.id,ctx);assert.ok(html.includes("npc-dialogue:"+npc.id));assert.ok(html.includes("npc-quick-view:"+npc.id));npcDialog("npc-quick-view:"+npc.id,ctx);assert.ok(html.includes("npc-talk:"+npc.id));assert.throws(()=>act(hero,{type:"npc-talk",npc:npc.id,topic:"greeting"},22*H));
 });

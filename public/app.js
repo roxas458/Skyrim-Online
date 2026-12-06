@@ -40,6 +40,7 @@ import {npcAnchors} from "./npc-movement.js";
 import {creatorMarkup,renderCreator,creatorClick,creatorChange,creatorAppearance} from "./ui/creator.js";
 import {createMapView} from "./ui/map-view.js";
 import {npcDialog,npcMapDialog} from "./ui/npc-view.js";
+import {bindConversationKeys} from "./ui/immersive-dialogue.js";
 import {settlementDialog} from "./ui/settlement-view.js";
 import {communityDirectoryMarkup} from "./ui/community-view.js";
 import {developmentMarkup} from "./ui/development-view.js";
@@ -369,7 +370,9 @@ function go(next) {
   renderVitals();
 }
 function shell(title, body, kicker = "Скайрим Онлайн") {
-  $("#modal").classList.remove("creator-modal");
+  const modal=$("#modal"),immersive=body.startsWith('<section class="immersive-conversation"');
+  modal.classList.remove("creator-modal");modal.classList.toggle("conversation-modal",immersive);
+  modal.setAttribute("aria-label",title);
   $("#dialog-content").innerHTML =
     '<div class="kicker">' +
     esc(kicker) +
@@ -380,7 +383,8 @@ function shell(title, body, kicker = "Скайрим Онлайн") {
     "</button></div>" +
     body +
     '<p class="dialog-notice" id="dialog-notice" role="status" hidden></p><p class="error" id="form-error" role="alert"></p>';
-  if (!$("#modal").open) $("#modal").showModal();
+  if (!modal.open) modal.showModal();
+  if(immersive){const first=modal.querySelector(".conversation-option:not(:disabled)");first?.focus({preventScroll:true});}
 }
 function close() {
   dialog = "";
@@ -487,7 +491,7 @@ function show(key){dialog=key;
   if(key==="craft-directory")return shell("Ремесленные станции",craftingDirectory(h(),now(),esc,btn),"Ремесло");
   const station=stationById(key.slice(9));if(!station)return;
   return shell(station.name,craftingMarkup(h(),station.id,now(),esc,btn),"Ремесло");
- }if(key==="wildlife")return shell("Бестиарий Скайрима",wildlifeDirectory(h(),now(),state.wildlife?.nearby||[],esc,btn),"Дикая природа");if(key==="combat"){if(!h())return notify("Сначала создай персонажа.",true);return shell(h().combat?.kind==="enemy"?"Игровая встреча":"Учебные испытания",combatMarkup(h(),state.visitors,now(),esc,btn,state.enemyPopulation?.active),"Боевые навыки");}if(key==="world-events"||key.startsWith("events:"))return eventDialog(key,{hero:h(),now,esc,btn,shell,notify});if(key.startsWith("household:")||key.startsWith("households:"))return householdDialog(key,{now,esc,btn,shell,notify});if(key==="register"||key==="appearance"){if(key==="appearance"&&!h())return notify("Сначала создай персонажа.",true);shell(key==="appearance"?"Внешность":"Создание персонажа",creatorMarkup(key==="appearance"?h():null),"Персонаж");$("#modal").classList.add("creator-modal");renderCreator($("#modal"),esc);return;}if(key==="survival"){if(!h())return notify("Сначала создай персонажа.",true);return survivalDialog(h(),{now,esc,btn,shell});}if(key==="caravan-directory"||key.startsWith("caravan:"))return caravanDialog(key,{now,esc,btn,shell,notify});if(key.startsWith("settlement:"))return settlementDialog(key.slice(11),{hero:h(),now,esc,btn,shell,notify,market:state.market,civilWar:state.civilWar});if(key.startsWith("npc-map:"))return npcMapDialog(key.slice(8),{hero:h(),now,esc,btn,shell,notify,show,roadProgress:state.roadEncounters||[],civilWar:state.civilWar});if(key==="npc-list"||key.startsWith("npc-list:")||key.startsWith("npc:"))return npcDialog(key,{hero:h(),now,esc,btn,shell,notify,show,roadProgress:state.roadEncounters||[],civilWar:state.civilWar});return renderDialog(key,{hero:h(),selected,shell,esc,btn,show,notify,now,atCity,chatScope,chatBody,updateChat,raceDetails,raceGallery,directoryBody,activeShop,marketCategory,marketSearch,marketQuantity,marketItems,civilWar:state.civilWar});}
+ }if(key==="wildlife")return shell("Бестиарий Скайрима",wildlifeDirectory(h(),now(),state.wildlife?.nearby||[],esc,btn),"Дикая природа");if(key==="combat"){if(!h())return notify("Сначала создай персонажа.",true);return shell(h().combat?.kind==="enemy"?"Игровая встреча":"Учебные испытания",combatMarkup(h(),state.visitors,now(),esc,btn,state.enemyPopulation?.active),"Боевые навыки");}if(key==="world-events"||key.startsWith("events:"))return eventDialog(key,{hero:h(),now,esc,btn,shell,notify});if(key.startsWith("household:")||key.startsWith("households:"))return householdDialog(key,{now,esc,btn,shell,notify});if(key==="register"||key==="appearance"){if(key==="appearance"&&!h())return notify("Сначала создай персонажа.",true);shell(key==="appearance"?"Внешность":"Создание персонажа",creatorMarkup(key==="appearance"?h():null),"Персонаж");$("#modal").classList.add("creator-modal");renderCreator($("#modal"),esc);return;}if(key==="survival"){if(!h())return notify("Сначала создай персонажа.",true);return survivalDialog(h(),{now,esc,btn,shell});}if(key==="caravan-directory"||key.startsWith("caravan:"))return caravanDialog(key,{now,esc,btn,shell,notify});if(key.startsWith("settlement:"))return settlementDialog(key.slice(11),{hero:h(),now,esc,btn,shell,notify,market:state.market,civilWar:state.civilWar});if(key.startsWith("npc-map:"))return npcMapDialog(key.slice(8),{hero:h(),now,esc,btn,shell,notify,show,roadProgress:state.roadEncounters||[],civilWar:state.civilWar});if(key==="npc-list"||key.startsWith("npc-list:")||key.startsWith("npc:")||key.startsWith("npc-details:")||key.startsWith("npc-quick-view:")||key.startsWith("npc-province:"))return npcDialog(key,{hero:h(),now,esc,btn,shell,notify,show,roadProgress:state.roadEncounters||[],civilWar:state.civilWar});return renderDialog(key,{hero:h(),selected,shell,esc,btn,show,notify,now,atCity,chatScope,chatBody,updateChat,raceDetails,raceGallery,directoryBody,activeShop,marketCategory,marketSearch,marketQuantity,marketItems,civilWar:state.civilWar});}
 function updateChat() {
   if (dialog !== "chat") return;
   $("#who").textContent = state.visitors.length
@@ -732,8 +736,8 @@ async function dispatch(key) {
   if(key==="nearby-talk"){const e=nearbyResidents(hero,now(),TALK_RADIUS)[0];if(!e)return notify("Рядом нет свободного жителя.",true);return dispatch("npc-interact:"+e.npc.id);}
   if(key.startsWith("npc-interact:")){const id=key.slice(13),npc=npcById(id);if(!npc)return;const s=interactionState(hero,npc,now());if(hero.interior&&s.canApproach){await action("interior-npc",{npc:id});return;}if(!s.near)return show("npc-map:"+id);if(hero.interior&&interiorMoving(hero,now()))await action("interior-stop");if(hero.journey){if(hero.journey.end>now())await action("stop");else await refresh();}return show("npc-map:"+id);}
   if(key.startsWith("npc-approach:")){const id=key.slice(13);await action(hero.interior?"interior-npc":"approach-npc",{npc:id});close();go("atlas");locationOpen=false;syncLocationPanel();if(!h().interior)focusPoint(worldPosition(h(),now()),10);notify("Подходишь к жителю");return;}
-  if(key==="npc-list"||key.startsWith("npc-list:")||key.startsWith("npc:"))return show(key);
-  if(["npc-talk:","npc-accept:","npc-deliver:","npc-dialogue:"].some(prefix=>key.startsWith(prefix))){const [type,npc,topic]=key.split(":");await action(type,{npc,topic,choice:topic});show("npc:"+npc);if(type==="npc-deliver")notify("Просьба выполнена. Доверие выросло!");return;}
+  if(key==="npc-list"||key.startsWith("npc-list:")||key.startsWith("npc:")||key.startsWith("npc-details:")||key.startsWith("npc-quick-view:")||key.startsWith("npc-province:"))return show(key);
+  if(["npc-talk:","npc-accept:","npc-deliver:","npc-dialogue:"].some(prefix=>key.startsWith(prefix))){const [type,npc,topic]=key.split(":");await action(type,{npc,topic,choice:topic});show((type==="npc-talk"?"npc-quick-view:":"npc:")+npc);if(type==="npc-deliver")notify("Просьба выполнена. Доверие выросло!");return;}
   if(key.startsWith("favorite:")){await action("favorite",{item:key.slice(9)});redrawInventory();return;}
   if(key.startsWith("discard:")){const id=key.slice(8);if(!canDiscard(hero,id))return notify("Сначала сними предмет.",true);shell("Бросить предмет?", "<p>"+esc(itemName(id))+" × 1. Предмет будет удалён из сумки.</p><div class=\"dlg-actions\">"+btn("Бросить","discard-confirm:"+id,"btn")+btn("Отмена","close")+"</div>","Инвентарь");return;}
   if(key.startsWith("discard-confirm:")){await action("discard",{item:key.slice(16)});close();redrawInventory();return;}
@@ -911,7 +915,8 @@ document.addEventListener("change", (e) => {
   if(e.target.id==="market-category"){marketCategory=e.target.value;updateMarketResults();}
   if(e.target.id==="trade-quantity")marketQuantity=Number(e.target.value);
 });
-$("#modal").addEventListener("close", () => {if(!$("#modal").open){dialog="";$("#modal").classList.remove("creator-modal");}});
+bindConversationKeys($("#modal"),close);
+$("#modal").addEventListener("close", () => {if(!$("#modal").open){dialog="";$("#modal").classList.remove("creator-modal","conversation-modal");}});
 $("#modal").addEventListener("click", (e) => {
   if (e.target === $("#modal")) close();
 });

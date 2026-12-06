@@ -1,0 +1,32 @@
+/* Skyrim-inspired original dialogue overlay: actual world visible behind native modal. */
+#modal.conversation-modal:not(.creator-modal):not(:has(.lore-reader)){position:fixed;inset:0;margin:0;width:100vw;max-width:none;height:100dvh;max-height:none;padding:0;border:0;background:transparent;box-shadow:none;overflow:hidden;color:#edece7}
+#modal.conversation-modal::backdrop{background:#070a0c99;backdrop-filter:blur(2px)}
+#modal.conversation-modal:not(.creator-modal):not(:has(.lore-reader)) #dialog-content{padding:0;height:100%;position:relative;overflow:hidden}
+#modal.conversation-modal #dialog-content>.kicker,#modal.conversation-modal #dialog-content>.dlg-title{display:none}
+.immersive-conversation{position:absolute;inset:0;isolation:isolate;display:grid;grid-template-columns: minmax(0,44%) minmax(0,56%);grid-template-rows:minmax(0,1fr) auto auto;align-items:center;padding:clamp(24px,6vw,88px);padding-top:clamp(24px,8vh,80px);gap:18px;color:#edece7;font-family:"Arial Narrow","Roboto Condensed","Segoe UI",sans-serif;text-shadow:0 2px 6px #000,0 0 15px #000}
+.conversation-scene{position:absolute;inset:0;z-index:-1;background:linear-gradient(90deg,#090b0e22,#080b10b8 52%,#090b0edb),linear-gradient(0deg,#080b10ed,transparent 34%),var(--conversation-scene) center/cover no-repeat;opacity:.85;pointer-events:none}
+.conversation-character{align-self:center;justify-self:end;text-align:right;width:100%;padding-right:clamp(10px,2vw,28px);display:flex;flex-direction:column;align-items:flex-end;gap:6px;min-width:0}
+.conversation-character h2{font-size:clamp(18px,2.4vw,30px);font-weight:500;line-height:1.2;margin:0;overflow-wrap:anywhere}
+.conversation-character small{font-size:11px;color:#b9b7ac;letter-spacing:1.3px;text-transform:uppercase}
+.conversation-portrait{display:flex;justify-content:center;align-items:center;align-self:center;width:min(100%,290px);height:min(32vh,300px);margin:0 auto 15px;overflow:hidden;filter:drop-shadow(0 8px 18px #000b)}
+.conversation-portrait .npc-portrait.large{width:100%;flex-basis:100%;height:100%;border:0;background:transparent;overflow:visible}
+.conversation-portrait .npc-portrait.large .hero-avatar{width:100%;height:100%;margin:0;object-fit:contain}
+.conversation-portrait .npc-seal.large{flex-basis:90px;height:110px;border:1px solid #d5cfbd55;background:#15191cb3;font-size:54px}
+.conversation-menu{position:relative;border-left:1px solid #d4d0c373;min-width:0;max-height:min(65vh,620px);display:flex;flex-direction:column;gap:7px;padding-left:clamp(16px,2vw,28px)}
+.conversation-menu-label{font-size:10px;letter-spacing:2px;color:#c0bdb3;padding:4px 8px}
+.conversation-options{display:flex;flex-direction:column;gap:2px;overflow-y:auto;overscroll-behavior:contain;scrollbar-width:thin;scrollbar-color:#918f8270 transparent;padding:8px 8px 8px 20px;min-height:0}
+#modal.conversation-modal .conversation-option{position:relative;display:flex;gap:10px;text-align:left;align-items:center;min-height:38px;flex-shrink:0;white-space:normal;overflow-wrap:anywhere;border:0;border-radius:0;background:transparent;padding:8px 10px;color:#d0cec3;font:clamp(15px,1.65vw,22px)/1.35 "Arial Narrow","Roboto Condensed","Segoe UI",sans-serif;text-shadow:inherit;box-shadow:none}
+.conversation-option i{font-style:normal;color:transparent;font-size:21px;flex:none;width:18px}
+#modal.conversation-modal .conversation-option:not(:disabled):is(:hover,:focus-visible,:focus){outline:none;color:#fff;background:linear-gradient(90deg,#d9d4c320,transparent)}
+.conversation-option:not(:disabled):is(:hover,:focus) i{color:#fff;text-shadow:0 0 8px #fff8}
+#modal.conversation-modal .conversation-option:disabled{opacity:.55;color:#a6a49d;cursor:default}
+.conversation-option small{display:block;color:#b6ad98;font-size:11px;margin-top:3px}
+.conversation-hint{margin:0;color:#d6c6a9;font-size:12px;padding:4px 8px}
+.conversation-subtitle{grid-column:1/-1;text-align:center;max-width:900px;justify-self:center;line-height:1.5;font-size:clamp(16px,1.9vw,24px);background:#0608098c;padding:10px 24px;border-radius:3px;max-height:24vh;overflow:auto;scrollbar-width:thin}
+.conversation-subtitle span{color:#d5c8ae}
+.conversation-footer{grid-column:1/-1;display:flex;align-items:center;justify-content:space-between;color:#c9c6bc;font-size:12px;gap:8px}
+#modal.conversation-modal .conversation-footer button{background:transparent;border:0;box-shadow:none;color:#eee;padding:8px;text-shadow:inherit;white-space:nowrap;min-height:40px}
+.conversation-footer kbd{border:1px solid #c8c4b8;border-radius:2px;padding:3px 5px;font:inherit}
+#modal.conversation-modal #form-error:not(:empty),#modal.conversation-modal #dialog-notice:not([hidden]){position:absolute;z-index:5;left:50%;transform:translateX(-50%);top:12px;bottom:auto;max-width:90%;width:max-content;margin:0}
+@media(max-width:700px){.immersive-conversation{padding:16px;grid-template-columns:1fr;grid-template-rows:auto minmax(0,1fr) auto auto;gap:10px;align-items:stretch}.conversation-character{padding:0;flex-direction:row;align-items:center;justify-content:flex-start;text-align:left;gap:8px}.conversation-character small{display:none}.conversation-portrait{width:64px;height:70px;margin:0;flex:none}.conversation-portrait .npc-seal.large{flex-basis:44px;height:48px;font-size:27px}.conversation-character h2{font-size:20px}.conversation-menu{max-height:none;min-height:0;padding-left:8px}.conversation-options{padding:4px}.conversation-subtitle{font-size:16px;max-height:23vh;padding:8px 12px}.conversation-footer>span{display:none}.conversation-footer{justify-content:flex-end}.conversation-scene{background:linear-gradient(0deg,#080b10f2,#080b10a6),var(--conversation-scene) center/cover no-repeat}}
+@media(prefers-reduced-motion:reduce){.conversation-option{transition:none}}
