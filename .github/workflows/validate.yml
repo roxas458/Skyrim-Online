@@ -18,3 +18,19 @@ jobs:
       - run: npm run check
       - run: npm test
       - run: npm run build
+  browser:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+      - run: npm ci
+      - name: Install Chromium test runner
+        run: |
+          npm install --prefix "$RUNNER_TEMP/skyrim-browser" --no-audit --no-fund playwright@1.51.1
+          "$RUNNER_TEMP/skyrim-browser/node_modules/.bin/playwright" install --with-deps chromium
+      - name: Browser layout and onboarding smoke test
+        run: node scripts/browser-smoke.mjs "$RUNNER_TEMP/skyrim-browser/node_modules/playwright/index.mjs"
