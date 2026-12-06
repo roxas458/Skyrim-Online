@@ -23,7 +23,7 @@ const types = {
 };
 const socketServer = new WebSocketServer({ noServer: true, maxPayload: 512 });
 function makeURL(r) {
-  const u = new URL(process.env.GAME_ORIGIN || "http://" + r.headers.host);
+  const u = new URL(process.env.GAME_ORIGIN || process.env.RENDER_EXTERNAL_URL || "http://" + r.headers.host);
   const input = new URL(r.url, u);
   if (input.origin !== u.origin) throw Error("Invalid origin");
   return input;
