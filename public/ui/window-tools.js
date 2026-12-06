@@ -8,36 +8,39 @@ function stateFor(key){
 export function clearWindowTools(){cache.clear();}
 const element=(tag,cls,text)=>{const el=document.createElement(tag);if(cls)el.className=cls;if(text!==undefined)el.textContent=text;return el;};
 function control(label,fn){const b=element("button","ui-list-button",label);b.type="button";b.addEventListener("click",fn);return b;}
-function mountList(parent,selector,key,{external=null,counter=null,headings=false,size=8,reset=false}={}){
+function mountList(parent,selector,key,{external=null,counter=null,headings=false,size=8,reset=false,native=false}={}){
  if(!parent)return;
  const rows=[...parent.querySelectorAll(selector)];
  if(!rows.length){if(counter)counter.textContent="0";return;}
  // Each enhanced root is freshly rendered; the original row nodes remain intact.
  const old=[...parent.children].filter(n=>n.dataset.uiListControl===key);for(const n of old)n.remove();
  const state=stateFor(key);if(reset)state.page=0;
- if(external){if(reset)state.query=external.value;else external.value=state.query;}
+ if(external){if(native){if(state.query!==external.value)state.page=0;state.query=external.value;}else if(reset)state.query=external.value;else external.value=state.query;}
  const toolbar=element("div","ui-list-tools"),footer=element("div","ui-list-pages");
  toolbar.dataset.uiListControl=footer.dataset.uiListControl=key;
  const count=element("span","ui-list-count");count.setAttribute("role","status");count.setAttribute("aria-live","polite");
  const search=external||element("input","ui-list-search");
  if(!external){search.type="search";search.placeholder="Поиск по списку";search.setAttribute("aria-label","Поиск по списку");search.autocomplete="off";search.value=state.query;search.dataset.uiSearch=key;toolbar.append(search);}
- const prev=control("←",()=>{state.page--;paint();}),next=control("→",()=>{state.page++;paint();});
- prev.setAttribute("aria-label","Предыдущая страница");next.setAttribute("aria-label","Следующая страница");
- const page=element("select","ui-page-select");page.setAttribute("aria-label","Страница списка");
- page.addEventListener("change",()=>{state.page=Number(page.value);paint();});
- const first=control("В начало",()=>{parent.closest("dialog")?.scrollTo({top:0});});
- footer.append(prev,page,next,first);toolbar.append(count);
+ const pagers=[];
+ function makePager(root,top=false){
+  const prev=control("←",()=>{state.page--;paint();}),next=control("→",()=>{state.page++;paint();});
+  prev.setAttribute("aria-label","Предыдущая страница");next.setAttribute("aria-label","Следующая страница");
+  const page=element("select","ui-page-select");page.setAttribute("aria-label","Страница списка");
+  page.addEventListener("change",()=>{state.page=Number(page.value);paint();});
+  root.append(prev,page,next);if(!top)root.append(control("В начало",()=>{parent.closest("dialog")?.scrollTo({top:0});}));
+  root.dataset.uiPaged="";pagers.push({root,prev,next,page});
+ }
+ const topPager=element("div","ui-list-pages ui-list-pages-top");toolbar.append(count,topPager);makePager(topPager,true);makePager(footer);
  const groups=headings?[...parent.querySelectorAll(":scope > .market-category-heading")].map(h=>{const children=[];for(let n=h.nextElementSibling;n&&n.matches(".market-entry");n=n.nextElementSibling)children.push(n);return [h,children];}):[];
  function paint(){
-  const result=listWindow(rows,state.query,state.page,size,row=>row.textContent);state.page=result.page;
+  const result=listWindow(rows,native?"":state.query,state.page,size,row=>row.textContent);state.page=result.page;
   const visible=new Set(result.visible);
   for(const row of rows){row.dataset.uiPaged="";row.hidden=!visible.has(row);}
   for(const [h,children] of groups){h.dataset.uiPaged="";h.hidden=!children.some(n=>visible.has(n));}
   count.textContent=result.matched.length?"Показано "+(result.page*size+1)+"–"+(result.page*size+result.visible.length)+" из "+result.matched.length:"Ничего не найдено";
   if(counter)counter.textContent=String(result.matched.length);
-  prev.disabled=result.page===0;next.disabled=result.page>=result.pages-1;page.replaceChildren();
-  for(let i=0;i<result.pages;i++){const o=element("option","",String(i+1)+" / "+result.pages);o.value=String(i);page.append(o);}page.value=String(result.page);
-  footer.hidden=result.pages<=1;footer.dataset.uiPaged="";
+  for(const {root,prev,next,page} of pagers){prev.disabled=result.page===0;next.disabled=result.page>=result.pages-1;page.replaceChildren();
+   for(let i=0;i<result.pages;i++){const o=element("option","",String(i+1)+" / "+result.pages);o.value=String(i);page.append(o);}page.value=String(result.page);root.hidden=result.pages<=1;}
  }
  // External input events are handled by the app so rerenders never duplicate listeners.
  if(!external)search.addEventListener("input",()=>{state.query=search.value;state.page=0;paint();});
@@ -47,8 +50,8 @@ function mountList(parent,selector,key,{external=null,counter=null,headings=fals
 }
 let communityController=null;
 export function updateCommunityFilter(query){communityController?.update(query);}
-export function enhanceAtlas(root,scope,reset=false){mountList(root,":scope > .directory-row",keyFor(scope,"atlas"),{external:document.querySelector("#directory-search"),reset,size:10});}
-export function enhanceMarket(root,scope,reset=false){mountList(root,":scope > .market-entry",keyFor(scope,"market"),{external:document.querySelector("#market-search"),headings:true,reset,size:8});}
+export function enhanceAtlas(root,scope,reset=false){mountList(root,":scope > .directory-row",keyFor(scope,"atlas"),{external:document.querySelector("#directory-search"),reset,size:10,native:true});}
+export function enhanceMarket(root,scope,reset=false){mountList(root,":scope > .market-entry",keyFor(scope,"market"),{external:document.querySelector("#market-search"),headings:true,reset,size:8,native:true});}
 export function captureWindow(modal,key){
  if(!modal.open||modal.dataset.uiWindow!==key)return null;
  const active=document.activeElement,focus=modal.contains(active)?{id:active.id||null,search:active.dataset.uiSearch||null,action:active.dataset.do||null,start:active.selectionStart,end:active.selectionEnd}:null;
