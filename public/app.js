@@ -578,7 +578,7 @@ async function dispatch(key) {
  }
  if(key==="coop-directory"||key.startsWith("coop-trade:"))return show(key);
  if(key.startsWith("coop:")){
-  const [,type,arg]=key.split(":");const extra=["party-invite","friend-invite","friend-remove","party-kick"].includes(type)?{target:Number(arg)}:arg?{id:arg}:{};
+  const [,type,arg,value]=key.split(":");const extra=["party-invite","friend-invite","friend-remove","party-kick","party-lead"].includes(type)?{target:Number(arg)}:type==="ready-answer"?{id:arg,ready:value==="1"}:arg?{id:arg}:{};
   await request("coop",{type,...extra});await refresh();return show("coop-directory");
  }
  if(key==="guild-directory"||key==="factions"||key.startsWith("guild-info:"))return show(key);
@@ -862,8 +862,10 @@ document.addEventListener("submit", (e) => {
       await request("coop",{type:"trade-offer",target:Number(data.get("target")),give:data.get("give"),giveQty:Number(data.get("giveQty")),want:data.get("want"),wantQty:Number(data.get("wantQty"))});await refresh();notify("Предложение обмена отправлено");show("coop-directory");
     }else if(f.id==="coop-chat-form"){
       await request("coop",{type:"party-chat",phrase:Number(data.get("phrase"))});await refresh();show("coop-directory");
+    }else if(f.id==="coop-rally-form"){
+      await request("coop",{type:"rally-set",place:data.get("place")});await refresh();show("coop-directory");
     }else if(f.id==="coop-quest-form"){
-      await request("coop",{type:"quest-start",dungeon:data.get("dungeon")});await refresh();show("coop-directory");
+      await request("coop",{type:"quest-start",dungeon:data.get("dungeon"),mode:data.get("mode")||"first"});await refresh();show("coop-directory");
     }else if(f.id==="appearance-form"){
       await action("change-appearance",{appearance:creatorAppearance()});close();other();notify("Внешность сохранена");
     }else if (f.id === "account-form") {

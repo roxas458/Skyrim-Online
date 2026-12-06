@@ -3,11 +3,11 @@ import {recordOnline} from "./statistics.js";
 import {check} from "./core.js";
 import {arrive,publicHero} from "../game.js";
 import {settleInterior} from "./interiors.js";
-import {goods,currentLocation} from "../../public/world.js";
+import {goods,currentLocation,location,city} from "../../public/world.js";
 import {vitalsAt} from "../../public/character.js";
 import {availableCount} from "../../public/settlements.js";
 import {dungeonById,dungeonProgress} from "../../public/dungeons.js";
-import {PARTY_LIMIT,FRIEND_LIMIT,INVITE_MS,TRADE_MS,partyPhrases,privateRoom,canExchange} from "../../public/coop.js";
+import {PARTY_LIMIT,FRIEND_LIMIT,INVITE_MS,TRADE_MS,partyPhrases,privateRoom,canExchange,READY_MS,expeditionReward,expeditionRewardKey,expeditionMemberComplete} from "../../public/coop.js";
 const q=(db,sql,...args)=>db.prepare(sql).bind(...args);
 const findParty=(s,id)=>s.parties.find(p=>p.members.includes(id));
 const friendIds=(s,id)=>s.friends.filter(a=>a.includes(id)).map(a=>a[0]===id?a[1]:a[0]);
@@ -16,7 +16,7 @@ const online=(r,now)=>!!r&&r.seen>now-45000;
 const uid=()=>crypto.randomUUID();
 const rowById=(db,id)=>q(db,"SELECT id,state,version,seen FROM users WHERE id=?",id).first();
 const load=async db=>{const r=await q(db,"SELECT revision,state FROM coop_world WHERE id=1").first();check(r,"Не применена миграция мультиплеера.",503);return {revision:r.revision,state:JSON.parse(r.state)};};
-const prune=(s,now)=>{s.invites=s.invites.filter(i=>i.until>now);s.trades=s.trades.filter(i=>i.until>now);s.inviteCooldown=Object.fromEntries(Object.entries(s.inviteCooldown||{}).filter(([,until])=>until>now));};
+const prune=(s,now)=>{for(const p of s.parties){if(p.readyCheck?.until<=now)p.readyCheck=null;}s.invites=s.invites.filter(i=>i.until>now);s.trades=s.trades.filter(i=>i.until>now);s.inviteCooldown=Object.fromEntries(Object.entries(s.inviteCooldown||{}).filter(([,until])=>until>now));};
 function hero(r,now){const h=JSON.parse(r.state);advanceHeroClock(h,now);return h;}
 function person(r,now){const h=hero(r,now);return {id:r.id,name:h.name,online:online(r,now)};}
 function member(r,now){const h=hero(r,now),p=person(r,now),visible=p.online&&!privateRoom(h),v=vitalsAt(h,now);return {...p,place:visible?currentLocation(h)?.name||"В пути":null,dungeon:visible?publicHero(h,now).dungeon:null,health:visible?Math.round(v.health/v.maxHealth*100):null,magicka:visible?Math.round(v.magicka/v.maxMagicka*100):null,stamina:visible?Math.round(v.stamina/v.maxStamina*100):null};}
@@ -27,13 +27,13 @@ export async function coopSnapshot(db,row,now,visitors=[]){
  const ids=[...new Set([...friends,...(p?.members||[]),...invites.flatMap(i=>[i.from,i.to]),...trades.flatMap(i=>[i.from,i.to])])];
  const rows=ids.length?(await q(db,"SELECT id,state,version,seen FROM users WHERE id IN ("+ids.map(()=>"?").join(",")+")",...ids).all()).results:[];
  const names=Object.fromEntries(rows.map(r=>[r.id,person(r,now)]));
- const roster=p?{id:p.id,leader:p.leader,members:p.members.map(id=>rows.find(r=>r.id===id)).filter(Boolean).map(r=>member(r,now)),chat:p.chat.filter(m=>m.time>=(p.joined[me]||0)).slice(-20),quest:p.quest||null}:null;
+ const roster=p?{id:p.id,leader:p.leader,members:p.members.map(id=>rows.find(r=>r.id===id)).filter(Boolean).map(r=>member(r,now)),chat:p.chat.filter(m=>m.time>=(p.joined[me]||0)).slice(-20),quest:p.quest||null,readyCheck:p.readyCheck||null,rally:p.rally||null}:null;
  return {me,revision,party:roster,friends:friends.map(id=>names[id]).filter(Boolean),invites:invites.map(i=>({...i,fromName:names[i.from]?.name,toName:names[i.to]?.name})),trades:trades.map(i=>({...i,fromName:names[i.from]?.name,toName:names[i.to]?.name})),directory:visitors.filter(v=>v.playerId!==me&&Number.isSafeInteger(v.playerId)).map(v=>({id:v.playerId,name:v.name,level:v.level}))};
 }
 const assertItem=id=>check(typeof id==="string"&&goods.some(g=>g.id===id),"Предмет не найден.",409);
 const qty=n=>{check(Number.isSafeInteger(n)&&n>=1&&n<=20,"Количество от 1 до 20.",409);return n;};
 function leave(s,p,me){
- p.members=p.members.filter(id=>id!==me);delete p.joined[me];p.quest=null;
+ p.members=p.members.filter(id=>id!==me);delete p.joined[me];p.quest=null;p.readyCheck=null;
  s.invites=s.invites.filter(i=>!(i.kind==="party"&&i.party===p.id));
  if(!p.members.length)s.parties=s.parties.filter(x=>x!==p);else if(p.leader===me)p.leader=p.members[0];
 }
@@ -59,7 +59,7 @@ export async function coopAction(db,row,a,now){
  switch(a.type){
  case "party-create":
   check(!p&&s.parties.length<512,"Уже в группе или достигнут предел мира.",409);
-  s.parties.push({id:uid(),leader:me,members:[me],joined:{[me]:now},chat:[],quest:null});break;
+  s.parties.push({id:uid(),leader:me,members:[me],joined:{[me]:now},chat:[],quest:null,readyCheck:null,rally:null});break;
  case "friend-invite":
  case "party-invite":{
   const r=await target(a.target),peer=hero(r,now),kind=a.type==="friend-invite"?"friend":"party";
@@ -78,7 +78,7 @@ export async function coopAction(db,row,a,now){
    check(i.to===me,"Приглашение адресовано другому игроку.",409);
    await target(i.from,false);
    if(i.kind==="friend"){check(!hasFriend(s,me,i.from)&&friendIds(s,me).length<FRIEND_LIMIT&&friendIds(s,i.from).length<FRIEND_LIMIT,"Дружба уже подтверждена или список заполнен.",409);s.friends.push([me,i.from]);}
-   else{const group=s.parties.find(g=>g.id===i.party);check(!p&&group&&group.leader===i.from&&group.members.length<PARTY_LIMIT,"Приглашение больше не действует.",409);group.members.push(me);group.joined[me]=now;group.quest=null;}
+   else{const group=s.parties.find(g=>g.id===i.party);check(!p&&group&&group.leader===i.from&&group.members.length<PARTY_LIMIT,"Приглашение больше не действует.",409);group.members.push(me);group.joined[me]=now;group.quest=null;group.readyCheck=null;}
   }
   s.invites=s.invites.filter(x=>x!==i);break;
  }
@@ -86,6 +86,17 @@ export async function coopAction(db,row,a,now){
   await target(a.target,false);check(hasFriend(s,me,a.target),"Игрок не в списке друзей.",409);s.friends=s.friends.filter(pair=>!(pair.includes(me)&&pair.includes(a.target)));break;
  case "party-leave":check(p,"Нет группы.",409);leave(s,p,me);break;
  case "party-kick":leader();check(a.target!==me&&p.members.includes(a.target),"Участник не найден.",409);leave(s,p,a.target);break;
+ case "party-lead":{
+  leader();check(p.members.includes(a.target)&&a.target!==me,"Участник не найден.",409);await target(a.target);
+  p.leader=a.target;p.readyCheck=null;s.invites=s.invites.filter(i=>!(i.kind==="party"&&i.party===p.id));break;
+ }
+ case "ready-start":leader();check(p.members.length>=2&&!p.readyCheck,"Нужна группа и завершённая предыдущая проверка.",409);p.readyCheck={id:uid(),until:now+READY_MS,answers:{[me]:true}};break;
+ case "ready-answer":check(p?.readyCheck&&a.id===p.readyCheck.id&&typeof a.ready==="boolean","Проверка готовности истекла или изменена.",409);p.readyCheck.answers[me]=a.ready;break;
+ case "ready-cancel":leader();p.readyCheck=null;break;
+ case "rally-set":{
+  leader();const place=typeof a.place==="string"&&city(a.place);check(place,"Выбери столицу владения.",409);p.rally={place:place.id,by:me,time:now};break;
+ }
+ case "rally-clear":leader();p.rally=null;break;
  case "party-chat":
   check(p&&Number.isSafeInteger(a.phrase)&&partyPhrases[a.phrase],"Выбери групповую реплику.",409);
   check(!p.chat.some(m=>m.from===me&&m.time>now-2000),"Подожди две секунды.",429);
@@ -112,22 +123,27 @@ export async function coopAction(db,row,a,now){
  }
  case "quest-start":{
   leader();const d=dungeonById(a.dungeon);check(d&&p.members.length>=2&&!p.quest,"Нужна группа из двух игроков и свободное поручение.",409);
-  p.quest={id:uid(),dungeon:d.id,marked:[],claimed:[]};break;
+  check(a.mode===undefined||a.mode==="first"||a.mode==="expedition","Неизвестный режим исследования.",409);
+  p.quest={id:uid(),dungeon:d.id,marked:[],claimed:[],...(a.mode==="expedition"?{mode:"expedition",floors:Object.fromEntries(d.floors.map(r=>[r.id,[]]))}:{})};break;
  }
  case "quest-cancel":leader();check(p.quest,"Нет поручения.",409);p.quest=null;break;
  case "quest-mark":{
-  check(p?.quest,"Нет группового поручения.",409);const quest=p.quest,d=dungeonById(quest.dungeon),room=d.floors[0];
-  check(h.interior?.building===room.id&&dungeonProgress(h,room).solved&&!quest.marked.includes(me),"Разгадай печать первого уровня и сделай отметку там.",409);
+  check(p?.quest,"Нет группового поручения.",409);const quest=p.quest,d=dungeonById(quest.dungeon),full=quest.mode==="expedition",room=full?d.floors.find(r=>r.id===h.interior?.building):d.floors[0];
+  check(room,"Нужно находиться на уровне выбранного подземелья.",409);
+  const marked=full?quest.floors[room.id]:quest.marked;
+  check(h.interior?.building===room.id&&dungeonProgress(h,room).solved&&!marked.includes(me),"Разгадай печать этого уровня и сделай отметку там.",409);
   const peers=await Promise.all(p.members.filter(id=>id!==me).map(id=>rowById(db,id)));
   const witness=peers.find(r=>online(r,now)&&hero(r,now).interior?.building===room.id);
   check(witness,"Нужен хотя бы один участник группы на этом уровне.",409);
-  guards.push(row,witness);quest.marked.push(me);break;
+  guards.push(row,witness);marked.push(me);if(full&&d.floors.every(r=>quest.floors[r.id].includes(me)))quest.marked.push(me);break;
  }
  case "quest-claim":{
-  check(p?.quest&&p.quest.marked.length>=2&&p.quest.marked.includes(me)&&!p.quest.claimed.includes(me),"Награда пока недоступна.",409);
+  const quest=p?.quest,d=quest&&dungeonById(quest.dungeon),full=quest?.mode==="expedition";
+  check(quest&&d&&(full?expeditionMemberComplete(quest,d.floors,me):quest.marked.length>=2&&quest.marked.includes(me))&&!quest.claimed.includes(me),"Награда пока недоступна.",409);
   check(!h.justice?.sentence&&!h.combat?.status?.includes("active"),"Заверши текущую активность.",409);
-  h.coopRewards||=[];check(!h.coopRewards.includes(p.quest.dungeon),"Награда этого подземелья уже получена.",409);
-  h.coopRewards.push(p.quest.dungeon);h.gold+=15;h.xp+=8;p.quest.claimed.push(me);updates.push({row,hero:h});break;
+  const rewardKey=full?expeditionRewardKey(d.id):d.id,reward=full?expeditionReward:{gold:15,xp:8};
+  h.coopRewards||=[];check(!h.coopRewards.includes(rewardKey),"Награда этого режима уже получена.",409);
+  h.coopRewards.push(rewardKey);h.gold+=reward.gold;h.xp+=reward.xp;quest.claimed.push(me);updates.push({row,hero:h});break;
  }
  default:check(false,"Неизвестное действие группы.",409);
  }
