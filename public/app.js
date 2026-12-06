@@ -195,6 +195,7 @@ function notify(msg, bad = false) {
   toastTimer = setTimeout(() => {t.className="toast";const notice=$("#dialog-notice");if(notice)notice.hidden=true;}, 3400);
 }
 function choose(id) {
+  if(!$("#layer-menu").hidden)setLayers(false);
   selected = id;
   locationOpen=true;
   renderMap();
@@ -246,7 +247,7 @@ function titleSync(){
 function setTitle(open){
  titleOpen=open;document.body.classList.toggle("title-active",open);
  $("#title-screen").hidden=!open;$("main").inert=open;
- if(open){setDirectory();setCross(false);menuOpen=false;syncMenu();locationOpen=false;syncLocationPanel();titleTouched=false;titleSync();if(!$("#modal").open)pickTitle($("#title-nav .chosen"),true);}
+ if(open){setLayers(false);setDirectory();setCross(false);menuOpen=false;syncMenu();locationOpen=false;syncLocationPanel();titleTouched=false;titleSync();if(!$("#modal").open)pickTitle($("#title-nav .chosen"),true);}
  else{go("atlas");transform();if(h())focusPoint(worldPosition(h(),now()));}
 }
 function applyPreferences(){
@@ -363,7 +364,7 @@ function go(next) {
   if(next!==page&&Object.hasOwn(mobilePanes,next))mobilePanes[next]="list";
   setCross(false);
   page = next;
-  setDirectory();menuOpen=false;syncMenu();
+  setLayers(false);setDirectory();menuOpen=false;syncMenu();
   locationOpen=false;syncLocationPanel();
   $("#page-title").textContent = {
     atlas: "Игровой мир",
@@ -952,7 +953,7 @@ $("#modal").addEventListener("close", () => {if(!$("#modal").open){dialog="";$("
 $("#modal").addEventListener("click", (e) => {
   if (e.target === $("#modal")) close();
 });
-function setLayers(open){$("#layer-menu").hidden=!open;$("#layers").setAttribute("aria-expanded",String(open));}
+function setLayers(open){if(open){locationOpen=false;syncLocationPanel();}$("#layer-menu").hidden=!open;$("#layers").setAttribute("aria-expanded",String(open));}
 $("#layers").onclick=()=>setLayers($("#layer-menu").hidden);
 $("#close-layers").onclick=()=>setLayers(false);
 $("#map-touch-mode").onclick=()=>{mapBrowse=!mapBrowse;const b=$("#map-touch-mode");b.textContent=mapBrowse?"Обзор":"Идти";b.setAttribute("aria-pressed",String(mapBrowse));b.title=mapBrowse?"Обзор: касание не перемещает героя":"Движение: коснись карты, чтобы идти";$(".mobile-map-help").textContent=mapBrowse?"Обзор карты · Касание не перемещает героя":"Коснись карты, чтобы идти · Два пальца — масштаб";};
@@ -967,7 +968,7 @@ document.addEventListener("change",e=>{if(["directory-hold","directory-type"].in
 document.addEventListener("input",e=>{if(e.target.id==="market-search"){marketSearch=e.target.value;updateMarketResults(true);}if(e.target.id==="directory-search")updateAtlasResults();if(e.target.id==="community-search")updateCommunityFilter(e.target.value);if(e.target.id==="inventory-search"){inventoryQuery=e.target.value;inventorySelected=null;mobilePanes.inventory="list";other();const list=$(".tes-item-list");if(list)list.scrollTop=0;}if(e.target.id==="journal-search"){journalState.query=e.target.value;journalState.selected=null;mobilePanes.journal="list";other();const list=$(".journal-list");if(list)list.scrollTop=0;}if(e.target.name==="brightness"&&$("#brightness-value"))$("#brightness-value").textContent=e.target.value+"%";});
 $("#show-holds").onchange=e=>persistPreferences({...preferences,holdBorders:e.target.checked});
 $("#show-names").onchange = (e) => persistPreferences({...preferences,labels:e.target.checked});
-$("#toggle-location").onclick=()=>{if(!locationOpen&&currentLocation(h()))selected=currentLocation(h()).id;locationOpen=!locationOpen;renderMap();};
+$("#toggle-location").onclick=()=>{if(!$("#layer-menu").hidden)setLayers(false);if(!locationOpen&&currentLocation(h()))selected=currentLocation(h()).id;locationOpen=!locationOpen;renderMap();};
 document.addEventListener("fullscreenchange",resize);
 async function toggleFullscreen() {
   try {

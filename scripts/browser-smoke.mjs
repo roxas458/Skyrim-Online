@@ -62,6 +62,59 @@ try{
  assert.equal(await page.locator("#modal.conversation-modal").count(),0);
  assert.deepEqual(errors,[]);
  console.log("Browser smoke passed: 5 viewport sizes, keyboard, settings, all prologue scenes, character creator.");
+ // Real touch context (separate browser cookies and temporary DB, never the deployed server).
+ const mobile=await browser.newContext({viewport:{width:390,height:844},isMobile:true,hasTouch:true,deviceScaleFactor:3,reducedMotion:"reduce"});
+ const touch=await mobile.newPage();const mobileErrors=[];touch.on("pageerror",error=>mobileErrors.push(String(error)));
+ await touch.goto(base,{waitUntil:"domcontentloaded"});
+ await touch.waitForFunction(()=>document.querySelector("#title-connection")?.classList.contains("live"),{},{timeout:30000});
+ await touch.locator('#title-nav [data-do="title-new"]').tap();
+ for(const choice of ["continue","scholar","truth","continue"]){
+  const scene=touch.locator("#modal.conversation-modal .prologue-scene");await scene.waitFor();
+  await scene.locator('[data-do="prologue-choice:'+choice+'"]').tap();
+ }
+ await touch.locator("#account-form .creator-stage").waitFor();
+ await touch.locator('[data-creator-tab="name"]').tap();
+ await touch.locator('#account-form input[name="name"]').fill("Мобильный Герой");
+ await touch.locator('#account-form input[name="password"]').fill("mobile-test-password");
+ await touch.locator("#creator-finish").tap();
+ await touch.locator("#title-screen").waitFor({state:"hidden",timeout:30000});
+ if(await touch.locator("#modal").isVisible())await touch.locator('#modal [data-do="close"]').tap();
+ const nav=touch.locator("#game-nav");
+ async function openPage(name){await nav.locator('[data-nav="'+name+'"]').tap();}
+ async function verifyPane(name,itemSelector,detailSelector){
+  await openPage(name);
+  await touch.locator("#other .mobile-pane-switch").waitFor();
+  assert.equal(await touch.locator("#other").getAttribute("data-mobile-pane"),"list");
+  assert.ok(await touch.locator(itemSelector).first().isVisible(),name+" list");
+  await touch.locator(itemSelector).first().tap();
+  assert.equal(await touch.locator("#other").getAttribute("data-mobile-pane"),"detail");
+  assert.ok(await touch.locator(detailSelector).isVisible(),name+" detail");
+  await touch.locator('#other [data-mobile-pane-choice="list"]').tap();
+  assert.equal(await touch.locator("#other").getAttribute("data-mobile-pane"),"list");
+ }
+ for(const [width,height] of [[390,844],[844,390],[320,568]]){
+  await touch.setViewportSize({width,height});
+  await openPage("atlas");
+  const rects=await touch.evaluate(()=>{const b=document.querySelector("#game-bar").getBoundingClientRect(),n=document.querySelector("#game-nav").getBoundingClientRect(),a=document.querySelector("#atlas").getBoundingClientRect();return {barBottom:b.bottom,navTop:n.top,navBottom:n.bottom,atlasTop:a.top,atlasBottom:a.bottom,viewHeight:innerHeight,overflow:document.documentElement.scrollWidth>innerWidth+1};});
+  assert.equal(rects.overflow,false);assert.ok(rects.atlasTop>=rects.barBottom-1);assert.ok(rects.atlasBottom<=rects.navTop+1);assert.ok(rects.navBottom<=rects.viewHeight+1);
+  for(const name of ["atlas","profile","inventory","skills","magic","journal"])assert.ok(await nav.locator('[data-nav="'+name+'"]').isVisible(),name);
+  await touch.locator("#layers").tap();
+  await touch.locator("#layer-menu").waitFor();
+  assert.equal(await touch.locator("#layer-menu").evaluate(el=>el.closest("#field")===null),true);
+  await touch.locator("#site-filter").selectOption("village");
+  await touch.locator("#close-layers").tap();
+  await touch.locator("#map-touch-mode").tap();assert.equal(await touch.locator("#map-touch-mode").getAttribute("aria-pressed"),"true");
+  await touch.locator("#map-touch-mode").tap();assert.equal(await touch.locator("#map-touch-mode").getAttribute("aria-pressed"),"false");
+  await verifyPane("inventory","#other [data-inv-item]","#other .tes-preview");
+  await verifyPane("magic",'#other [data-do^="magic-select:"]',"#other .magic-detail");
+  await verifyPane("journal",'#other [data-do^="journal-select:"]',"#other .journal-right");
+  await openPage("profile");assert.ok(await touch.locator("#other").isVisible());
+  await openPage("skills");assert.ok(await touch.locator(".skill-studio").isVisible());
+  await nav.locator('[data-game-group="world"]').tap();await touch.locator("#game-group-world").waitFor();await touch.locator("#game-group-world [data-game-close]").tap();
+ }
+ assert.deepEqual(mobileErrors,[]);
+ await mobile.close();
+ console.log("Mobile browser smoke passed: touch onboarding, map controls, all primary sections, pane navigation and 3 viewport sizes.");
 }finally{
  if(browser)await browser.close();
  if(server&&server.exitCode===null&&server.signalCode===null){const exited=once(server,"exit");server.kill();await exited;}
