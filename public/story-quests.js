@@ -8,6 +8,7 @@ import {guildById,guildRecord} from "./data/guilds.js";
 import {skillValue,skillName} from "./character.js";
 import {goods,location} from "./world.js";
 import {localProfile} from "./location-development.js";
+import {site} from "./locations.js";
 export {storyQuests,storyById};
 export function storyRecord(h,q){const r=h?.storyProgress?.[q.id];return r&&["active","done"].includes(r.status)?r:null;}
 export function storyUnlocked(h,q){return !q.requires||storyRecord(h,storyById(q.requires))?.status==="done";}
@@ -17,6 +18,7 @@ export function storyReady(h,s){if(!s)return false;switch(s.kind){
  case "talk":return true;
  case "record":return !!localProfile(s.target)?.record&&Object.hasOwn(h?.localRecords||{},s.target);
  case "survey":return (h?.surveyed||[]).includes(s.target);
+ case "gather":return !!site(s.target)?.resource&&Object.hasOwn(h?.siteWork||{},s.target);
  case "supply":return availableCount(h,s.target)>=s.count;
  case "book":return readingProgress(h,s.target)>=s.count;
  case "dungeon":return dungeonSummary(h,dungeonById(s.target)).solved>=s.count;
@@ -31,6 +33,7 @@ export function storyObjective(h,s){
  switch(s.kind){
  case "record":return "Прочитать местную запись: "+location(s.target).name;
  case "survey":return "Исследовать: "+location(s.target).name;
+ case "gather":return "Собрать местные ресурсы: "+location(s.target).name;
  case "supply":return (g?.name||s.target)+" × "+s.count+" ("+Math.min(s.count,availableCount(h,s.target))+"/"+s.count+")";
  case "book":return "Прочитать «"+loreById(s.target).title+"» ("+readingProgress(h,s.target)+"/"+s.count+")";
  case "dungeon":return dungeonById(s.target).name+" — печати "+dungeonSummary(h,dungeonById(s.target)).solved+"/"+s.count;

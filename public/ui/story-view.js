@@ -2,7 +2,7 @@ import {storyQuests,storyRecord,storyStage,storyRoute,storyReady,storyContact,st
 import {npcById} from "../npcs.js";
 import {campaignState} from "../campaign.js";
 const title=(q,r)=>r?.status==="done"?"Завершено":r?"Выполняется":"Доступно";
-const link=s=>s.kind==="book"?"lore-library":s.kind==="guild"?"guild-info:"+s.target:s.kind==="dungeon"?"dungeon-focus:"+s.target:s.kind==="record"?"site-info:"+s.target:s.kind==="survey"?"locate:"+s.target:null;
+const link=s=>s.kind==="book"?"lore-library":s.kind==="guild"?"guild-info:"+s.target:s.kind==="dungeon"?"dungeon-focus:"+s.target:s.kind==="record"?"site-info:"+s.target:["survey","gather"].includes(s.kind)?"locate:"+s.target:null;
 export function storyDirectory(h,esc,btn){
  return '<section class="story-panel"><header class="story-banner"><small>ХРОНИКИ ПУТЕШЕСТВЕННИКА</small><h3>Истории Скайрима</h3><p>Авторские сюжетные цепочки и побочные поручения</p></header>'+btn("Основная кампания","main-campaign","btn")+btn("Местные предания","side-stories:all:all")+btn("История владений","lore-atlas")+''+storyQuests.map(q=>{const r=storyRecord(h,q);return '<article class="story-entry"><div><b>'+esc(q.title)+'</b><small>'+esc(q.main?"Основная история":q.branches.length?"Сюжетная цепочка":"Побочное задание")+' · '+esc(title(q,r))+'</small><p>'+esc(q.description)+'</p></div>'+btn("Сведения","story-info:"+q.id)+'</article>';}).join("")+'</section>';
 }
