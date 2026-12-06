@@ -12,7 +12,7 @@ export function populationPage(list,role="all",page=0){
  return {available,role,index,pages,total:filtered.length,items:filtered.slice(index*RESIDENT_PAGE_SIZE,(index+1)*RESIDENT_PAGE_SIZE)};
 }
 export function residentPortrait(n,esc,large=false){
- if(!n.generated&&!n.storyCharacter)return '<span class="npc-seal'+(large?" large":"")+'">'+esc(n.name.slice(0,1))+'</span>';
+ if(!n.generated&&!n.storyCharacter&&!n.canonical&&!Number.isInteger(n.race))return '<span class="npc-seal'+(large?" large":"")+'">'+esc(n.name.slice(0,1))+'</span>';
  const {race,appearance}=residentAppearance(n);
  return '<span class="npc-portrait'+(large?" large":"")+'" title="'+esc(races[race][0])+'">'+avatarSvg(race,appearance,"resident-"+n.id)+'</span>';
 }

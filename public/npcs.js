@@ -1,4 +1,4 @@
-import {cities,climate,goods} from "./world.js";
+import {cities,climate,goods,location} from "./world.js";
 import {courts,merchants} from "./lore.js";
 import {inns} from "./settlements.js";
 import {localResidents,inhabitedLocations,localProfile} from "./location-development.js";
@@ -6,6 +6,8 @@ import {villageResidents} from "./data/npcs/villages.js";
 import {travellerProfiles} from "./data/npcs/travellers.js";
 import {professions,generatedPopulation} from "./data/npcs/population.js";
 import {storyCharacters} from "./data/story-characters.js";
+import {canonicalIdentity} from "./data/npcs/canonical.js";
+import {generatedIdentity} from "./data/tamriel-names.js";
 // All dialogue and daily schedules are original adaptations; capital names reuse existing lore.
 export const roles={
  ...professions,
@@ -43,6 +45,14 @@ const places=[...cities.map(c=>c.id),...Object.keys(villageResidents)];
 for(const [i,place] of places.entries())residents.push(...generatedPopulation(place,i,i<cities.length));
 residents.push(...localResidents,...storyCharacters);
 places.push(...inhabitedLocations.map(p=>p.id));
+// Reserve known names first, then assign unique race-aware original identities.
+const usedNames=new Set();
+for(const n of residents){const c=canonicalIdentity(n);if(c)Object.assign(n,c);if(n.canonical||(!n.generated&&!n.travel))usedNames.add(n.name);}
+for(const n of residents){
+ if(n.canonical||n.storyCharacter)continue;
+ if(n.generated||n.travel)Object.assign(n,generatedIdentity(n,location(n.place)?.hold||n.place,usedNames,location(n.place)?.type==="stronghold"));
+ else if(n.legacy){n.race=0;n.sex=["whiterun","morthal","dawnstar","winterhold","riften"].includes(n.place)?1:0;}
+}
 export const npcs=Object.freeze(residents);
 const byId=new Map(npcs.map(n=>[n.id,n])),byPlace=new Map(places.map(p=>[p,Object.freeze(npcs.filter(n=>n.place===p))]));
 export const npcById=id=>byId.get(id);

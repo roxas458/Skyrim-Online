@@ -7,7 +7,7 @@ import {merchants} from "./lore.js";
 import {skillValue,skillName,allSkills} from "./character.js";
 export const inns={
  whiterun:["Гарцующая кобыла","Хульда"],solitude:["Смеющаяся крыса","Корпул Виний"],
- markarth:["Серебряная кровь","Клеппр и Фрабби"],morthal:["Верески","Йонна"],
+ markarth:["Серебряная кровь","Клеппр"],morthal:["Верески","Йонна"],
  dawnstar:["Пик ветров","Торинг"],winterhold:["Замёрзший очаг","Дагур"],
  windhelm:["Очаг и свеча","Эльда Ранний Рассвет"],riften:["Пчела и жало","Кирава"],
  falkreath:["Мёртвецкий мёд","Валга Виниция"]
