@@ -97,7 +97,7 @@ import {
   mapSource,mapAspect,worldPosition,basePosition,nearbyCity,walkingSeconds,location,currentLocation,formatTravel,
 } from "./world.js";
 import { icon, emblem } from "./icons.js";
-import {GAME_VERSION,GAME_STAGE,DEFAULT_SETTINGS,loadSettings,saveSettings} from "./title.js";
+import {GAME_VERSION,GAME_STAGE,DEFAULT_SETTINGS,loadSettings,saveSettings,titleMenuIndex,titleConnectionText} from "./title.js";
 import {releaseMarkup} from "./ui/release-view.js";
 import {civilWarMarkup} from "./ui/civil-war-view.js";
 import {provinceLocalMarkup} from "./ui/province-view.js";
@@ -136,13 +136,15 @@ let state = {
   crossOpen=false,crossSelected="skills",crossReturn=null,
   titleOpen = true,
   titleReady = false,
+  titleFailed = false,
+  titleTouched = false,
   networkAfterLogin = false,
   toastTimer,
   waiting = false,
   chatScope = "global";
 const now = () => Date.now() + delta;
 const snapshotGate=createSnapshotGate();
-const {connect}=createConnection({apply,refresh,onOffline:()=>{connected=false;renderHeader();}});
+const {connect}=createConnection({apply,refresh,onOffline:()=>{connected=false;titleFailed=true;renderHeader();}});
 let preferences;try{preferences=loadSettings(window.localStorage);}catch{preferences={...DEFAULT_SETTINGS};}
 const atCity=hero=>hero&&!hero.journey?nearbyCity(basePosition(hero)):null;
 const journeyName=j=>location(j?.to)?.name||"выбранную точку";
@@ -224,20 +226,25 @@ function syncMenu(){
  for(const selector of ['#game-bar','#atlas','#other','#return-map'])$(selector).inert=menuOpen||crossOpen;
  document.body.classList.toggle('system-open',menuOpen);
 }
+function pickTitle(button,focus=false){
+ if(!button||button.disabled)return;
+ for(const b of $$("#title-nav button"))b.classList.toggle("chosen",b===button);
+ if(focus){button.focus({preventScroll:true});button.scrollIntoView({block:"nearest",inline:"nearest"});}
+}
 function titleSync(){
- const hero=h();
- $("#title-version").textContent=GAME_VERSION.replace("+",".");$("#title-stage").textContent="· "+GAME_STAGE;
- $("#title-continue").disabled=!titleReady||!hero;
- $("#title-logout").disabled=!titleReady||!hero;
- $("#title-session").textContent=!titleReady?"Проверка сохранённого героя…":hero?"Сохранённый герой: "+hero.name+" · Ур. "+level(hero.xp):"Создай героя или войди в существующий аккаунт.";
- $("#title-connection").textContent=connected?"Мир доступен":"Нет связи с миром";
- $("#title-connection").classList.toggle("live",connected);
- const picked=$("#title-nav .chosen");if(!picked||picked.disabled){for(const b of $$("#title-nav button"))b.classList.remove("chosen");(hero&&titleReady?$("#title-continue"):$('[data-do="title-new"]')).classList.add("chosen");}
+ const hero=h(),view=titleConnectionText(titleReady,connected,titleFailed,hero?{name:hero.name,level:level(hero.xp)}:null);
+ const setText=(id,text)=>{const el=$(id);if(el.textContent!==text)el.textContent=text;};
+ setText("#title-version",GAME_VERSION.replace("+","."));setText("#title-stage","· "+GAME_STAGE);
+ $("#title-continue").disabled=!view.canContinue;$("#title-logout").disabled=!view.canContinue;
+ setText("#title-session",view.session);setText("#title-connection",view.connection);
+ $("#title-connection").classList.toggle("live",connected);$("#title-retry").hidden=!view.retry;
+ const picked=$("#title-nav .chosen"),preferred=view.canContinue?$("#title-continue"):$('[data-do="title-new"]');
+ if(!titleTouched||!picked||picked.disabled)pickTitle(preferred);
 }
 function setTitle(open){
  titleOpen=open;document.body.classList.toggle("title-active",open);
  $("#title-screen").hidden=!open;$("main").inert=open;
- if(open){setDirectory();setCross(false);menuOpen=false;syncMenu();locationOpen=false;syncLocationPanel();titleSync();const choice=h()?$("#title-continue"):$('[data-do="title-new"]');choice.focus({preventScroll:true});}
+ if(open){setDirectory();setCross(false);menuOpen=false;syncMenu();locationOpen=false;syncLocationPanel();titleTouched=false;titleSync();if(!$("#modal").open)pickTitle($("#title-nav .chosen"),true);}
  else{go("atlas");transform();if(h())focusPoint(worldPosition(h(),now()));}
 }
 function applyPreferences(){
@@ -286,7 +293,7 @@ function redrawInventory(focus){
  if(focus){const el=document.querySelector(focus);el?.focus({preventScroll:true});}
 }
 function inventoryKey(e){
- if(page!=="inventory"||!h()||$("#modal").open||e.repeat||e.target.closest?.("input,textarea,select"))return;
+ if(titleOpen||page!=="inventory"||!h()||$("#modal").open||e.repeat||e.ctrlKey||e.metaKey||e.altKey||e.target.closest?.("input,textarea,select"))return;
  const key=e.key.toLowerCase(),items=filterItems(inventoryItems(h(),inventoryCategory),h().inventory,inventoryQuery,inventorySort,itemWeight);
  if(key==="arrowdown"||key==="arrowup"){
   if(!items.length)return;e.preventDefault();
@@ -306,7 +313,7 @@ function inventoryKey(e){
 }
 let journalState=defaultJournalState();
 let magicUI=defaultMagicState(),selectedSkill="restoration",selectedPerk=null;
-function other(){const root=$("#other"),oldList=root.querySelector(".tes-item-list"),oldListTop=oldList?.scrollTop||0,oldCategories=root.querySelector(".tes-categories"),oldCategoryScroll=oldCategories?.scrollLeft||0,active=document.activeElement,filterFocus=root.contains(active)&&["inventory-search","inventory-sort","journal-search","journal-status-filter"].includes(active.id)?{id:active.id,start:active.selectionStart,end:active.selectionEnd}:null;const rail=$("#other .sky-rail"),oldKey=rail?.querySelector(".chosen")?.dataset.do,oldLeft=rail?.scrollLeft;renderProfile({hero:h(),page,$,esc,btn,qname,skillsView,inventoryView,magicView:hero=>magicMarkup(hero,now(),magicUI,esc),now,journalState});if(page==="skills"){const next=$("#other .sky-rail");if(next&&oldKey===next.querySelector(".chosen")?.dataset.do&&oldLeft!==undefined)next.scrollLeft=oldLeft;else centerSkillRail($("#other"));}if(page==="inventory"){const list=root.querySelector(".tes-item-list"),categories=root.querySelector(".tes-categories");if(list)list.scrollTop=oldListTop;if(categories)categories.scrollLeft=oldCategoryScroll;}if(filterFocus){const el=document.getElementById(filterFocus.id);if(el){el.focus({preventScroll:true});if(filterFocus.start!==null&&filterFocus.start!==undefined&&el.setSelectionRange)try{el.setSelectionRange(filterFocus.start,filterFocus.end);}catch{}}}}
+function other(){const root=$("#other"),journalScroll=[".journal-list",".journal-right"].map(s=>[s,root.querySelector(s)?.scrollTop||0]),oldList=root.querySelector(".tes-item-list"),oldListTop=oldList?.scrollTop||0,oldCategories=root.querySelector(".tes-categories"),oldCategoryScroll=oldCategories?.scrollLeft||0,active=document.activeElement,filterFocus=root.contains(active)&&["inventory-search","inventory-sort","journal-search","journal-status-filter"].includes(active.id)?{id:active.id,start:active.selectionStart,end:active.selectionEnd}:null;const rail=$("#other .sky-rail"),oldKey=rail?.querySelector(".chosen")?.dataset.do,oldLeft=rail?.scrollLeft;renderProfile({hero:h(),page,$,esc,btn,qname,skillsView,inventoryView,magicView:hero=>magicMarkup(hero,now(),magicUI,esc),now,journalState});if(page==="skills"){const next=$("#other .sky-rail");if(next&&oldKey===next.querySelector(".chosen")?.dataset.do&&oldLeft!==undefined)next.scrollLeft=oldLeft;else centerSkillRail($("#other"));}if(page==="inventory"){const list=root.querySelector(".tes-item-list"),categories=root.querySelector(".tes-categories");if(list)list.scrollTop=oldListTop;if(categories)categories.scrollLeft=oldCategoryScroll;}if(page==="journal")for(const [selector,top] of journalScroll){const el=root.querySelector(selector);if(el)el.scrollTop=top;}if(filterFocus){const el=document.getElementById(filterFocus.id);if(el){el.focus({preventScroll:true});if(filterFocus.start!==null&&filterFocus.start!==undefined&&el.setSelectionRange)try{el.setSelectionRange(filterFocus.start,filterFocus.end);}catch{}}}}
 function setCross(open){
  const root=$("#cross-menu");if(open===crossOpen)return;
  if(open&&(titleOpen||!h()||$("#modal").open))return;
@@ -346,7 +353,7 @@ function journalKey(e){
  if(["arrowleft","arrowright","a","d","ф","в"].includes(key)){e.preventDefault();const step=["arrowright","d","в"].includes(key)?1:-1,i=journalTabs.findIndex(([id])=>id===journalState.tab);journalAction("journal-tab:"+journalTabs[(i+step+journalTabs.length)%journalTabs.length][0]);return;}
  if(!["arrowup","arrowdown","w","s","ц","ы"].includes(key))return;
  const controls=[...$$("#other .journal-list button")];if(!controls.length)return;e.preventDefault();
- const i=Math.max(0,controls.findIndex(b=>b===document.activeElement||b.classList.contains("chosen"))),next=controls[Math.max(0,Math.min(controls.length-1,i+(["arrowdown","s","ы"].includes(key)?1:-1)))];
+ const focused=controls.indexOf(document.activeElement),i=Math.max(0,focused>=0?focused:controls.findIndex(b=>b.classList.contains("chosen"))),next=controls[Math.max(0,Math.min(controls.length-1,i+(["arrowdown","s","ы"].includes(key)?1:-1)))];
  if(journalState.tab!=="system"){const action=next.dataset.do;journalAction(action);const el=$$("#other .journal-list button").find(b=>b.dataset.do===action);el?.focus({preventScroll:true});el?.scrollIntoView({block:"nearest"});}
  else{next.focus({preventScroll:true});next.scrollIntoView({block:"nearest"});}
 }
@@ -541,7 +548,7 @@ function apply(next,token=snapshotGate.token()) {
   if(road&&road.id!==lastRoadNotice&&!titleOpen){notify("Дорожная встреча: "+road.title);lastRoadNotice=road.id;}
   delta = next.now - Date.now();
   connected = true;
-  titleReady=true;
+  titleReady=true;titleFailed=false;
   if(!prev&&h()){selected=currentLocation(h())?.id||h().place;focusPoint(worldPosition(h(),now()));}
   if (arrived) {
     const destination=currentLocation(h());
@@ -687,6 +694,7 @@ async function dispatch(key) {
   if(journalAction(key))return;
   if (key === "close") return close();
   if(key==="title-return"){close();networkAfterLogin=false;setTitle(true);return;}
+  if(key==="title-retry"){titleFailed=false;titleSync();try{await refresh();connect();}catch(e){titleFailed=true;connected=false;titleSync();throw e;}return;}
   if(key==="title-continue"){if(!h()||!titleReady)return;setTitle(false);return;}
   if(key==="title-new"){networkAfterLogin=false;newPrologue=initialPrologue();if(h()){shell("Новый герой","<p>Текущий персонаж останется на сервере. Для нового героя выбери другое имя и пароль. Вернуться к прежнему можно через загрузку героя.</p><div class=\"dlg-actions\">"+btn("Начать пролог","prologue-start","btn")+btn("Отмена","close")+"</div>","Новая игра");return;}return show("register");}
   if(key==="title-load"){networkAfterLogin=false;newPrologue=initialPrologue();return show("login");}
@@ -876,13 +884,13 @@ document.addEventListener("keydown",e=>{if(page!=="skills"||crossOpen||titleOpen
 document.addEventListener("keydown",inventoryKey);
 document.addEventListener("keydown",journalKey);
 document.addEventListener("keydown",e=>{
- if(!titleOpen||$("#modal").open||e.repeat)return;
- const list=$$("#title-nav button:not(:disabled)"),index=list.findIndex(b=>b===document.activeElement||b.classList.contains("chosen"));
- if(e.key==="ArrowDown"||e.key==="ArrowUp"){e.preventDefault();const next=list[(Math.max(0,index)+(e.key==="ArrowDown"?1:list.length-1))%list.length];if(next){for(const b of $$("#title-nav button"))b.classList.toggle("chosen",b===next);next.focus({preventScroll:true});}}
- else if(e.key==="Enter"&&!document.activeElement?.closest("button")){e.preventDefault();(list[index]||list[0])?.click();}
+ if(!titleOpen||$("#modal").open||e.altKey||e.ctrlKey||e.metaKey||e.target.closest?.("input,textarea,select"))return;
+ const list=$$("#title-nav button:not(:disabled)"),focused=list.indexOf(document.activeElement),index=focused>=0?focused:list.findIndex(b=>b.classList.contains("chosen"));
+ if(["ArrowDown","ArrowUp","Home","End"].includes(e.key)){e.preventDefault();titleTouched=true;pickTitle(list[titleMenuIndex(list.length,index,e.key)],true);}
+ else if(e.key==="Enter"&&!e.repeat&&!document.activeElement?.closest("button")){e.preventDefault();list[titleMenuIndex(list.length,index,"Enter")]?.click();}
 });
-$("#title-nav").addEventListener("pointerover",e=>{const target=e.target.closest("button:not(:disabled)");if(target)for(const b of $$("#title-nav button"))b.classList.toggle("chosen",b===target);});
-$("#title-nav").addEventListener("focusin",e=>{const target=e.target.closest("button:not(:disabled)");if(target)for(const b of $$("#title-nav button"))b.classList.toggle("chosen",b===target);});
+$("#title-nav").addEventListener("focusin",e=>{const target=e.target.closest("button:not(:disabled)");if(target){titleTouched=true;pickTitle(target);}});
+$("#title-nav").addEventListener("click",e=>{const target=e.target.closest("button:not(:disabled)");if(target){titleTouched=true;pickTitle(target);}});
 document.addEventListener("submit", (e) => {
   e.preventDefault();
   const f = e.target,
@@ -976,9 +984,9 @@ renderHeader();
 syncMenu();
 transform();
 focusPoint(location(selected));
-refresh().catch(() => {titleReady=true;renderHeader();notify("Связь с миром прервана. Пробуем снова.", true);});
+refresh().catch(() => {titleFailed=true;renderHeader();});
 connect();
 setInterval(tick, 500);
 let lastWorldFrame=-Infinity;
-function frame(timestamp=0){if(timestamp-lastWorldFrame>=33){lastWorldFrame=timestamp;if(!document.hidden){interiorView.render();encounterHud.render();if(!titleOpen&&page==="atlas"){drawPlayers();if(!h()?.interior){npcMap.render();caravanMap.render();wildlifeMap.render();roadEncounterMap.render();enemyMap.render();}}}}requestAnimationFrame(frame);}
+function frame(timestamp=0){if(timestamp-lastWorldFrame>=33){lastWorldFrame=timestamp;if(!document.hidden&&!titleOpen){interiorView.render();encounterHud.render();if(page==="atlas"){drawPlayers();if(!h()?.interior){npcMap.render();caravanMap.render();wildlifeMap.render();roadEncounterMap.render();enemyMap.render();}}}}requestAnimationFrame(frame);}
 requestAnimationFrame(frame);
