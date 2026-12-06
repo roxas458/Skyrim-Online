@@ -6,7 +6,7 @@ import {npcRegionalLore} from "./regional-lore-view.js";
 import {npcLifePanel} from "./npc-life-view.js";
 import {regionalNews} from "../civic-world.js";
 import {npcsAt,npcById,npcSchedule,memoryFor,trustName,roles,topics,npcTask,npcReply,npcs} from "../npcs.js";
-import {currentLocation,location,climate,formatTravel} from "../world.js";
+import {currentLocation,location,climate,formatTravel,races} from "../world.js";
 import {availableCount} from "../settlements.js";
 import {npcMotion,npcsPresent} from "../npc-movement.js";
 import {advancedDialogue,dialogueJournal} from "./dialogue-view.js";
@@ -32,7 +32,7 @@ export function npcDialog(key,{hero,now,esc,btn,shell,notify,show,roadProgress=[
   const [,role="all",index="0"]=key.split(":"),page=populationPage(list,role,Number(index));
   shell("Жители · "+place.name,'<div class="npc-world-clock"><span>Местное время</span><strong>'+timeText(climate(time).hour)+'</strong><span>'+list.length+' сейчас в поселении</span></div>'+residentFilters(page,esc,btn)+'<div class="npc-list">'+page.items.map(n=>{
    const s=npcMotion(n,time),m=memoryFor(hero,n.id),near=interactionState(hero,n,time,s).canTalk;
-   return '<button class="npc-row" data-do="npc:'+n.id+'">'+residentPortrait(n,esc)+'<span class="npc-info"><b>'+esc(n.name)+'</b><small>'+esc(n.migration?(s.guest?"Сезонный работник · "+roles[n.role].name:roles[n.role].name):n.travel?(s.guest?"Гость":"Путешественник"):roles[n.role].name)+' · '+esc(s.location)+'</small><small>'+esc(s.activity)+'</small></span><span class="npc-status '+(s.available?"available":"")+'">'+(s.available?(near?"Рядом · "+esc(trustName(m.trust)):"Подойти"):"Отдыхает")+'</span></button>';
+   return '<button class="npc-row" data-do="npc:'+n.id+'">'+residentPortrait(n,esc)+'<span class="npc-info"><b>'+esc(n.name)+'</b><small>'+esc(Number.isInteger(n.race)?races[n.race][0]+" · ":"")+esc(n.migration?(s.guest?"Сезонный работник · "+roles[n.role].name:roles[n.role].name):n.travel?(s.guest?"Гость":"Путешественник"):roles[n.role].name)+' · '+esc(s.location)+'</small><small>'+esc(s.activity)+'</small></span><span class="npc-status '+(s.available?"available":"")+'">'+(s.available?(near?"Рядом · "+esc(trustName(m.trust)):"Подойти"):"Отдыхает")+'</span></button>';
   }).join("")+'</div>'+residentPagination(page,btn)+localFollowers(hero,time,esc,btn)+(away.length?'<h3>В отъезде · '+away.length+'</h3>'+away.map(n=>{const m=npcMotion(n,time);return '<div class="row"><span>'+esc(n.name)+' · '+esc(m.location)+'</span>'+btn("Найти","npc-map:"+n.id)+'</div>';}).join(""):"")+'<div class="dlg-actions">'+btn("Обновить список","npc-list")+btn("Закрыть","close")+'</div>',"Живой мир");
   return;
  }
@@ -42,7 +42,7 @@ export function npcDialog(key,{hero,now,esc,btn,shell,notify,show,roadProgress=[
  const s=npcMotion(npc,time),m=memoryFor(hero,npc.id),task=npcTask(npc),proximity=interactionState(hero,npc,time,s);
  if(s.place!==place.id)return npcMapDialog(npc.id,{hero,now,esc,btn,shell,notify,show,roadProgress,civilWar});
  if(proximity.canTalk&&kind!=="npc-details"){const mode=kind==="npc-quick-view"?"quick":kind==="npc-province"?"province":"main";return shell(npc.name,conversationMarkup(hero,npc,s,time,esc,mode,civilWar),place.name);}
- let body='<div class="npc-dossier">'+residentPortrait(npc,esc,true)+'<div><div class="kicker">'+esc(roles[npc.role].name)+'</div><p>'+esc(npc.bio||roles[npc.role].bio)+'</p><small>'+esc(s.location)+' · '+esc(s.activity)+'</small></div></div><div class="npc-trust"><span>Отношения · '+esc(trustName(m.trust))+'</span><span>'+m.trust+' / 20</span><div><i style="width:'+m.trust*5+'%"></i></div></div>';
+ let body='<div class="npc-dossier">'+residentPortrait(npc,esc,true)+'<div><div class="kicker">'+esc(roles[npc.role].name+(Number.isInteger(npc.race)?" · "+races[npc.race][0]:""))+'</div>'+(npc.canonical?'<small class="npc-canon-label">Персонаж Skyrim · адаптированная роль</small>':'')+'<p>'+esc(npc.bio||roles[npc.role].bio)+'</p><small>'+esc(s.location)+' · '+esc(s.activity)+'</small></div></div><div class="npc-trust"><span>Отношения · '+esc(trustName(m.trust))+'</span><span>'+m.trust+' / 20</span><div><i style="width:'+m.trust*5+'%"></i></div></div>';
  body+=npcLifePanel(hero,npc,s,time,roadProgress,esc)+tripDetails(npc,s,esc,btn)+familyPanel(npc,time,esc,btn);
  if(!s.available)body+='<p>Сейчас житель отдыхает. В следующий раз будет доступен с '+timeText(s.until)+'.</p>';
  else if(!sameRoom(hero,s))body+='<p>Житель находится '+(s.interior?esc(buildingById(s.interior.building).name):"на улице")+'</p>'+(s.interior?btn("К зданию","building:"+s.interior.building):btn("Вернуться к выходу","interior-return")); 
