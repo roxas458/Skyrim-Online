@@ -18,7 +18,7 @@ const advance=(h,q,stage,choice)=>act(h,{type:"story-advance",quest:q.id,stage,.
 test("all sixteen quests point at valid existing NPCs, books, skills, supplies, factions and dungeons",()=>{
  assert.equal(storyQuests.length,16);assert.equal(storyQuests.filter(q=>q.branches.length===2).length,9);assert.equal(new Set(storyQuests.map(q=>q.id)).size,16);
  for(const q of storyQuests)for(const s of [q.first,...q.branches.map(b=>b.stage),q.last].filter(Boolean)){
-  assert.ok(npcById(s.npc));if(s.kind==="book")assert.ok(loreById(s.target));if(s.kind==="supply")assert.ok(goods.some(g=>g.id===s.target));if(s.kind==="dungeon")assert.ok(dungeonById(s.target));if(s.kind==="guild")assert.ok(guildById(s.target));if(s.kind==="skill")assert.ok(allSkills.some(([id])=>id===s.target));
+  assert.ok(npcById(s.npc),q.id+': missing NPC '+s.npc);if(s.kind==="book")assert.ok(loreById(s.target));if(s.kind==="supply")assert.ok(goods.some(g=>g.id===s.target));if(s.kind==="dungeon")assert.ok(dungeonById(s.target));if(s.kind==="guild")assert.ok(guildById(s.target));if(s.kind==="skill")assert.ok(allSkills.some(([id])=>id===s.target));
  }
 });
 test("branch selection is gated by location and completed goal, immutable, persisted and rewarded once",()=>{

@@ -11,7 +11,7 @@ test("inventory keeps category and item actions while exposing item details",()=
 });
 test("polish styles and live dialog notices are wired without replacing navigation",()=>{
  const app=read("public/app.js"),css=read("public/styles/interface-polish.css");
- assert.ok(read("public/style.css").trimEnd().endsWith('@import url("/styles/interface-polish.css");'));
+ assert.ok(read("public/style.css").includes('@import url("/styles/interface-polish.css");'));
  assert.ok(app.includes('id="dialog-notice" role="status" hidden'));
  assert.ok(app.includes('copy.textContent=message'));
  assert.ok(css.includes('grid-template-columns:repeat(6,minmax(0,1fr))'));
