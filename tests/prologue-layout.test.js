@@ -13,7 +13,7 @@ const source=app.slice(app.indexOf("function shell("),app.indexOf("function clos
 function harness(){
  const classes=new Set(),content={innerHTML:"",querySelector(selector){assert.equal(selector,":scope > .immersive-conversation");const root=this.innerHTML.match(/<section class="([^"]+)"/);return root?.[1].split(/\s+/).includes("immersive-conversation")?{}:null;}};
  let focusCount=0;const modal={open:false,classList:{remove:(...names)=>names.forEach(n=>classes.delete(n)),toggle:(n,on)=>on?classes.add(n):classes.delete(n)},setAttribute(){},showModal(){this.open=true;},querySelector(){return {focus(){focusCount++;}}}};
- const ctx={ $:s=>s==="#modal"?modal:content,esc:String,icon:()=>"" };vm.createContext(ctx);vm.runInContext(source,ctx);return {shell:ctx.shell,classes,modal,focusCount:()=>focusCount};
+ const ctx={ $:s=>s==="#modal"?modal:content,esc:String,icon:()=>"",dialog:"register",captureWindow:()=>null,enhanceWindow:()=>{},restoreWindow:()=>{} };vm.createContext(ctx);vm.runInContext(source,ctx);return {shell:ctx.shell,classes,modal,focusCount:()=>focusCount};
 }
 test("every prologue scene uses fullscreen dialogue even with additional class; normal dialog resets mode",()=>{
  const {shell,classes,focusCount}=harness();

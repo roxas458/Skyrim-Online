@@ -74,6 +74,8 @@ import {createMapController} from "./ui/map-controller.js";
 import {renderDialog} from "./ui/dialogs.js";
 import {marketItems as renderMarketItems} from "./ui/market-view.js";
 import {inventoryView as renderInventory} from "./ui/inventory-view.js";
+import {filterItems,inventorySorts} from "./ui/list-tools.js";
+import {enhanceWindow,enhanceAtlas,enhanceMarket,updateCommunityFilter,captureWindow,restoreWindow,clearWindowTools} from "./ui/window-tools.js";
 import {raceDetails as renderRaceDetails,skillsView as renderSkills,raceGallery as renderRaceGallery} from "./ui/character-view.js";
 import {
   cities,
@@ -272,12 +274,12 @@ function renderHeader() {
 }
 let activeShop="market",marketCategory="all",marketSearch="",marketQuantity=1;
 function marketItems(hero,merchant,place){return renderMarketItems(hero,merchant,place,{marketSearch,marketCategory,now,esc,btn,market:state.market});}
-function updateMarketResults(){const hero=h(),local=atCity(hero);if(local&&$("#market-results"))$("#market-results").innerHTML=marketItems(hero,shops(local.id).find(x=>x.id===activeShop)||shops(local.id)[0],local.id);}
+function updateMarketResults(reset=false){const hero=h(),local=atCity(hero),root=$("#market-results");if(local&&root){root.innerHTML=marketItems(hero,shops(local.id).find(x=>x.id===activeShop)||shops(local.id)[0],local.id);enhanceMarket(root,$("#modal").dataset.uiWindow||"market",reset);}}
 
 const attrNames={health:"Здоровье",magicka:"Магия",stamina:"Выносливость"};
-let inventoryCategory="all",inventorySelected=null;
+let inventoryCategory="all",inventorySelected=null,inventoryQuery="",inventorySort="name";
 const numberText=n=>Number(n).toLocaleString("ru-RU",{maximumFractionDigits:1});
-function inventoryView(hero){const result=renderInventory(hero,{now,inventoryCategory,inventorySelected,esc,numberText,attrNames});inventorySelected=result.selected;return result.html;}
+function inventoryView(hero){const result=renderInventory(hero,{now,inventoryCategory,inventorySelected,inventoryQuery,inventorySort,esc,numberText,attrNames});inventorySelected=result.selected;return result.html;}
 function redrawInventory(focus){
  if(page!=="inventory"||!h())return;
  other();
@@ -285,7 +287,7 @@ function redrawInventory(focus){
 }
 function inventoryKey(e){
  if(page!=="inventory"||!h()||$("#modal").open||e.repeat||e.target.closest?.("input,textarea,select"))return;
- const key=e.key.toLowerCase(),items=inventoryItems(h(),inventoryCategory);
+ const key=e.key.toLowerCase(),items=filterItems(inventoryItems(h(),inventoryCategory),h().inventory,inventoryQuery,inventorySort,itemWeight);
  if(key==="arrowdown"||key==="arrowup"){
   if(!items.length)return;e.preventDefault();
   const index=Math.max(0,items.findIndex(g=>g.id===inventorySelected));
@@ -304,7 +306,7 @@ function inventoryKey(e){
 }
 let journalState=defaultJournalState();
 let magicUI=defaultMagicState(),selectedSkill="restoration",selectedPerk=null;
-function other(){const rail=$("#other .sky-rail"),oldKey=rail?.querySelector(".chosen")?.dataset.do,oldLeft=rail?.scrollLeft;renderProfile({hero:h(),page,$,esc,btn,qname,skillsView,inventoryView,magicView:hero=>magicMarkup(hero,now(),magicUI,esc),now,journalState});if(page==="skills"){const next=$("#other .sky-rail");if(next&&oldKey===next.querySelector(".chosen")?.dataset.do&&oldLeft!==undefined)next.scrollLeft=oldLeft;else centerSkillRail($("#other"));}}
+function other(){const root=$("#other"),oldList=root.querySelector(".tes-item-list"),oldListTop=oldList?.scrollTop||0,oldCategories=root.querySelector(".tes-categories"),oldCategoryScroll=oldCategories?.scrollLeft||0,active=document.activeElement,filterFocus=root.contains(active)&&["inventory-search","inventory-sort","journal-search","journal-status-filter"].includes(active.id)?{id:active.id,start:active.selectionStart,end:active.selectionEnd}:null;const rail=$("#other .sky-rail"),oldKey=rail?.querySelector(".chosen")?.dataset.do,oldLeft=rail?.scrollLeft;renderProfile({hero:h(),page,$,esc,btn,qname,skillsView,inventoryView,magicView:hero=>magicMarkup(hero,now(),magicUI,esc),now,journalState});if(page==="skills"){const next=$("#other .sky-rail");if(next&&oldKey===next.querySelector(".chosen")?.dataset.do&&oldLeft!==undefined)next.scrollLeft=oldLeft;else centerSkillRail($("#other"));}if(page==="inventory"){const list=root.querySelector(".tes-item-list"),categories=root.querySelector(".tes-categories");if(list)list.scrollTop=oldListTop;if(categories)categories.scrollLeft=oldCategoryScroll;}if(filterFocus){const el=document.getElementById(filterFocus.id);if(el){el.focus({preventScroll:true});if(filterFocus.start!==null&&filterFocus.start!==undefined&&el.setSelectionRange)try{el.setSelectionRange(filterFocus.start,filterFocus.end);}catch{}}}}
 function setCross(open){
  const root=$("#cross-menu");if(open===crossOpen)return;
  if(open&&(titleOpen||!h()||$("#modal").open))return;
@@ -375,7 +377,7 @@ function go(next) {
   renderVitals();
 }
 function shell(title, body, kicker = "Скайрим Онлайн") {
-  const modal=$("#modal"),content=$("#dialog-content");
+  const modal=$("#modal"),content=$("#dialog-content"),windowKey=dialog+"|"+title,previous=captureWindow(modal,windowKey);
   modal.classList.remove("creator-modal","conversation-modal");
   modal.setAttribute("aria-label",title);
   content.innerHTML =
@@ -391,7 +393,9 @@ function shell(title, body, kicker = "Скайрим Онлайн") {
   // Detect the rendered class token, not an exact HTML string: prologue adds a second class.
   const immersive=!!content.querySelector(":scope > .immersive-conversation");
   modal.classList.toggle("conversation-modal",immersive);
+  enhanceWindow(modal,content,windowKey,!immersive&&!["register","appearance"].includes(dialog)&&!content.querySelector(".lore-reader,.craft-studio"));
   if (!modal.open) modal.showModal();
+  if(previous&&!immersive)restoreWindow(modal,previous);else modal.scrollTop=0;
   if(immersive){const first=modal.querySelector(".conversation-option:not(:disabled)");first?.focus({preventScroll:true});}
 }
 function close() {
@@ -524,7 +528,7 @@ function apply(next,token=snapshotGate.token()) {
     prev?.journey &&
     !next.hero?.journey &&
     next.hero && (!prev.journey.to || currentLocation(next.hero)?.id === prev.journey.to);
-  if(prev?.name!==next.hero?.name){journalState=defaultJournalState();magicUI=defaultMagicState();selectedSkill="restoration";selectedPerk=null;if(!next.hero)setCross(false);}
+  if(prev?.name!==next.hero?.name){clearWindowTools();inventoryQuery="";inventorySort="name";inventorySelected=null;journalState=defaultJournalState();magicUI=defaultMagicState();selectedSkill="restoration";selectedPerk=null;if(!next.hero)setCross(false);}
   const roadChanged=JSON.stringify(state.roadEncounters)!==JSON.stringify(next.roadEncounters);
   const coopChanged=JSON.stringify(state.coop)!==JSON.stringify(next.coop);
   const warChanged=state.civilWar?.revision!==next.civilWar?.revision;
@@ -928,11 +932,11 @@ document.addEventListener("submit", (e) => {
 document.addEventListener("change", (e) => {
   if(creatorChange(e.target,$("#modal"),esc))return;
   if(e.target.name==="race")updateRace(Number(e.target.value));
-  if(e.target.id==="market-category"){marketCategory=e.target.value;updateMarketResults();}
+  if(e.target.id==="market-category"){marketCategory=e.target.value;updateMarketResults(true);}if(e.target.id==="inventory-sort"){inventorySort=inventorySorts.some(([id])=>id===e.target.value)?e.target.value:"name";other();}if(e.target.id==="journal-status-filter"){journalState.status=e.target.value;journalState.selected=null;other();}
   if(e.target.id==="trade-quantity")marketQuantity=Number(e.target.value);
 });
 bindConversationKeys($("#modal"),close);
-$("#modal").addEventListener("close", () => {if(!$("#modal").open){dialog="";$("#modal").classList.remove("creator-modal","conversation-modal");}});
+$("#modal").addEventListener("close", () => {if(!$("#modal").open){dialog="";$("#modal").classList.remove("creator-modal","conversation-modal","ui-comfort-window");delete $("#modal").dataset.uiWindow;}});
 $("#modal").addEventListener("click", (e) => {
   if (e.target === $("#modal")) close();
 });
@@ -947,8 +951,9 @@ $("#show-caravans").onchange=e=>persistPreferences({...preferences,caravanMarker
 $("#show-routes").onchange = (e) => persistPreferences({...preferences,routes:e.target.checked});
 $("#site-filter").onchange=()=>renderMap();
 $("#hold-filter").onchange=()=>renderMap();
-document.addEventListener("change",e=>{if(["directory-hold","directory-type"].includes(e.target.id)&&$("#directory-results"))$("#directory-results").innerHTML=directoryBody($("#directory-search").value);});
-document.addEventListener("input",e=>{if(e.target.id==="market-search"){marketSearch=e.target.value;updateMarketResults();}if(e.target.id==="directory-search")$("#directory-results").innerHTML=directoryBody(e.target.value);if(e.target.id==="community-search"){const q=e.target.value.toLocaleLowerCase("ru").replaceAll("ё","е").trim();let count=0;for(const row of $$("[data-community-search]")){row.hidden=!row.dataset.communitySearch.includes(q);if(!row.hidden)count++;}const result=$("#community-result-count");if(result)result.textContent=String(count);}if(e.target.name==="brightness"&&$("#brightness-value"))$("#brightness-value").textContent=e.target.value+"%";});
+function updateAtlasResults(){const root=$("#directory-results");if(root){root.innerHTML=directoryBody($("#directory-search").value);enhanceAtlas(root,$("#modal").dataset.uiWindow||"atlas",true);}}
+document.addEventListener("change",e=>{if(["directory-hold","directory-type"].includes(e.target.id))updateAtlasResults();});
+document.addEventListener("input",e=>{if(e.target.id==="market-search"){marketSearch=e.target.value;updateMarketResults(true);}if(e.target.id==="directory-search")updateAtlasResults();if(e.target.id==="community-search")updateCommunityFilter(e.target.value);if(e.target.id==="inventory-search"){inventoryQuery=e.target.value;inventorySelected=null;other();const list=$(".tes-item-list");if(list)list.scrollTop=0;}if(e.target.id==="journal-search"){journalState.query=e.target.value;journalState.selected=null;other();const list=$(".journal-list");if(list)list.scrollTop=0;}if(e.target.name==="brightness"&&$("#brightness-value"))$("#brightness-value").textContent=e.target.value+"%";});
 $("#show-holds").onchange=e=>persistPreferences({...preferences,holdBorders:e.target.checked});
 $("#show-names").onchange = (e) => persistPreferences({...preferences,labels:e.target.checked});
 $("#toggle-location").onclick=()=>{if(!locationOpen&&currentLocation(h()))selected=currentLocation(h()).id;locationOpen=!locationOpen;renderMap();};
