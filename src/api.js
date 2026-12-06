@@ -1,4 +1,5 @@
 import {advanceHeroClock} from "./game/hero-clock.js";
+import {releaseManifest} from "../public/release.js";
 import {roadEncounters} from "../public/road-encounters.js";
 import {sharedPopulationSnapshot,usesSharedEncounter,sharedEnemyAction} from "./game/enemy-encounter-store.js";
 import {roadEncounterSnapshot,sharedEncounterAction} from "./game/road-encounter-store.js";
@@ -147,6 +148,7 @@ export async function api(req, db) {
   try {
     const url = new URL(req.url),
       now = Date.now();
+    if(req.method==="GET"&&url.pathname==="/api/version")return json(releaseManifest);
     if(req.method==="GET"&&url.pathname==="/api/settlements")return json(await settlementDirectory(db,now));
     if(req.method==="GET"&&url.pathname==="/api/settlement-life"){const data=await settlementLife(db,url.searchParams.get("place"),now);check(data,"Поселение не найдено.",404);return json(data);}
     if(req.method==="GET"&&url.pathname==="/api/development"){const data=await readDevelopment(db,url.searchParams.get("place"),now);check(data,"Поселение не найдено.",404);return json(data);}

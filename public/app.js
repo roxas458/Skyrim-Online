@@ -89,7 +89,8 @@ import {
   mapSource,mapAspect,worldPosition,basePosition,nearbyCity,walkingSeconds,location,currentLocation,formatTravel,
 } from "./world.js";
 import { icon, emblem } from "./icons.js";
-import {GAME_VERSION,DEFAULT_SETTINGS,loadSettings,saveSettings} from "./title.js";
+import {GAME_VERSION,GAME_STAGE,DEFAULT_SETTINGS,loadSettings,saveSettings} from "./title.js";
+import {releaseMarkup} from "./ui/release-view.js";
 import {inventoryCategories,inventoryItems,itemWeight,totalWeight,inventoryAction,canDiscard} from "./inventory.js";
 import {itemArt} from "./item-art.js";
 import {sites,site,siteTypes,guardianNames,siteCooldown} from "./locations.js";
@@ -215,7 +216,7 @@ function syncMenu(){
 }
 function titleSync(){
  const hero=h();
- $("#title-version").textContent=GAME_VERSION.replace("+",".");
+ $("#title-version").textContent=GAME_VERSION.replace("+",".");$("#title-stage").textContent="· "+GAME_STAGE;
  $("#title-continue").disabled=!titleReady||!hero;
  $("#title-logout").disabled=!titleReady||!hero;
  $("#title-session").textContent=!titleReady?"Проверка сохранённого героя…":hero?"Сохранённый герой: "+hero.name+" · Ур. "+level(hero.xp):"Создай героя или войди в существующий аккаунт.";
@@ -664,6 +665,7 @@ async function dispatch(key) {
   if(key==="title-network"){if(h()){setTitle(false);return show("chat");}networkAfterLogin=true;return show("login");}
   if(key==="title-settings"){menuOpen=false;syncMenu();return settingsDialog();}
   if(key==="title-defaults"){persistPreferences({...DEFAULT_SETTINGS});return settingsDialog();}
+  if(key==="release-info"){return shell("Skyrim Online · "+GAME_STAGE,releaseMarkup(esc,btn),"Вторая альфа");}
   if(key==="title-credits"){return shell("Авторы",'<div class="title-credits"><h3>Skyrim Online</h3><p>Независимый браузерный фан-проект. Разработка — команда проекта Skyrim Online.</p><p>По мотивам The Elder Scrolls V: Skyrim, созданной Bethesda Game Studios. Проект не является официальным продуктом Bethesda.</p><p>Карта: <a href="https://skyrimmap.com/about" target="_blank" rel="noopener noreferrer">UESP / Skyrim Map</a>. Эмблема и интерфейс созданы для браузерной адаптации.</p><p>Версия '+GAME_VERSION+'</p></div>',"Хроники Тамриэля");}
   if(key==="title-fullscreen"){return toggleFullscreen();}
   if(key==="title-logout"){if(!h())return;return shell("Выйти из аккаунта?","<p>Герой останется сохранённым на сервере. Для возвращения понадобится войти снова.</p><div class=\"dlg-actions\">"+btn("Выйти","logout","btn")+btn("Отмена","close")+"</div>","Skyrim Online");}
