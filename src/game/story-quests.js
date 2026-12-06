@@ -1,4 +1,4 @@
-import {storyById,storyRecord,storyStage,storyRoute,storyReady,storyContact} from "../../public/story-quests.js";
+import {storyById,storyRecord,storyStage,storyRoute,storyReady,storyContact,storyUnlocked} from "../../public/story-quests.js";
 import {memoryFor} from "../../public/npcs.js";
 import {check,log} from "./core.js";
 export function storyAction(h,a,now){
@@ -6,7 +6,7 @@ export function storyAction(h,a,now){
  const q=typeof a.quest==="string"&&storyById(a.quest);check(q,"Задание не найдено.",409);
  const old=storyRecord(h,q);
  if(a.type==="story-start"){
-  check(!old&&storyContact(h,q.first.npc,now),"Поговори с автором поручения. Задание можно принять один раз.",409);
+  check(!old&&storyUnlocked(h,q)&&storyContact(h,q.first.npc,now),"Поговори с автором поручения. Задание можно принять один раз.",409);
   h.storyProgress||={};h.storyProgress[q.id]={status:"active",stage:0,route:null,started:now,history:[]};log(h,now,"Принято: "+q.title);return h;
  }
  const s=storyStage(q,old);check(s&&a.stage===old.stage,"Этап изменился или задание завершено.",409);
@@ -20,5 +20,7 @@ export function storyAction(h,a,now){
  const m={...memoryFor(h,s.npc)};m.trust=Math.min(20,m.trust+1);h.npcMemory||={};h.npcMemory[s.npc]=m;
  if(!q.branches.length||r.stage===2){const reward=storyRoute(q,r)||q;r.status="done";r.finished=now;h.gold+=reward.gold;h.xp+=reward.xp;log(h,now,"Завершено: "+q.title+" · "+reward.ending);}
  else {r.stage++;log(h,now,"Этап завершён: "+s.title);}
- h.storyProgress[q.id]=r;return h;
+ h.storyProgress[q.id]=r;
+ if(r.status==="done"&&q.next&&!h.storyProgress[q.next]){const next=storyById(q.next);if(next&&storyUnlocked(h,next)){h.storyProgress[next.id]={status:"active",stage:0,route:null,started:now,history:[]};log(h,now,"Принято: "+next.title);}}
+ return h;
 }

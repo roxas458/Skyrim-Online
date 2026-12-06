@@ -1,5 +1,6 @@
 import {advanceHeroClock} from "./game/hero-clock.js";
 import {releaseManifest} from "../public/release.js";
+import {validPrologue,initializePrologue} from "../public/prologue.js";
 import {civilWarSnapshot,civilWarAction} from "./game/civil-war-store.js";
 import {roadEncounters} from "../public/road-encounters.js";
 import {sharedPopulationSnapshot,usesSharedEncounter,sharedEnemyAction} from "./game/enemy-encounter-store.js";
@@ -198,6 +199,7 @@ export async function api(req, db) {
         const h = createHero(b.name.normalize("NFC"), b.race, b.appearance),
           salt = random(16),
           hash = await passwordHash(b.password, salt);
+        if(b.prologue!==undefined){check(validPrologue(b.prologue),"Заверши вступление перед созданием героя.",409);initializePrologue(h,b.prologue,now);}
         const insert = await q(
           db,
           "INSERT INTO users (handle,salt,password,state,seen) VALUES (?,?,?,?,?) ON CONFLICT(handle) DO NOTHING RETURNING id",

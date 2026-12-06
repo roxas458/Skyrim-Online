@@ -38,6 +38,9 @@ import {eventDialog} from "./ui/event-view.js";
 import {householdById} from "./households.js";
 import {npcAnchors} from "./npc-movement.js";
 import {creatorMarkup,renderCreator,creatorClick,creatorChange,creatorAppearance} from "./ui/creator.js";
+import {initialPrologue,advancePrologue,validPrologue} from "./prologue.js";
+import {prologueMarkup} from "./ui/prologue-view.js";
+let newPrologue=initialPrologue();
 import {createMapView} from "./ui/map-view.js";
 import {npcDialog,npcMapDialog} from "./ui/npc-view.js";
 import {bindConversationKeys} from "./ui/immersive-dialogue.js";
@@ -458,6 +461,8 @@ function updateRace(id){
  for(const card of document.querySelectorAll("[data-race]")){const selected=Number(card.dataset.race)===id;card.classList.toggle("chosen",selected);card.setAttribute("aria-pressed",String(selected));}
 }
 function show(key){dialog=key;
+ if(key==="prologue")return shell("Пленник без имени",prologueMarkup(newPrologue,esc),"Пролог");
+ if(key==="register"&&!validPrologue(newPrologue)){newPrologue=initialPrologue();return show("prologue");}
  if(key==="lore-atlas"||key.startsWith("lore-region:")){if(!h())return notify("Сначала создай персонажа.",true);return shell("История Тамриэля",key==="lore-atlas"?loreAtlas(h(),now(),esc,btn):regionLoreMarkup(h(),key.slice(12),now(),esc,btn),"Хроники");}
  if(key==="enemy-room"){const g=state.enemyPopulation?.room;return shell("Существа в зале",g?enemySiteMarkup(state.enemyPopulation,g.building,esc,btn,h(),now()):"<p>В этом помещении нет сгенерированных противников.</p>","Подземелье");}
  if(key==="enemy-directory")return shell("Противники",enemyDirectory(state.enemyPopulation,esc,btn),"Население мира");
@@ -555,6 +560,8 @@ async function action(type, extra = {}) {
   await refresh();
 }
 async function dispatch(key) {
+ if(key==="prologue-start"){newPrologue=initialPrologue();return show("prologue");}
+ if(key.startsWith("prologue-choice:")){const next=advancePrologue(newPrologue,key.slice(16));if(!next)return;newPrologue=next;return show(next.step===4?"register":"prologue");}
  if(key.startsWith("civil-war-local:")){const data=await request("civil-war");dialog=key;return shell("Жизнь владения",provinceLocalMarkup(h(),data,key.slice(16),now(),esc,btn),"Местные дела");}
  if(key==="civil-war"||key.startsWith("civil-war:")){const data=await request("civil-war");dialog=key;return shell("Гражданская война",civilWarMarkup(h(),data,key.split(":")[1],now(),esc,btn),"Кампания Скайрима");}
  if(key.startsWith("civil-war-mission:")){const [,hold,mission,place]=key.split(":");await request("civil-war",{type:"mission",hold,mission,...(place?{place}:{})});await refresh();return dispatch(place?"civil-war-local:"+place:"civil-war:"+hold);}
@@ -670,8 +677,8 @@ async function dispatch(key) {
   if (key === "close") return close();
   if(key==="title-return"){close();networkAfterLogin=false;setTitle(true);return;}
   if(key==="title-continue"){if(!h()||!titleReady)return;setTitle(false);return;}
-  if(key==="title-new"){networkAfterLogin=false;if(h()){shell("Новый герой","<p>Текущий персонаж останется на сервере. Для нового героя выбери другое имя и пароль. Вернуться к прежнему можно через загрузку героя.</p><div class=\"dlg-actions\">"+btn("Создать героя","register","btn")+btn("Отмена","close")+"</div>","Новая игра");return;}return show("register");}
-  if(key==="title-load"){networkAfterLogin=false;return show("login");}
+  if(key==="title-new"){networkAfterLogin=false;newPrologue=initialPrologue();if(h()){shell("Новый герой","<p>Текущий персонаж останется на сервере. Для нового героя выбери другое имя и пароль. Вернуться к прежнему можно через загрузку героя.</p><div class=\"dlg-actions\">"+btn("Начать пролог","prologue-start","btn")+btn("Отмена","close")+"</div>","Новая игра");return;}return show("register");}
+  if(key==="title-load"){networkAfterLogin=false;newPrologue=initialPrologue();return show("login");}
   if(key==="title-network"){if(h()){setTitle(false);return show("chat");}networkAfterLogin=true;return show("login");}
   if(key==="title-settings"){menuOpen=false;syncMenu();return settingsDialog();}
   if(key==="title-defaults"){persistPreferences({...DEFAULT_SETTINGS});return settingsDialog();}
@@ -881,11 +888,13 @@ document.addEventListener("submit", (e) => {
     }else if(f.id==="appearance-form"){
       await action("change-appearance",{appearance:creatorAppearance()});close();other();notify("Внешность сохранена");
     }else if (f.id === "account-form") {
+      const creating=dialog==="register";
       await request(dialog === "register" ? "register" : "login", {
         name: data.get("name"),
         password: data.get("password"),
         race: Number(data.get("race")),
-        appearance: dialog==="register"?creatorAppearance():undefined,
+        appearance: creating?creatorAppearance():undefined,
+        prologue: creating?newPrologue:undefined,
       });
       close();
       snapshotGate.reset();connect();
@@ -894,7 +903,7 @@ document.addEventListener("submit", (e) => {
       const openChat=networkAfterLogin;networkAfterLogin=false;
       setTitle(false);
       notify("Добро пожаловать, " + h().name);
-      if(openChat)show("chat");
+      if(creating){newPrologue=initialPrologue();show("story-info:forgotten-letter");}else if(openChat)show("chat");
     } else if(f.id==="settings-form"){
       persistPreferences({fog:data.has("fog"),labels:data.has("labels"),holdBorders:data.has("holdBorders"),routes:data.has("routes"),npcMarkers:data.has("npcMarkers"),caravanMarkers:data.has("caravanMarkers"),subtitles:data.has("subtitles"),npcVoices:data.has("npcVoices"),interactionRadius:data.has("interactionRadius"),brightness:Number(data.get("brightness"))});close();notify("Настройки сохранены");
     } else if (f.id === "faction-form") {

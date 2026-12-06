@@ -9,6 +9,7 @@ import {skillValue,skillName} from "./character.js";
 import {goods} from "./world.js";
 export {storyQuests,storyById};
 export function storyRecord(h,q){const r=h?.storyProgress?.[q.id];return r&&["active","done"].includes(r.status)?r:null;}
+export function storyUnlocked(h,q){return !q.requires||storyRecord(h,storyById(q.requires))?.status==="done";}
 export const storyRoute=(q,r)=>q.branches.find(b=>b.id===r?.route);
 export function storyStage(q,r){if(!r||r.status!=="active")return null;return r.stage===0?q.first:r.stage===1?storyRoute(q,r)?.stage:r.stage===2?q.last:null;}
 export function storyReady(h,s){if(!s)return false;switch(s.kind){
