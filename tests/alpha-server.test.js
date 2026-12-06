@@ -9,8 +9,8 @@ import {fileURLToPath} from "node:url";
 import WebSocket from "ws";
 import {releaseManifest} from "../public/release.js";
 const root=fileURLToPath(new URL("../",import.meta.url));
-async function start(db){
- const child=spawn(process.execPath,["src/server.js","--host","127.0.0.1","--port","0"],{cwd:root,env:{...process.env,GAME_DB:db,GAME_ORIGIN:""},stdio:["ignore","pipe","pipe"]});
+async function start(db,externalURL=""){
+ const child=spawn(process.execPath,["src/server.js","--host","127.0.0.1","--port","0"],{cwd:root,env:{...process.env,GAME_DB:db,GAME_ORIGIN:"",RENDER_EXTERNAL_URL:externalURL},stdio:["ignore","pipe","pipe"]});
  let stdout="",stderr="";
  child.stderr.on("data",b=>stderr+=b);
  try{
@@ -28,8 +28,8 @@ async function call(base,path,cookie="",body){
  const r=await fetch(base+"/api/"+path,{headers:{cookie,"content-type":"application/json"},...(body===undefined?{}:{method:"POST",body:JSON.stringify(body)}),signal:AbortSignal.timeout(10000)});
  const data=await r.json();assert.equal(r.status,200,JSON.stringify(data));return {data,cookie:r.headers.get("set-cookie")?.split(";")[0]};
 }
-async function socketSnapshot(base,cookie){
- const ws=new WebSocket(base.replace("http:","ws:")+"/api/live",{headers:{cookie,origin:base}});
+async function socketSnapshot(base,cookie,origin=base){
+ const ws=new WebSocket(base.replace("http:","ws:")+"/api/live",{headers:{cookie,origin}});
  try{return await new Promise((resolve,reject)=>{
   const timer=setTimeout(()=>reject(Error("WebSocket snapshot timeout")),10000);
   ws.once("message",raw=>{clearTimeout(timer);try{resolve(JSON.parse(raw.toString()));}catch(e){reject(e);}});
@@ -53,5 +53,17 @@ test("real HTTP and WebSocket server persists two-player party across restart",{
   const anonymous=(await call(base,"world")).data;assert.equal(anonymous.coop,null);assert.equal(anonymous.hero,null);
   await stop(server);server=await start(db);base=server.base;
   const restored=(await call(base,"world",a)).data;assert.equal(restored.hero.name,"Альва");assert.equal(restored.coop.party.id,live.coop.party.id);assert.equal(restored.coop.party.members.length,2);assert.equal(restored.coop.party.rally.place,"whiterun");
+ }finally{await stop(server);await rm(dir,{recursive:true,force:true});}
+});
+
+test("Render HTTPS origin works behind local HTTP transport",{timeout:45000},async()=>{
+ const dir=await mkdtemp(join(tmpdir(),"skyrim-render-")),db=join(dir,"world.sqlite"),origin="https://skyrim-online.example";let server;
+ try{
+  server=await start(db,origin);const base=server.base;
+  const body=JSON.stringify({name:"Рунар",race:0,password:"render-test-password"});
+  const registered=await fetch(base+"/api/register",{method:"POST",headers:{"content-type":"application/json",origin},body,signal:AbortSignal.timeout(10000)});
+  assert.equal(registered.status,200);const setCookie=registered.headers.get("set-cookie");assert.match(setCookie,/; Secure/);
+  const cookie=setCookie.split(";")[0];const live=await socketSnapshot(base,cookie,origin);assert.equal(live.hero.name,"Рунар");
+  const rejected=await fetch(base+"/api/register",{method:"POST",headers:{"content-type":"application/json",origin:"https://other.example"},body,signal:AbortSignal.timeout(10000)});assert.equal(rejected.status,403);
  }finally{await stop(server);await rm(dir,{recursive:true,force:true});}
 });
