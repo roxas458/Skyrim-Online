@@ -2,7 +2,7 @@ import {localProfile} from "./location-development.js";
 import {perkBonus} from "./data/perks.js";
 import {climate,tradeQuote,location} from "./world.js";
 import {shops,shopAllows} from "./settlements.js";
-import {npcsAt} from "./npcs.js";
+import {npcsAt,roles} from "./npcs.js";
 import {npcMotion,npcsPresent} from "./npc-movement.js";
 import {economyProfiles} from "./data/settlement-economy.js";
 import {deliveryStock} from "./caravans.js";
@@ -46,6 +46,6 @@ export function settlementSummary(place,now){
  const professions=Object.fromEntries([...new Set(residents.map(x=>x.npc.role))].map(role=>[role,residents.filter(x=>x.npc.role===role).length]));
  const homes=householdPresence(place,residents.map(x=>x.npc));
  const social=residents.filter(x=>x.motion.social&&!x.motion.moving).length;
- const working=residents.filter(({npc,motion})=>motion.available&&!motion.moving&&motion.location===npc.workplace).length;
+ const working=residents.filter(({npc,motion})=>motion.available&&!motion.moving&&motion.activity===roles[npc.role].work).length;
  return {name:p.name,industry:profile[0],production:categories[profile[1]],demand:categories[profile[2]],day:economyDay(now),hour:climate(now).hour,total:residents.length,homeTotal,guests,away,migrants,professions,households:homes.length,occupiedHomes:homes.filter(h=>h.present>0).length,social,working,moving:residents.filter(x=>x.motion.moving).length,resting:residents.filter(x=>!x.motion.available&&!x.motion.moving).length,shops:shops(place).map(s=>({...s,...shopHours(s,now)}))};
 }

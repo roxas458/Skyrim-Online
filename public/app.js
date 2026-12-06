@@ -413,7 +413,7 @@ function chatBody() {
             "<p><b>" +
             esc(e.name) +
             '</b> <span class="subtle">· ' +
-            esc(city(e.place).name) +
+            esc(location(e.place)?.name||"В пути") +
             "</span><br>" +
             esc(e.message) +
             "</p>",
@@ -490,7 +490,7 @@ function updateChat() {
   $("#who").textContent = state.visitors.length
     ? "Сейчас в мире: " +
       state.visitors
-        .map((v) => v.name + " (" + city(v.place).name + ")")
+        .map((v) => v.name + " (" + (location(v.place)?.name||"В пути") + ")")
         .join(", ")
     : "Сейчас в мире нет путешественников.";
   $(".chat-log").innerHTML = chatBody();
@@ -919,7 +919,7 @@ $("#show-routes").onchange = (e) => persistPreferences({...preferences,routes:e.
 $("#site-filter").onchange=()=>renderMap();
 $("#hold-filter").onchange=()=>renderMap();
 document.addEventListener("change",e=>{if(["directory-hold","directory-type"].includes(e.target.id)&&$("#directory-results"))$("#directory-results").innerHTML=directoryBody($("#directory-search").value);});
-document.addEventListener("input",e=>{if(e.target.id==="market-search"){marketSearch=e.target.value;updateMarketResults();}if(e.target.id==="directory-search")$("#directory-results").innerHTML=directoryBody(e.target.value);if(e.target.name==="brightness"&&$("#brightness-value"))$("#brightness-value").textContent=e.target.value+"%";});
+document.addEventListener("input",e=>{if(e.target.id==="market-search"){marketSearch=e.target.value;updateMarketResults();}if(e.target.id==="directory-search")$("#directory-results").innerHTML=directoryBody(e.target.value);if(e.target.id==="community-search"){const q=e.target.value.toLocaleLowerCase("ru").replaceAll("ё","е").trim();let count=0;for(const row of $$("[data-community-search]")){row.hidden=!row.dataset.communitySearch.includes(q);if(!row.hidden)count++;}const result=$("#community-result-count");if(result)result.textContent=String(count);}if(e.target.name==="brightness"&&$("#brightness-value"))$("#brightness-value").textContent=e.target.value+"%";});
 $("#show-holds").onchange=e=>persistPreferences({...preferences,holdBorders:e.target.checked});
 $("#show-names").onchange = (e) => persistPreferences({...preferences,labels:e.target.checked});
 $("#toggle-location").onclick=()=>{if(!locationOpen&&currentLocation(h()))selected=currentLocation(h()).id;locationOpen=!locationOpen;renderMap();};
@@ -946,5 +946,5 @@ refresh().catch(() => {titleReady=true;renderHeader();notify("Связь с ми
 connect();
 setInterval(tick, 500);
 let lastWorldFrame=-Infinity;
-function frame(timestamp=0){if(timestamp-lastWorldFrame>=33){lastWorldFrame=timestamp;if(!document.hidden){interiorView.render();encounterHud.render();if(!titleOpen){drawPlayers();if(page==="atlas"){npcMap.render();caravanMap.render();wildlifeMap.render();roadEncounterMap.render();enemyMap.render();}}}}requestAnimationFrame(frame);}
+function frame(timestamp=0){if(timestamp-lastWorldFrame>=33){lastWorldFrame=timestamp;if(!document.hidden){interiorView.render();encounterHud.render();if(!titleOpen&&page==="atlas"){drawPlayers();if(!h()?.interior){npcMap.render();caravanMap.render();wildlifeMap.render();roadEncounterMap.render();enemyMap.render();}}}}requestAnimationFrame(frame);}
 requestAnimationFrame(frame);

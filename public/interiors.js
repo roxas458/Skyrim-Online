@@ -47,6 +47,14 @@ export function interiorPath(b,from,to){
 }
 export function objectNear(hero,o,now){const p=interiorPosition(hero,now);return !!p&&!interiorMoving(hero,now)&&Math.abs(p.x-o.x)<=o.w/2+OBJECT_RADIUS&&Math.abs(p.y-o.y)<=o.h/2+OBJECT_RADIUS;}
 export function objectApproach(b,o,from){const points=[];for(let x=5;x<=95;x+=5)for(let y=5;y<=90;y+=5){const p={x,y};if(validInteriorPoint(b,p)&&Math.abs(x-o.x)<=o.w/2+8&&Math.abs(y-o.y)<=o.h/2+8)points.push(p);}return points.sort((a,c)=>interiorDistance(a,from)-interiorDistance(c,from))[0]||null;}
+// Cache static room geometry by room and preferred slot.
+const npcRoomCandidates=new WeakMap();
+function roomCandidates(b,preferred){
+ let slots=npcRoomCandidates.get(b);if(!slots){slots=new Map();npcRoomCandidates.set(b,slots);}
+ const key=preferred.x+","+preferred.y;if(slots.has(key))return slots.get(key);
+ const points=[];for(let x=10;x<=90;x+=5)for(let y=10;y<=85;y+=5){const pt={x,y};if(validInteriorPoint(b,pt)&&interiorDistance(pt,preferred)<=20)points.push(pt);}
+ slots.set(key,points);return points;
+}
 export function roomNPC(npc,motion,now,working){
  if(now<INTERIOR_EPOCH||motion.travelling||motion.moving||!motion.available||!motion.place)return null;
  const place=motion.place;let kind=null;
@@ -60,8 +68,8 @@ export function roomNPC(npc,motion,now,working){
  const slots=kind==="court"?[{x:50,y:25},{x:35,y:35},{x:65,y:30},{x:50,y:55},{x:65,y:70}]:kind==="shop"?[{x:50,y:30},{x:30,y:40},{x:70,y:40}]:[{x:20,y:35},{x:35,y:60},{x:65,y:60},{x:65,y:30},{x:50,y:75},{x:35,y:80}];
  const hash=[...npc.id].reduce((n,c)=>(Math.imul(n,31)+c.charCodeAt(0))>>>0,0),index=!npc.generated&&["jarl","merchant","inn"].includes(npc.role)?0:!npc.generated&&npc.role==="steward"?1:hash%slots.length;
  const preferred=slots[index];let p=preferred;
- if(npc.generated||motion.guest){const candidates=[];for(let x=10;x<=90;x+=5)for(let y=10;y<=85;y+=5){const pt={x,y};if(validInteriorPoint(b,pt)&&interiorDistance(pt,preferred)<=20)candidates.push(pt);}if(candidates.length)p=candidates[hash%candidates.length];}
- if(!validInteriorPoint(b,p))p=entryPoint();return {building:b.id,position:p,name:b.name};
+ if(npc.generated||motion.guest){const candidates=roomCandidates(b,preferred);if(candidates.length)p=candidates[hash%candidates.length];}
+ if(!validInteriorPoint(b,p))p=entryPoint();return {building:b.id,position:{...p},name:b.name};
 }
 export function sameRoom(hero,motion){return (hero?.interior?.building||null)===(motion.interior?.building||null);}
 export function interiorAccess(hero,type,a,now){

@@ -9,12 +9,13 @@ import {npcsAt} from "../npcs.js";
 import {planRoadTrip,roadSeconds,carriageStops} from "../roads.js";
 import {routeDetails} from "./road-view.js";
 export function createMapView({$,h,now,getSelected,getState,esc,btn,note,atCity,syncLocationPanel,tick,onPins=()=>{}}){
+let previousPins=null,previousSelection=null;
 function renderMap() {
   const selected=getSelected(),state=getState();
   const psite=site(selected);
   const c = city(selected)||city(psite?.hold)||city("whiterun"),
     hero = h();
-  $("#pins").innerHTML = cities
+  const pinsMarkup = cities
     .map((p) => {
       const n = state.visitors.filter(
         (v) => v.place === p.id && !v.journey && v.atCity !== false,
@@ -42,7 +43,8 @@ function renderMap() {
       );
     })
     .join("") + sitePins(hero);
-  onPins();
+  if(pinsMarkup!==previousPins){$("#pins").innerHTML=pinsMarkup;previousPins=pinsMarkup;onPins();}
+  const panel=$("#location"),oldScroll=selected===previousSelection?panel.scrollTop:0,oldFocus=panel.contains(document.activeElement)?document.activeElement?.dataset.do:null;
   const current = atCity(hero)?.id === c.id,
     trip = hero?.journey;
   const action = !hero
@@ -84,8 +86,9 @@ function renderMap() {
     "</button></div>";
   if(psite){renderSitePanel(psite,hero);if(localProfile(psite.id))$("#location .locbody").insertAdjacentHTML("beforeend",'<div class="dlg-actions">'+btn("Сведения о месте","site-info:"+psite.id)+(buildingsAt(psite.id).length?btn("Помещения","buildings:"+psite.id):"")+'</div>');}
   const population=npcsAt(selected).length;
-  if(population)$("#location .locbody").insertAdjacentHTML("beforeend",'<div class="dlg-actions">'+btn("Жители на карте · "+population,"npc-focus:"+selected,"outline","profile")+btn("Жизнь поселения","settlement:"+selected)+btn("Здания","buildings:"+selected)+"</div>");
+  if(population)$("#location .locbody").insertAdjacentHTML("beforeend",'<div class="dlg-actions">'+btn("Жители на карте · "+population,"npc-focus:"+selected,"outline","profile")+btn("Жизнь поселения","settlement:"+selected)+btn("Здания","buildings:"+selected)+(city(selected)?btn("История владения","lore-region:"+selected):"")+"</div>");
   $("#location").insertAdjacentHTML("afterbegin",'<button class="panel-close" data-do="close-location" aria-label="Закрыть сведения">×</button>');
+  previousSelection=selected;panel.scrollTop=oldScroll;if(oldFocus)[...panel.querySelectorAll("[data-do]")].find(b=>b.dataset.do===oldFocus)?.focus({preventScroll:true});
   syncLocationPanel();
   const quest = hero?.quest ? city(hero.quest) : c;
   $("#notes-list").innerHTML =
@@ -97,7 +100,7 @@ function renderMap() {
       "quest",
       "feather",
     ) +
-    note("Городские контракты", (hero ? city(hero.place).name : "Вайтран") + " · Ежедневные поставки", "contract-board", "coin") +
+    note("Городские контракты", (hero ? location(hero.place)?.name||"В пути" : "Вайтран") + " · Ежедневные поставки", "contract-board", "coin") +
     note("Атлас открытий", (hero?.discovered||[]).length+" / "+sites.length+" новых мест", "world-directory", "compass") +
     note("Городские слухи", c.name + " · " + c.npc, "rumor", "book") +
     note("У походного костра", "Путешественники и разговоры", "chat", "chat");

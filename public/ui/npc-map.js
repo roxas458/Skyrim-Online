@@ -12,7 +12,7 @@ export function createNpcMap({layer,terrain,now,enabled,speaker=()=>null}){
   if(!active)return;
   const bounds=layer.getBoundingClientRect(),width=document.documentElement.clientWidth,height=document.documentElement.clientHeight;
   const homes=zoom>=8?households.map(h=>({kind:"household",id:h.id,name:h.name,position:npcAnchors(h.members[0]).home})):[];
-  const entries=[...homes,...npcMapEntries(time,zoom)].filter(e=>{if(e.kind==="cluster"||e.travelling)return true;const x=bounds.left+bounds.width*e.position.x/100,y=bounds.top+bounds.height*e.position.y/100;return x>=-100&&x<=width+100&&y>=-100&&y<=height+100;}),wanted=new Set(entries.map(e=>e.id));
+  const entries=[...homes,...npcMapEntries(time,zoom)].filter(e=>{const x=bounds.left+bounds.width*e.position.x/100,y=bounds.top+bounds.height*e.position.y/100;return x>=-100&&x<=width+100&&y>=-100&&y<=height+100;}),wanted=new Set(entries.map(e=>e.id));
   for(const [id,node] of nodes)if(!wanted.has(id)){node.remove();nodes.delete(id);}
   for(const entry of entries){
    let node=nodes.get(entry.id);
