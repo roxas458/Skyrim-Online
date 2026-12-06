@@ -36,21 +36,21 @@ try{
    const a=result.rects[i],b=result.rects[j];
    assert.ok(Math.min(a.right,b.right)-Math.max(a.x,b.x)<=1||Math.min(a.bottom,b.bottom)-Math.max(a.y,b.y)<=1,"overlap "+width+"x"+height+" "+i+" "+j);
   }
-  await page.locator('[data-do="title-credits"]').scrollIntoViewIfNeeded();
-  assert.ok(await page.locator('[data-do="title-credits"]').isVisible());
+  await page.locator('#title-nav [data-do="title-credits"]').scrollIntoViewIfNeeded();
+  assert.ok(await page.locator('#title-nav [data-do="title-credits"]').isVisible());
  }
  await page.setViewportSize({width:1280,height:720});
- await page.locator('[data-do="title-new"]').focus();
+ await page.locator('#title-nav [data-do="title-new"]').focus();
  await page.keyboard.press("ArrowDown");
  assert.equal(await page.evaluate(()=>document.activeElement.dataset.do),"title-load");
  await page.keyboard.press("End");
  assert.equal(await page.evaluate(()=>document.activeElement.dataset.do),"title-credits");
  await page.keyboard.press("Home");
  assert.equal(await page.evaluate(()=>document.activeElement.dataset.do),"title-new");
- await page.locator('[data-do="title-settings"]').click();
+ await page.locator('#title-nav [data-do="title-settings"]').click();
  await page.locator("#settings-form").waitFor();
  await page.locator('#modal [data-do="close"]').click();
- await page.locator('[data-do="title-new"]').click();
+ await page.locator('#title-nav [data-do="title-new"]').click();
  for(const choice of ["continue","scholar","truth","continue"]){
   const scene=page.locator("#modal.conversation-modal .prologue-scene");
   await scene.waitFor();
