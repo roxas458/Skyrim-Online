@@ -1,16 +1,18 @@
 export async function request(path, data) {
-  const res = await fetch(
+  let res;
+  const signal=AbortSignal.timeout(data?45000:65000);
+  try{res=await fetch(
     "/api/" + path,
     data
       ? {
           method: "POST",
           headers: { "content-type": "application/json" },
-          body: JSON.stringify(data),
+          body: JSON.stringify(data),signal,
         }
-      : { cache: "no-store" },
-  );
+      : { cache: "no-store",signal },
+  );}catch(e){throw Error(signal.aborted?(data?"Сервер не ответил вовремя. Проверь результат действия перед повтором.":"Сервер не ответил вовремя."):"Нет связи с сервером. Проверь подключение.");}
   let body;try{body=await res.json();}catch{const e=Error("Сервер вернул некорректный ответ.");e.status=res.status;throw e;}
-  if (!res.ok) {const e=Error(body.error || "Ошибка сервера.");e.status=res.status;throw e;}
+  if (!res.ok) {const e=Error(body?.error || "Ошибка сервера.");e.status=res.status;throw e;}
   return body;
 }
 

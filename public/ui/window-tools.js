@@ -26,6 +26,7 @@ function mountList(parent,selector,key,{external=null,counter=null,headings=fals
   const prev=control("←",()=>{state.page--;paint();}),next=control("→",()=>{state.page++;paint();});
   prev.setAttribute("aria-label","Предыдущая страница");next.setAttribute("aria-label","Следующая страница");
   const page=element("select","ui-page-select");page.setAttribute("aria-label","Страница списка");
+  const focusKey=key+"|"+(top?"top":"bottom");prev.dataset.uiFocus=focusKey+"|prev";next.dataset.uiFocus=focusKey+"|next";page.dataset.uiFocus=focusKey+"|select";
   page.addEventListener("change",()=>{state.page=Number(page.value);paint();});
   root.append(prev,page,next);if(!top)root.append(control("В начало",()=>{parent.closest("dialog")?.scrollTo({top:0});}));
   root.dataset.uiPaged="";pagers.push({root,prev,next,page});
@@ -54,14 +55,14 @@ export function enhanceAtlas(root,scope,reset=false){mountList(root,":scope > .d
 export function enhanceMarket(root,scope,reset=false){mountList(root,":scope > .market-entry",keyFor(scope,"market"),{external:document.querySelector("#market-search"),headings:true,reset,size:8,native:true});}
 export function captureWindow(modal,key){
  if(!modal.open||modal.dataset.uiWindow!==key)return null;
- const active=document.activeElement,focus=modal.contains(active)?{id:active.id||null,search:active.dataset.uiSearch||null,action:active.dataset.do||null,start:active.selectionStart,end:active.selectionEnd}:null;
+ const active=document.activeElement,focus=modal.contains(active)?{id:active.id||null,search:active.dataset.uiSearch||null,control:active.dataset.uiFocus||null,action:active.dataset.do||null,start:active.selectionStart,end:active.selectionEnd}:null;
  return {top:modal.scrollTop,focus,details:[...modal.querySelectorAll("details")].map(n=>n.open)};
 }
 export function restoreWindow(modal,snapshot){
  if(!snapshot)return;
  const details=[...modal.querySelectorAll("details")];details.forEach((n,i)=>{if(snapshot.details[i]!==undefined)n.open=snapshot.details[i];});
  const f=snapshot.focus;let target=null;
- if(f){target=[...modal.querySelectorAll("input,select,button")].find(n=>f.id&&n.id===f.id||f.search&&n.dataset.uiSearch===f.search||f.action&&n.dataset.do===f.action);if(target&&!target.closest("[hidden]")&&!target.disabled){target.focus({preventScroll:true});if(f.start!==null&&f.start!==undefined&&target.setSelectionRange)try{target.setSelectionRange(f.start,f.end);}catch{}}}
+ if(f){target=[...modal.querySelectorAll("input,select,button")].find(n=>f.id&&n.id===f.id||f.search&&n.dataset.uiSearch===f.search||f.control&&n.dataset.uiFocus===f.control||f.action&&n.dataset.do===f.action);if(target&&!target.closest("[hidden]")&&!target.disabled){target.focus({preventScroll:true});if(f.start!==null&&f.start!==undefined&&target.setSelectionRange)try{target.setSelectionRange(f.start,f.end);}catch{}}}
  modal.scrollTop=snapshot.top;
 }
 export function enhanceWindow(modal,content,key,normal){

@@ -281,7 +281,7 @@ function renderHeader() {
 }
 let activeShop="market",marketCategory="all",marketSearch="",marketQuantity=1;
 function marketItems(hero,merchant,place){return renderMarketItems(hero,merchant,place,{marketSearch,marketCategory,now,esc,btn,market:state.market});}
-function updateMarketResults(reset=false){const hero=h(),local=atCity(hero),root=$("#market-results");if(local&&root){root.innerHTML=marketItems(hero,shops(local.id).find(x=>x.id===activeShop)||shops(local.id)[0],local.id);enhanceMarket(root,$("#modal").dataset.uiWindow||"market",reset);}}
+function updateMarketResults(reset=false){const hero=h(),local=atCity(hero),root=$("#market-results"),modal=$("#modal");if(local&&root){const previous=reset?null:captureWindow(modal,modal.dataset.uiWindow);root.innerHTML=marketItems(hero,shops(local.id).find(x=>x.id===activeShop)||shops(local.id)[0],local.id);enhanceMarket(root,modal.dataset.uiWindow||"market",reset);restoreWindow(modal,previous);}}
 
 const attrNames={health:"Здоровье",magicka:"Магия",stamina:"Выносливость"};
 let inventoryCategory="all",inventorySelected=null,inventoryQuery="",inventorySort="name";
