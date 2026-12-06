@@ -1,3 +1,5 @@
+import {readCivilWar} from "./civil-war-state.js";
+import {applyProvinceEconomy} from "../../public/provinces.js";
 import {economyDay,stockKey} from "../../public/economy.js";
 import {currentLocation,city} from "../../public/world.js";
 import {deliveryRevision,deliveryStock,CARAVAN_DAY} from "../../public/caravans.js";
@@ -17,7 +19,8 @@ export async function ensureWarehouse(db,place,day){
    continue;
   }
   if(row.day>=day)return row;
-  const state=advanceWarehouse(place,JSON.parse(row.state),row.day,day);
+  const war=await readCivilWar(db,day*CARAVAN_DAY);
+  const state=applyProvinceEconomy(place,advanceWarehouse(place,JSON.parse(row.state),row.day,day),war.state,day);
   await q(db,"UPDATE market_warehouse SET day=?,revision=revision+1,state=? WHERE place=? AND revision=?",day,JSON.stringify(state),place,row.revision).run();
  }
  throw Error("Warehouse contention");

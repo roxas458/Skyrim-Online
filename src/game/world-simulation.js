@@ -11,10 +11,10 @@ export async function advanceWorld(db,now){
  if(previous?.day>=day)return previous.promise;
  const promise=(async()=>{
   if(previous)await previous.promise.catch(()=>{});
+  await readCivilWar(db,now);
   const rows=(await db.prepare("SELECT place,day FROM market_warehouse").bind().all()).results;
   const last=new Map(rows.map(r=>[r.place,r.day]));
   for(const place of settlementIds)if(!(last.get(place)>=day))await ensureWarehouse(db,place,day);
-  await readCivilWar(db,now);
   return {day,cities:cities.length};
  })();
  const job={day,promise};cache.set(db,job);

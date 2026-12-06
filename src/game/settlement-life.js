@@ -8,6 +8,8 @@ import {regionalClimate} from "../../public/regional-weather.js";
 import {developmentState,projectsFor,projectProgress} from "../../public/development.js";
 import {advanceWorld} from "./world-simulation.js";
 import {readDevelopment} from "./market-store.js";
+import {readCivilWar} from "./civil-war-state.js";
+import {provinceCondition} from "../../public/provinces.js";
 const q=(db,sql,...args)=>db.prepare(sql).bind(...args);
 function describe(place,now,row){
  const summary=settlementSummary(place,now);if(!summary)return null;
@@ -19,7 +21,8 @@ export async function settlementDirectory(db,now){
  await advanceWorld(db,now);
  const rows=(await q(db,"SELECT place,revision,state FROM market_warehouse").all()).results;
  const by=new Map(rows.map(r=>[r.place,{revision:r.revision,development:JSON.parse(r.state).development}]));
- const settlements=communityPlaces.map(id=>describe(id,now,by.get(id))).filter(Boolean).map(({community,projects,summary,...r})=>({...r,summary:{total:summary.total,homeTotal:summary.homeTotal,guests:summary.guests,away:summary.away,working:summary.working,industry:summary.industry},wellbeing:community?.wellbeing??null}));
+ const war=(await readCivilWar(db,now)).state;
+ const settlements=communityPlaces.map(id=>({...describe(id,now,by.get(id)),province:provinceCondition(war,id)})).filter(Boolean).map(({community,projects,summary,...r})=>({...r,summary:{total:summary.total,homeTotal:summary.homeTotal,guests:summary.guests,away:summary.away,working:summary.working,industry:summary.industry},wellbeing:community?.wellbeing??null}));
  return {now,settlements,population:npcs.length,travelling:npcs.filter(n=>npcMotion(n,now).travelling).length};
 }
 export async function settlementLife(db,place,now){
@@ -27,5 +30,6 @@ export async function settlementLife(db,place,now){
  const row=await readDevelopment(db,place,now),data=describe(place,now,{development:row.state,revision:row.revision});
  if(!data)return null;
  const journeys=npcs.filter(n=>n.travel||n.migration).flatMap(n=>{const m=npcMotion(n,now);return m.trip&&(m.trip.from===place||m.trip.to===place)?[{id:n.id,name:n.name,from:m.trip.from,to:m.trip.to,purpose:m.trip.purpose,stage:m.trip.stage,nextIn:m.trip.nextIn}]:[];});
- return {...data,now,journeys};
+ const war=(await readCivilWar(db,now)).state;
+ return {...data,now,journeys,province:provinceCondition(war,place)};
 }

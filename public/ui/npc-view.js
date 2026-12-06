@@ -1,3 +1,4 @@
+import {provinceNpcMarkup} from "./province-view.js";
 import {localFollowers} from "./follower-view.js";
 import {npcStoryPanel} from "./story-view.js";
 import {npcRegionalLore} from "./regional-lore-view.js";
@@ -20,7 +21,7 @@ export function tripDetails(npc,m,esc,btn){
  const next={home:"До отправления",outbound:"До прибытия",visit:"До обратного пути",return:"До возвращения"};
  return '<div class="npc-trip"><div class="kicker">'+(t.migration?"Сезонная работа":"Путешествие")+' · '+esc(titles[t.stage])+'</div><h3>'+esc(location(direction[0]).name)+' → '+esc(location(direction[1]).name)+'</h3><p>'+esc(t.purpose)+'</p><p class="npc-route-text">'+esc((t.stage==="return"?[...t.route].reverse():t.route).map(id=>location(id).name).join(" · "))+'</p><div class="row"><span>'+next[t.stage]+'</span><b>'+formatTravel(t.nextIn/1000)+'</b></div><div class="dlg-actions">'+btn("Найти на карте","npc-locate:"+npc.id)+btn("Место назначения","locate:"+direction[1])+'</div></div>';
 }
-export function npcDialog(key,{hero,now,esc,btn,shell,notify,show,roadProgress=[]}){
+export function npcDialog(key,{hero,now,esc,btn,shell,notify,show,roadProgress=[],civilWar=null}){
  const place=currentLocation(hero);
  if(!place)return notify("Сначала доберись до поселения.",true);
  const time=now();
@@ -37,7 +38,7 @@ export function npcDialog(key,{hero,now,esc,btn,shell,notify,show,roadProgress=[
  const npc=npcById(key.slice(4));
  if(!npc)return notify("Житель не найден.",true);
  const s=npcMotion(npc,time),m=memoryFor(hero,npc.id),task=npcTask(npc),proximity=interactionState(hero,npc,time,s);
- if(s.place!==place.id)return npcMapDialog(npc.id,{hero,now,esc,btn,shell,notify,show,roadProgress});
+ if(s.place!==place.id)return npcMapDialog(npc.id,{hero,now,esc,btn,shell,notify,show,roadProgress,civilWar});
  let body='<div class="npc-dossier">'+residentPortrait(npc,esc,true)+'<div><div class="kicker">'+esc(roles[npc.role].name)+'</div><p>'+esc(npc.bio||roles[npc.role].bio)+'</p><small>'+esc(s.location)+' · '+esc(s.activity)+'</small></div></div><div class="npc-trust"><span>Отношения · '+esc(trustName(m.trust))+'</span><span>'+m.trust+' / 20</span><div><i style="width:'+m.trust*5+'%"></i></div></div>';
  body+=npcLifePanel(hero,npc,s,time,roadProgress,esc)+tripDetails(npc,s,esc,btn)+familyPanel(npc,time,esc,btn);
  if(!s.available)body+='<p>Сейчас житель отдыхает. В следующий раз будет доступен с '+timeText(s.until)+'.</p>';
@@ -47,7 +48,7 @@ export function npcDialog(key,{hero,now,esc,btn,shell,notify,show,roadProgress=[
   if(npc.role==="guard")body+='<div class="dlg-actions">'+btn("Законы и штрафы","justice-guard:"+npc.id,"btn")+'</div>';
   const news=regionalNews(s.place,time,roadProgress);
   if(news.shared)body+='<section class="living-news"><h3>Вести владения</h3><p>«'+esc(news.shared.complete?"Путники уже пополнили наши запасы. Спасибо всем, кто помог.":"На дороге собирают припасы: "+news.shared.title+".")+'»</p><p>'+esc(news.shared.title)+' · '+news.shared.count+'/'+news.shared.goal+'</p>'+btn("Узнать подробнее","road-event:"+news.shared.id)+(news.local?'<p>'+esc(news.local.title)+' — '+esc(news.local.text)+'</p>':"")+'</section>';
-  body+=npcRegionalLore(npc,esc,btn)+npcStoryPanel(hero,npc,esc,btn)+advancedDialogue(hero,npc,esc,btn,time);
+  body+=provinceNpcMarkup(civilWar,npc,s,esc,btn)+npcRegionalLore(npc,esc,btn)+npcStoryPanel(hero,npc,esc,btn)+advancedDialogue(hero,npc,esc,btn,time);
   body+='<details class="npc-quick"><summary>Короткие вопросы</summary><div class="npc-speech">«'+esc(npcReply(npc,m,m.lastTopic||"greeting"))+'»</div><div class="npc-topics">'+Object.entries(topics).map(([id,name])=>btn(name,"npc-talk:"+npc.id+":"+id)).join("")+'</div></details>';
   if(task){
    body+='<div class="npc-task"><h3>'+esc(task.title)+'</h3><div class="row"><span>'+esc(task.name)+'</span><b>'+availableCount(hero,task.item)+' / '+task.quantity+'</b></div><p>Награда: '+task.gold+' септимов · '+task.xp+' опыта · +5 доверия</p>';

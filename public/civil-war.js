@@ -1,9 +1,10 @@
-import {cities,city,goods,currentLocation} from "./world.js";
+import {cities,city,location,goods,currentLocation} from "./world.js";
 import {guildRecord} from "./data/guilds.js";
 import {regionalById} from "./data/regional-lore.js";
 import {readingProgress,loreById} from "./books.js";
 import {availableCount} from "./settlements.js";
 import {calendarAt} from "./world-calendar.js";
+import {communityPlaces} from "./community-economy.js";
 export const WAR_SIDES=Object.freeze({legion:{name:"Имперский легион",home:"solitude"},stormcloaks:{name:"Братья Бури",home:"windhelm"},neutral:{name:"Нейтралитет",home:null}});
 const imperial=new Set(["solitude","markarth","morthal","falkreath"]);
 const rebels=new Set(["windhelm","riften","dawnstar","winterhold"]);
@@ -11,9 +12,11 @@ const clamp=(n,min,max)=>Math.max(min,Math.min(max,n));
 export const WAR_DAILY_LIMIT=3;
 export const WAR_MISSIONS=Object.freeze({
  petition:{name:"Содействие владению",description:"Внеси 12 септимов в фонд местного представительства.",goldCost:12,points:9,stability:-2,xp:5,side:true},
- relief:{name:"Помощь жителям",description:"Передай три буханки хлеба в общественные запасы.",item:"bread",quantity:3,points:0,stability:9,gold:5,xp:5,treasury:12},
- repair:{name:"Восстановление хозяйства",description:"Передай две единицы льняной ткани для местных хозяйств.",item:"linen",quantity:2,points:0,stability:7,gold:6,xp:6,treasury:14},
- chronicle:{name:"Хроника владения",description:"Прочитай местную хронику полностью и передай запись в архив. Один раз на владение.",points:5,stability:3,xp:8,once:true}
+ relief:{name:"Помощь жителям",description:"Передай три буханки хлеба в общественные запасы.",item:"bread",quantity:3,points:0,stability:9,gold:5,xp:5,treasury:12,local:true,food:6},
+ repair:{name:"Восстановление хозяйства",description:"Передай две единицы льняной ткани для местных хозяйств.",item:"linen",quantity:2,points:0,stability:7,gold:6,xp:6,treasury:14,local:true,materials:4},
+ chronicle:{name:"Хроника владения",description:"Прочитай местную хронику полностью и передай запись в архив. Один раз на владение.",points:5,stability:3,xp:8,once:true},
+ mediation:{name:"Собрание жителей",description:"Внеси 8 септимов на проведение открытого собрания местной общины.",goldCost:8,points:0,stability:6,xp:4,local:true},
+ rebuild:{name:"Восстановление общинных зданий",description:"Передай две единицы железа на ремонт общественных помещений.",item:"iron",quantity:2,points:0,stability:10,gold:8,xp:7,treasury:20,materials:6,prosperity:2,local:true,rebuild:true}
 });
 export function warSide(h){
  const a=!!guildRecord(h,"legion")||h?.faction===WAR_SIDES.legion.name,b=!!guildRecord(h,"stormcloaks")||h?.faction===WAR_SIDES.stormcloaks.name;
@@ -60,11 +63,14 @@ export function warRecord(hero,day){
  return {day,total:Number.isSafeInteger(raw.total)?raw.total:0,service:Number.isSafeInteger(raw.service)?raw.service:0,done:same&&Array.isArray(raw.done)?raw.done:[],archives:Array.isArray(raw.archives)?raw.archives:[]};
 }
 export function warRank(points){return points>=120?"Хранитель владений":points>=60?"Поверенный":points>=25?"Представитель":points>=10?"Доброволец":"Новичок";}
-export function warMissionReason(hero,state,hold,id,now){
+export const provinceHold=place=>city(place)?.id||location(place)?.hold||null;
+export function warMissionReason(hero,state,hold,id,now,place=hold){
  const mission=WAR_MISSIONS[id];if(!hero)return "Войди в игру.";
- if(!city(hold)||!Object.hasOwn(WAR_MISSIONS,id)||!mission)return "Поручение не найдено.";
+ if(!city(hold)||!Object.hasOwn(WAR_MISSIONS,id)||!mission||!communityPlaces.includes(place)||provinceHold(place)!==hold)return "Поручение не найдено.";
+ if(place!==hold&&!mission.local)return "Это поручение доступно только в столице владения.";
+ if(mission.rebuild&&state.phase!=="reconstruction"&&state.holds[hold].stability>=60)return "Работы открываются при устойчивости ниже 60 или после завершения кампании.";
  const side=warSide(hero),r=warRecord(hero,calendarAt(now).absoluteDay);
- if(hero.journey||hero.interior||hero.combat?.status==="active"||hero.justice?.sentence||currentLocation(hero)?.id!==hold)return "Прибудь в столицу владения и выйди на улицу.";
+ if(hero.journey||hero.interior||hero.combat?.status==="active"||hero.justice?.sentence||currentLocation(hero)?.id!==place)return "Прибудь в выбранное поселение и выйди на улицу.";
  if(mission.side&&(side==="neutral"||state.phase!=="campaign"))return "Доступно участникам одной из сторон во время кампании.";
  if(r.done.length>=WAR_DAILY_LIMIT)return "Суточный предел поручений достигнут.";
  if(r.done.includes(hold))return "Поручение этого владения сегодня уже выполнено.";
