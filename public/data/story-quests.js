@@ -1,4 +1,5 @@
 // Original quests, adapted to the game's existing NPCs, books and exploration.
+import {sideStories} from "./side-stories.js";
 const step=(title,text,npc,kind,target,count=1)=>({title,text,npc,kind,target,count});
 const route=(id,label,stage,ending,gold,xp)=>({id,label,stage,ending,gold,xp});
 const chain=(id,title,description,first,branches,last)=>({id,title,description,first,branches,last});
@@ -79,6 +80,6 @@ export const storyQuests=Object.freeze([
  side("plains-chronicle","Под открытым небом","Вайтранский торговец хочет обсудить хронику равнин.",step("Летопись равнин","Прочитай местную хронику.","whiterun-merchant","book","loreWhiterun",4),28,16,"Торговец добавил твои замечания к путевым записям."),
  side("reach-craft","Камень и труд","Маг Маркарта ищет читателей новой хроники Предела.",step("Записи Предела","Прочитай «Камень и память Предела».","markarth-mage","book","loreReach",4),30,18,"В архиве появилась новая читательская запись."),
  side("winter-archive","Архив у края моря","Управитель Винтерхолда приглашает обсудить местную историю.",step("Четыре страницы","Прочитай региональную хронику Винтерхолда.","winterhold-steward","book","loreWinterhold",4),30,18,"Твой отзыв сохранился в городских записях."),
- side("rift-letters","Осенние письма","Управитель Рифтена собирает впечатления путешественников.",step("Письма Рифта","Прочитай «Осенние письма».","riften-steward","book","loreRift",4),28,16,"Истории Рифта получили ещё одного читателя.")
+ side("rift-letters","Осенние письма","Управитель Рифтена собирает впечатления путешественников.",step("Письма Рифта","Прочитай «Осенние письма».","riften-steward","book","loreRift",4),28,16,"Истории Рифта получили ещё одного читателя.") ,...sideStories
 ]);
 export const storyById=id=>storyQuests.find(q=>q.id===id);
