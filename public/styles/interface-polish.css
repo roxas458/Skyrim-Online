@@ -4,23 +4,23 @@
 #game-nav button.current svg{color:var(--ui-gold)}
 #game-directory{box-shadow:0 20px 60px #000b}
 .game-directory-grid button{transition:background .15s,border-color .15s}
-#modal:not(.creator-modal):not(:has(.lore-reader)){border-color:#a6b3bf80;background:linear-gradient(145deg,#19242e,#0c131c 75%);box-shadow:0 24px 90px #000c;scrollbar-color:#566673 #111922;overscroll-behavior:contain}
-#modal:not(.creator-modal):not(:has(.lore-reader)) #dialog-content{padding:clamp(17px,3vw,30px)}
-#modal:not(.creator-modal) #dialog-content>.kicker{color:var(--ui-gold);letter-spacing:.18em;font-size:10px}
-#modal:not(.creator-modal) .dlg-title{padding:0 0 14px;border-bottom:1px solid var(--ui-edge);margin:7px 0 18px;align-items:flex-start}
-#modal:not(.creator-modal) .dlg-title h2{color:var(--ui-ink);font:clamp(23px,3vw,32px)/1.15 Georgia,serif;overflow-wrap:anywhere}
-#modal:not(.creator-modal) .dlg-title .close{display:grid;place-items:center;flex:none;width:36px;height:36px;background:#1a2530;border:1px solid var(--ui-edge);border-radius:3px}
-#modal:not(.creator-modal) .dlg-title .close:hover{border-color:var(--ui-gold);color:white}
-#modal:not(.creator-modal) .dlg-actions{gap:8px}
-#modal:not(.creator-modal) :is(.btn,.outline,.quiet,.mini){border-radius:3px;min-height:36px;transition:background .15s,border-color .15s}
-#modal:not(.creator-modal) .btn{border-color:#aab8c080;background:linear-gradient(145deg,#3b4b58,#23323f);color:#f0f3f5}
-#modal:not(.creator-modal) .outline{border-color:var(--ui-edge);background:#121c26}
-#modal:not(.creator-modal) :is(.btn,.outline):hover:not(:disabled){background:#354653;border-color:var(--ui-gold)}
-#modal:not(.creator-modal) :is(input:not([type=checkbox]),select){border-color:#7f91a465;background:#0a121b;border-radius:3px}
-#modal:not(.creator-modal) .row{border-bottom-color:var(--ui-edge)}
-#modal:not(.creator-modal) .error:not(:empty),.dialog-notice{padding:10px 12px;border:1px solid #9a7e6666;background:#30231d;border-radius:3px;margin:12px 0 0}
-#modal:not(.creator-modal) .dialog-notice{background:#1b302a;border-color:#789f8a80;color:#dcece0;position:sticky;bottom:0;z-index:5;overflow-wrap:anywhere}
-#modal:not(.creator-modal) .dialog-notice.bad{background:#392824;border-color:#bc8c7980;color:#ffe0cd}
+#modal:not(.creator-modal):not(.conversation-modal):not(:has(.lore-reader)){border-color:#a6b3bf80;background:linear-gradient(145deg,#19242e,#0c131c 75%);box-shadow:0 24px 90px #000c;scrollbar-color:#566673 #111922;overscroll-behavior:contain}
+#modal:not(.creator-modal):not(.conversation-modal):not(:has(.lore-reader)) #dialog-content{padding:clamp(17px,3vw,30px)}
+#modal:not(.creator-modal):not(.conversation-modal) #dialog-content>.kicker{color:var(--ui-gold);letter-spacing:.18em;font-size:10px}
+#modal:not(.creator-modal):not(.conversation-modal) .dlg-title{padding:0 0 14px;border-bottom:1px solid var(--ui-edge);margin:7px 0 18px;align-items:flex-start}
+#modal:not(.creator-modal):not(.conversation-modal) .dlg-title h2{color:var(--ui-ink);font:clamp(23px,3vw,32px)/1.15 Georgia,serif;overflow-wrap:anywhere}
+#modal:not(.creator-modal):not(.conversation-modal) .dlg-title .close{display:grid;place-items:center;flex:none;width:36px;height:36px;background:#1a2530;border:1px solid var(--ui-edge);border-radius:3px}
+#modal:not(.creator-modal):not(.conversation-modal) .dlg-title .close:hover{border-color:var(--ui-gold);color:white}
+#modal:not(.creator-modal):not(.conversation-modal) .dlg-actions{gap:8px}
+#modal:not(.creator-modal):not(.conversation-modal) :is(.btn,.outline,.quiet,.mini){border-radius:3px;min-height:36px;transition:background .15s,border-color .15s}
+#modal:not(.creator-modal):not(.conversation-modal) .btn{border-color:#aab8c080;background:linear-gradient(145deg,#3b4b58,#23323f);color:#f0f3f5}
+#modal:not(.creator-modal):not(.conversation-modal) .outline{border-color:var(--ui-edge);background:#121c26}
+#modal:not(.creator-modal):not(.conversation-modal) :is(.btn,.outline):hover:not(:disabled){background:#354653;border-color:var(--ui-gold)}
+#modal:not(.creator-modal):not(.conversation-modal) :is(input:not([type=checkbox]),select){border-color:#7f91a465;background:#0a121b;border-radius:3px}
+#modal:not(.creator-modal):not(.conversation-modal) .row{border-bottom-color:var(--ui-edge)}
+#modal:not(.creator-modal):not(.conversation-modal) .error:not(:empty),.dialog-notice{padding:10px 12px;border:1px solid #9a7e6666;background:#30231d;border-radius:3px;margin:12px 0 0}
+#modal:not(.creator-modal):not(.conversation-modal) .dialog-notice{background:#1b302a;border-color:#789f8a80;color:#dcece0;position:sticky;bottom:0;z-index:5;overflow-wrap:anywhere}
+#modal:not(.creator-modal):not(.conversation-modal) .dialog-notice.bad{background:#392824;border-color:#bc8c7980;color:#ffe0cd}
 #modal:has(#market-results):not(.creator-modal){width:min(800px,calc(100vw - 24px));max-width:calc(100vw - 24px)}
 .shop-tabs{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px}
 .market-overview{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:14px 16px;margin:12px 0;background:linear-gradient(125deg,#24323e,#121c25);border:1px solid var(--ui-edge);border-radius:4px}

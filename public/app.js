@@ -375,10 +375,10 @@ function go(next) {
   renderVitals();
 }
 function shell(title, body, kicker = "Скайрим Онлайн") {
-  const modal=$("#modal"),immersive=body.startsWith('<section class="immersive-conversation"');
-  modal.classList.remove("creator-modal");modal.classList.toggle("conversation-modal",immersive);
+  const modal=$("#modal"),content=$("#dialog-content");
+  modal.classList.remove("creator-modal","conversation-modal");
   modal.setAttribute("aria-label",title);
-  $("#dialog-content").innerHTML =
+  content.innerHTML =
     '<div class="kicker">' +
     esc(kicker) +
     '</div><div class="dlg-title"><h2>' +
@@ -388,6 +388,9 @@ function shell(title, body, kicker = "Скайрим Онлайн") {
     "</button></div>" +
     body +
     '<p class="dialog-notice" id="dialog-notice" role="status" hidden></p><p class="error" id="form-error" role="alert"></p>';
+  // Detect the rendered class token, not an exact HTML string: prologue adds a second class.
+  const immersive=!!content.querySelector(":scope > .immersive-conversation");
+  modal.classList.toggle("conversation-modal",immersive);
   if (!modal.open) modal.showModal();
   if(immersive){const first=modal.querySelector(".conversation-option:not(:disabled)");first?.focus({preventScroll:true});}
 }

@@ -1,8 +1,10 @@
 /* Skyrim-inspired original dialogue overlay: actual world visible behind native modal. */
-#modal.conversation-modal:not(.creator-modal):not(:has(.lore-reader)){position:fixed;inset:0;margin:0;width:100vw;max-width:none;height:100dvh;max-height:none;padding:0;border:0;background:transparent;box-shadow:none;overflow:hidden;color:#edece7}
+#modal.conversation-modal:not(.creator-modal):not(:has(.lore-reader)){position:fixed;inset:0;margin:0;width:100vw;max-width:none;height:100dvh;max-height:none;padding:0;border:0;border-radius:0;background:transparent;box-shadow:none;overflow:hidden;color:#edece7}
 #modal.conversation-modal::backdrop{background:#070a0c99;backdrop-filter:blur(2px)}
 #modal.conversation-modal:not(.creator-modal):not(:has(.lore-reader)) #dialog-content{padding:0;height:100%;position:relative;overflow:hidden}
 #modal.conversation-modal #dialog-content>.kicker,#modal.conversation-modal #dialog-content>.dlg-title{display:none}
+#modal.conversation-modal #dialog-content{box-sizing:border-box;min-height:0;max-height:none}
+.conversation-option span{min-width:0;flex:1}
 .immersive-conversation{position:absolute;inset:0;isolation:isolate;display:grid;grid-template-columns: minmax(0,44%) minmax(0,56%);grid-template-rows:minmax(0,1fr) auto auto;align-items:center;padding:clamp(24px,6vw,88px);padding-top:clamp(24px,8vh,80px);gap:18px;color:#edece7;font-family:"Arial Narrow","Roboto Condensed","Segoe UI",sans-serif;text-shadow:0 2px 6px #000,0 0 15px #000}
 .conversation-scene{position:absolute;inset:0;z-index:-1;background:linear-gradient(90deg,#090b0e22,#080b10b8 52%,#090b0edb),linear-gradient(0deg,#080b10ed,transparent 34%),var(--conversation-scene) center/cover no-repeat;opacity:.85;pointer-events:none}
 .conversation-character{align-self:center;justify-self:end;text-align:right;width:100%;padding-right:clamp(10px,2vw,28px);display:flex;flex-direction:column;align-items:flex-end;gap:6px;min-width:0}
