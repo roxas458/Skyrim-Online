@@ -1,13 +1,14 @@
 import {mapAspect,worldPosition,location,city} from "../world.js";
 export function gestureTransform(zoom,pan,from,to,scale){const next=Math.max(1,Math.min(12,zoom*scale)),ratio=next/zoom;return {zoom:next,pan:{x:to.x+(pan.x-from.x)*ratio,y:to.y+(pan.y-from.y)*ratio}};}
 export function createMapController({$,h,now,getSelected,isBlocked,onWalk,onViewport=()=>{}}){
- let zoom=1,pan={x:0,y:0},drag=null,pinch=null,suppressed=false;
+ let zoom=1,pan={x:0,y:0},drag=null,pinch=null,suppressed=false,lastSize=null;
  const touches=new Map(),field=$("#field");
  const local=e=>{const r=field.getBoundingClientRect();return {x:e.clientX-r.left-r.width/2,y:e.clientY-r.top-r.height/2};};
  const pair=()=>{const [a,b]=touches.values();return a&&b?{center:{x:(a.x+b.x)/2,y:(a.y+b.y)/2},span:Math.max(1,Math.hypot(a.x-b.x,a.y-b.y))}:null;};
 function mapSize(){const f=$("#field"),width=Math.max(f.clientWidth,f.clientHeight*mapAspect);return {width,height:width/mapAspect};}
 function transform(){
  const f=$("#field"),terrain=$("#terrain"),size=mapSize(),mx=Math.max(0,(size.width*zoom-f.clientWidth)/2),my=Math.max(0,(size.height*zoom-f.clientHeight)/2);
+ lastSize=size;
  pan.x=Math.min(mx,Math.max(-mx,pan.x));pan.y=Math.min(my,Math.max(-my,pan.y));
  terrain.style.width=size.width+"px";terrain.style.height=size.height+"px";
  terrain.style.transform="translate(-50%, -50%) translate("+pan.x+"px,"+pan.y+"px) scale("+zoom+")";
@@ -15,6 +16,7 @@ function transform(){
  $("#zoom-in").disabled=zoom>=12;$("#zoom-out").disabled=zoom<=1;
  onViewport({...size,zoom,fieldWidth:f.clientWidth,fieldHeight:f.clientHeight,panX:pan.x,panY:pan.y,dpr:globalThis.devicePixelRatio||1});
 }
+function resize(){const size=mapSize();if(lastSize?.width>0&&size.width>0){pan.x*=size.width/lastSize.width;pan.y*=size.height/lastSize.height;}transform();}
 function focusPoint(c,minZoom=1){if(!c)return;zoom=Math.max(zoom,Math.min(12,minZoom));const size=mapSize();pan={x:(0.5-c.x/100)*size.width*zoom,y:(0.5-c.y/100)*size.height*zoom};transform();}
 function focusPin(){focusPoint(location(getSelected())||city("whiterun"));}
 function zoomBy(mult,anchor=null){
@@ -54,5 +56,5 @@ field.addEventListener("pointercancel",e=>finish(e,true));
 field.addEventListener("lostpointercapture",e=>finish(e,true));
 
  function focusSelected(minZoom=1){zoom=Math.max(minZoom,zoom);focusPin();}
- return {transform,focusPoint,focusPin,focusSelected};
+ return {transform,resize,focusPoint,focusPin,focusSelected};
 }

@@ -70,6 +70,7 @@ import {journalTabs,questCategories,statCategories,journalDate} from "./quest-jo
 import {renderPlayers} from "./ui/player-view.js";
 import {combatMarkup} from "./ui/combat-view.js";
 import {request,createConnection,createSnapshotGate} from "./net/client.js";
+import {mobileLayout,defaultMobilePanes,mobilePaneFor,mountMobilePane,updateMobilePane} from "./ui/mobile-ui.js";
 import {createMapController} from "./ui/map-controller.js";
 import {renderDialog} from "./ui/dialogs.js";
 import {marketItems as renderMarketItems} from "./ui/market-view.js";
@@ -142,6 +143,7 @@ let state = {
   toastTimer,
   waiting = false,
   chatScope = "global";
+let mobilePanes=defaultMobilePanes(),mapBrowse=false;
 const now = () => Date.now() + delta;
 const snapshotGate=createSnapshotGate();
 const {connect}=createConnection({apply,refresh,onOffline:()=>{connected=false;titleFailed=true;renderHeader();}});
@@ -154,7 +156,7 @@ $("#hold-layer").innerHTML=boundaryMarkup();
 const h = () => state.hero;
 let atlasViewport=null;
 function syncAtlasDetail(view=atlasViewport){if(!view)return;atlasViewport=view;const nodes=[...$("#pins").querySelectorAll("[data-city]")],entries=nodes.map(n=>location(n.dataset.city)).filter(Boolean).map(p=>({...p,type:p.type||"capital"})),filtered=$("#site-filter").value!=="all"||$("#hold-filter").value!=="all";const shown=visibleAtlasPins(entries,view,{selected,filtered,known:h()?.discovered||[]});for(const n of nodes)n.hidden=!shown.has(n.dataset.city);$("#atlas-pin-count").textContent="В области карты: "+shown.size+" / "+entries.length+" · всего "+(sites.length+cities.length);}
-const {transform,focusPoint,focusPin,focusSelected}=createMapController({$,h,now,onViewport:view=>{mapQuality.update(view);syncAtlasDetail(view);},getSelected:()=>selected,isBlocked:()=>!!h()?.interior||crossOpen||menuOpen||directoryOpen||page!=="atlas"||titleOpen,onWalk:point=>run(async()=>{if(!h())return show("register");await action("walk",{point});locationOpen=false;syncLocationPanel();})});
+const {transform,resize,focusPoint,focusPin,focusSelected}=createMapController({$,h,now,onViewport:view=>{mapQuality.update(view);syncAtlasDetail(view);},getSelected:()=>selected,isBlocked:()=>!!h()?.interior||crossOpen||menuOpen||directoryOpen||page!=="atlas"||titleOpen,onWalk:point=>run(async()=>{if(mapBrowse&&mobileLayout())return;if(!h())return show("register");await action("walk",{point});locationOpen=false;syncLocationPanel();})});
 const btn = (label, action, style = "outline", symbol = "") =>
   '<button class="' +
   style +
@@ -313,7 +315,7 @@ function inventoryKey(e){
 }
 let journalState=defaultJournalState();
 let magicUI=defaultMagicState(),selectedSkill="restoration",selectedPerk=null;
-function other(){const root=$("#other"),journalScroll=[".journal-list",".journal-right"].map(s=>[s,root.querySelector(s)?.scrollTop||0]),oldList=root.querySelector(".tes-item-list"),oldListTop=oldList?.scrollTop||0,oldCategories=root.querySelector(".tes-categories"),oldCategoryScroll=oldCategories?.scrollLeft||0,active=document.activeElement,filterFocus=root.contains(active)&&["inventory-search","inventory-sort","journal-search","journal-status-filter"].includes(active.id)?{id:active.id,start:active.selectionStart,end:active.selectionEnd}:null;const rail=$("#other .sky-rail"),oldKey=rail?.querySelector(".chosen")?.dataset.do,oldLeft=rail?.scrollLeft;renderProfile({hero:h(),page,$,esc,btn,qname,skillsView,inventoryView,magicView:hero=>magicMarkup(hero,now(),magicUI,esc),now,journalState});if(page==="skills"){const next=$("#other .sky-rail");if(next&&oldKey===next.querySelector(".chosen")?.dataset.do&&oldLeft!==undefined)next.scrollLeft=oldLeft;else centerSkillRail($("#other"));}if(page==="inventory"){const list=root.querySelector(".tes-item-list"),categories=root.querySelector(".tes-categories");if(list)list.scrollTop=oldListTop;if(categories)categories.scrollLeft=oldCategoryScroll;}if(page==="journal")for(const [selector,top] of journalScroll){const el=root.querySelector(selector);if(el)el.scrollTop=top;}if(filterFocus){const el=document.getElementById(filterFocus.id);if(el){el.focus({preventScroll:true});if(filterFocus.start!==null&&filterFocus.start!==undefined&&el.setSelectionRange)try{el.setSelectionRange(filterFocus.start,filterFocus.end);}catch{}}}}
+function other(){const root=$("#other"),journalScroll=[".journal-list",".journal-right",".tes-preview",".magic-list",".magic-detail",".skill-studio-body"].map(s=>[s,root.querySelector(s)?.scrollTop||0]),oldList=root.querySelector(".tes-item-list"),oldListTop=oldList?.scrollTop||0,oldCategories=root.querySelector(".tes-categories"),oldCategoryScroll=oldCategories?.scrollLeft||0,active=document.activeElement,filterFocus=root.contains(active)&&["inventory-search","inventory-sort","journal-search","journal-status-filter"].includes(active.id)?{id:active.id,start:active.selectionStart,end:active.selectionEnd}:null;const rail=$("#other .sky-rail"),oldKey=rail?.querySelector(".chosen")?.dataset.do,oldLeft=rail?.scrollLeft;renderProfile({hero:h(),page,$,esc,btn,qname,skillsView,inventoryView,magicView:hero=>magicMarkup(hero,now(),magicUI,esc),now,journalState});mountMobilePane(root,page,mobilePanes[page]);if(page==="skills"){const next=$("#other .sky-rail");if(next&&oldKey===next.querySelector(".chosen")?.dataset.do&&oldLeft!==undefined)next.scrollLeft=oldLeft;else centerSkillRail($("#other"));}if(page==="inventory"){const list=root.querySelector(".tes-item-list"),categories=root.querySelector(".tes-categories");if(list)list.scrollTop=oldListTop;if(categories)categories.scrollLeft=oldCategoryScroll;}for(const [selector,top] of journalScroll){const el=root.querySelector(selector);if(el)el.scrollTop=top;}if(filterFocus){const el=document.getElementById(filterFocus.id);if(el){el.focus({preventScroll:true});if(filterFocus.start!==null&&filterFocus.start!==undefined&&el.setSelectionRange)try{el.setSelectionRange(filterFocus.start,filterFocus.end);}catch{}}}}
 function setCross(open){
  const root=$("#cross-menu");if(open===crossOpen)return;
  if(open&&(titleOpen||!h()||$("#modal").open))return;
@@ -337,10 +339,10 @@ function journalAction(key){
  if(key==="journal-back"){go("atlas");return true;}
  if(!key.startsWith("journal-"))return false;
  const sep=key.indexOf(":"),type=key.slice(0,sep),value=key.slice(sep+1);
- if(type==="journal-tab"&&journalTabs.some(([id])=>id===value))journalState.tab=value;
- else if(type==="journal-category"&&questCategories.some(([id])=>id===value)){journalState.category=value;journalState.selected=null;}
- else if(type==="journal-stat"&&statCategories.some(([id])=>id===value))journalState.stat=value;
- else if(type==="journal-select"&&journalSelection(h(),now(),journalState).entries.some(q=>q.id===value))journalState.selected=value;
+ if(type==="journal-tab"&&journalTabs.some(([id])=>id===value)){journalState.tab=value;mobilePanes.journal=mobilePaneFor("journal","tab");}
+ else if(type==="journal-category"&&questCategories.some(([id])=>id===value)){journalState.category=value;journalState.selected=null;mobilePanes.journal="list";}
+ else if(type==="journal-stat"&&statCategories.some(([id])=>id===value)){journalState.stat=value;mobilePanes.journal="detail";}
+ else if(type==="journal-select"&&journalSelection(h(),now(),journalState).entries.some(q=>q.id===value)){journalState.selected=value;mobilePanes.journal=mobilePaneFor("journal","select");}
  else return false;
  const same=page==="journal";if(same){other();if(type==="journal-select")$(".journal-right")?.scrollTo(0,0);else {if($(".journal-list"))$(".journal-list").scrollTop=0;if($(".journal-right"))$(".journal-right").scrollTop=0;}}
  else go("journal");return true;
@@ -358,6 +360,7 @@ function journalKey(e){
  else{next.focus({preventScroll:true});next.scrollIntoView({block:"nearest"});}
 }
 function go(next) {
+  if(next!==page&&Object.hasOwn(mobilePanes,next))mobilePanes[next]="list";
   setCross(false);
   page = next;
   setDirectory();menuOpen=false;syncMenu();
@@ -535,7 +538,7 @@ function apply(next,token=snapshotGate.token()) {
     prev?.journey &&
     !next.hero?.journey &&
     next.hero && (!prev.journey.to || currentLocation(next.hero)?.id === prev.journey.to);
-  if(prev?.name!==next.hero?.name){clearWindowTools();inventoryQuery="";inventorySort="name";inventorySelected=null;journalState=defaultJournalState();magicUI=defaultMagicState();selectedSkill="restoration";selectedPerk=null;if(!next.hero)setCross(false);}
+  if(prev?.name!==next.hero?.name){mobilePanes=defaultMobilePanes();clearWindowTools();inventoryQuery="";inventorySort="name";inventorySelected=null;journalState=defaultJournalState();magicUI=defaultMagicState();selectedSkill="restoration";selectedPerk=null;if(!next.hero)setCross(false);}
   const roadChanged=JSON.stringify(state.roadEncounters)!==JSON.stringify(next.roadEncounters);
   const coopChanged=JSON.stringify(state.coop)!==JSON.stringify(next.coop);
   const warChanged=state.civilWar?.revision!==next.civilWar?.revision;
@@ -681,8 +684,8 @@ async function dispatch(key) {
   if(key==="cross-toggle"){setCross(!crossOpen);return;}
   if(key==="cross-close"){setCross(false);return;}
   if(key==="cross-system"){setCross(false);journalState.tab="system";go("journal");return;}
-  if(key.startsWith("magic-category:")){const id=key.slice(15);if(magicCategories.some(([k])=>k===id)){magicUI.category=id;magicUI.selected=null;other();}return;}
-  if(key.startsWith("magic-select:")){const id=key.slice(13);if(magicSelection(h(),magicUI).items.some(s=>s.id===id)){magicUI.selected=id;other();}return;}
+  if(key.startsWith("magic-category:")){const id=key.slice(15);if(magicCategories.some(([k])=>k===id)){magicUI.category=id;magicUI.selected=null;mobilePanes.magic=mobilePaneFor("magic",["effects","powers","shouts"].includes(id)?id:"category");other();}return;}
+  if(key.startsWith("magic-select:")){const id=key.slice(13);if(magicSelection(h(),magicUI).items.some(s=>s.id===id)){magicUI.selected=id;mobilePanes.magic=mobilePaneFor("magic","spell");other();}return;}
   if(key.startsWith("magic-learn:")){await action("spell-learn",{spell:key.slice(12)});other();return;}
   if(key.startsWith("magic-equip:")){const [,hand,id]=key.split(":");await action("spell-equip",{hand,spell:id==="none"?null:id});other();return;}
   if(key.startsWith("magic-cast:")){await action("spell-cast",{hand:key.slice(11)});notify("Заклинание применено");other();return;}
@@ -856,12 +859,13 @@ async function run(fn) {
 document.addEventListener("click", (e) => {
   const b = e.target.closest("button");
   if (!b) return;
+  if(b.dataset.mobilePaneChoice&&Object.hasOwn(mobilePanes,page)){mobilePanes[page]=mobilePaneFor(page,b.dataset.mobilePaneChoice);updateMobilePane($("#other"),mobilePanes[page]);return;}
   if(b.dataset.gameGroup){const group=b.dataset.gameGroup;setDirectory(directoryOpen===group?null:group);return;}
   if(b.hasAttribute("data-game-close")){setDirectory(null,true);return;}
   if(b.closest("#game-directory"))setDirectory(null,true);
   if(creatorClick(b,$("#modal"),esc))return;
-  if(b.dataset.invCategory){inventoryCategory=b.dataset.invCategory;inventorySelected=null;redrawInventory();return;}
-  if(b.dataset.invItem){const id=b.dataset.invItem;inventorySelected=id;redrawInventory();return;}
+  if(b.dataset.invCategory){inventoryCategory=b.dataset.invCategory;inventorySelected=null;mobilePanes.inventory="list";redrawInventory();return;}
+  if(b.dataset.invItem){const id=b.dataset.invItem;inventorySelected=id;mobilePanes.inventory=mobilePaneFor("inventory","item");redrawInventory();return;}
   if(b.dataset.race!==undefined){updateRace(Number(b.dataset.race));return;}
   if (b.dataset.city) return choose(b.dataset.city);
   if (b.dataset.nav) return go(b.dataset.nav);
@@ -948,11 +952,10 @@ $("#modal").addEventListener("close", () => {if(!$("#modal").open){dialog="";$("
 $("#modal").addEventListener("click", (e) => {
   if (e.target === $("#modal")) close();
 });
-$("#layers").onclick = () => {
-  const el = $("#layer-menu");
-  el.hidden = !el.hidden;
-  $("#layers").setAttribute("aria-expanded", String(!el.hidden));
-};
+function setLayers(open){$("#layer-menu").hidden=!open;$("#layers").setAttribute("aria-expanded",String(open));}
+$("#layers").onclick=()=>setLayers($("#layer-menu").hidden);
+$("#close-layers").onclick=()=>setLayers(false);
+$("#map-touch-mode").onclick=()=>{mapBrowse=!mapBrowse;const b=$("#map-touch-mode");b.textContent=mapBrowse?"Обзор":"Идти";b.setAttribute("aria-pressed",String(mapBrowse));b.title=mapBrowse?"Обзор: касание не перемещает героя":"Движение: коснись карты, чтобы идти";$(".mobile-map-help").textContent=mapBrowse?"Обзор карты · Касание не перемещает героя":"Коснись карты, чтобы идти · Два пальца — масштаб";};
 $("#show-npcs").onchange=e=>persistPreferences({...preferences,npcMarkers:e.target.checked});
 $("#show-wildlife").onchange=()=>wildlifeMap.render(true);
 $("#show-caravans").onchange=e=>persistPreferences({...preferences,caravanMarkers:e.target.checked});
@@ -961,11 +964,11 @@ $("#site-filter").onchange=()=>renderMap();
 $("#hold-filter").onchange=()=>renderMap();
 function updateAtlasResults(){const root=$("#directory-results");if(root){root.innerHTML=directoryBody($("#directory-search").value);enhanceAtlas(root,$("#modal").dataset.uiWindow||"atlas",true);}}
 document.addEventListener("change",e=>{if(["directory-hold","directory-type"].includes(e.target.id))updateAtlasResults();});
-document.addEventListener("input",e=>{if(e.target.id==="market-search"){marketSearch=e.target.value;updateMarketResults(true);}if(e.target.id==="directory-search")updateAtlasResults();if(e.target.id==="community-search")updateCommunityFilter(e.target.value);if(e.target.id==="inventory-search"){inventoryQuery=e.target.value;inventorySelected=null;other();const list=$(".tes-item-list");if(list)list.scrollTop=0;}if(e.target.id==="journal-search"){journalState.query=e.target.value;journalState.selected=null;other();const list=$(".journal-list");if(list)list.scrollTop=0;}if(e.target.name==="brightness"&&$("#brightness-value"))$("#brightness-value").textContent=e.target.value+"%";});
+document.addEventListener("input",e=>{if(e.target.id==="market-search"){marketSearch=e.target.value;updateMarketResults(true);}if(e.target.id==="directory-search")updateAtlasResults();if(e.target.id==="community-search")updateCommunityFilter(e.target.value);if(e.target.id==="inventory-search"){inventoryQuery=e.target.value;inventorySelected=null;mobilePanes.inventory="list";other();const list=$(".tes-item-list");if(list)list.scrollTop=0;}if(e.target.id==="journal-search"){journalState.query=e.target.value;journalState.selected=null;mobilePanes.journal="list";other();const list=$(".journal-list");if(list)list.scrollTop=0;}if(e.target.name==="brightness"&&$("#brightness-value"))$("#brightness-value").textContent=e.target.value+"%";});
 $("#show-holds").onchange=e=>persistPreferences({...preferences,holdBorders:e.target.checked});
 $("#show-names").onchange = (e) => persistPreferences({...preferences,labels:e.target.checked});
 $("#toggle-location").onclick=()=>{if(!locationOpen&&currentLocation(h()))selected=currentLocation(h()).id;locationOpen=!locationOpen;renderMap();};
-document.addEventListener("fullscreenchange",transform);
+document.addEventListener("fullscreenchange",resize);
 async function toggleFullscreen() {
   try {
     if (document.fullscreenElement) await document.exitFullscreen();
@@ -977,7 +980,7 @@ async function toggleFullscreen() {
 $("#expand").onclick=toggleFullscreen;
 $("#online").onclick = () => show("chat");
 document.addEventListener("keydown",e=>{if(e.target.closest?.("input,textarea,select")||$("#modal").open||e.repeat||titleOpen)return;if(e.key==="Escape"){if(directoryOpen){setDirectory(null,true);}else if(menuOpen){menuOpen=false;syncMenu();$("#menu-toggle").focus({preventScroll:true});}else if(page!=="atlas")go("atlas");else if(locationOpen){locationOpen=false;syncLocationPanel();}else{menuOpen=true;syncMenu();$("#game-menu [data-do=game-menu]")?.focus({preventScroll:true});}}else if(e.key.toLowerCase()==="m"||e.key.toLowerCase()==="ь"){go("atlas");}else if(!menuOpen&&page==="atlas"&&(e.key.toLowerCase()==="e"||e.key.toLowerCase()==="у")){e.preventDefault();run(()=>dispatch("nearby-talk"));}});
-window.addEventListener("resize", transform);
+window.addEventListener("resize", resize);
 renderMap();
 applyPreferences();
 renderHeader();
