@@ -1,0 +1,16 @@
+/* World Polish — map legibility and local panels. */
+#atlas #location .locbody{padding:clamp(12px,2vw,20px)}
+#atlas #location .dlg-actions{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px;margin-top:12px}
+#atlas #location .dlg-actions button{white-space:normal;min-height:36px;font-size:12px}
+#atlas #location .dlg-actions .btn{grid-column:1/-1}
+#atlas #location .scene-label{background:#0b141dc9;color:#e3e7e9;padding:5px 8px;letter-spacing:.3px}
+#atlas #location .datarow{font-variant-numeric:tabular-nums}
+#atlas .zoom button{width:38px;height:38px;display:grid;place-items:center}
+#atlas .zoom button:disabled{opacity:.42}
+#atlas #layer-menu,#atlas #location{overscroll-behavior:contain;touch-action:pan-y}
+.community-search-label{display:grid;gap:6px;color:#c5d0d7;font-size:12px;margin:12px 0 5px}
+.community-search-label input{width:100%;min-height:38px}
+.community-directory article[hidden]{display:none}
+.community-directory article{content-visibility:auto;contain-intrinsic-size:auto 90px}
+@media(max-width:740px){#atlas #location{top:105px;max-height:calc(100% - 135px);width:min(330px,calc(100vw - 24px))}#atlas #location .dlg-actions{gap:5px}#atlas .zoom button{width:34px;height:34px}}
+@media(prefers-reduced-motion:reduce){.npc-map-person,.world-player,.room-actor{transition:none!important}}
