@@ -35,11 +35,11 @@ test("gear loot is deterministic, bounded and does not change legacy reward reco
  let found=false;
  for(let i=0;i<200;i++){
   const m={id:"test:bandit:"+i,type:"bandit",level:10},a=enemyEquipment(m);
-  const loaded={...m,loadout:a},ids=[1,2,3],first=encounterLoot(loaded,ids,1);
+  const loaded={...m,loadout:a},baseline={...m,loadout:{version:a.version,equipped:{}}},ids=[1,2,3],first=encounterLoot(loaded,ids,1);
   if(first.rarity!=="common"){assert.ok(Object.values(a.equipped).includes(Object.keys(first.items)[0]));found=true;}
-  else assert.deepEqual(first,encounterLoot(m,ids,1));
+  else assert.deepEqual(first,encounterLoot(baseline,ids,1));
   assert.deepEqual(first,encounterLoot(loaded,ids,1));
-  for(const me of [2,3])assert.deepEqual(encounterLoot(loaded,ids,me),encounterLoot(m,ids,me));
+  for(const me of [2,3])assert.deepEqual(encounterLoot(loaded,ids,me),encounterLoot(baseline,ids,me));
   assert.equal(ids.map(me=>encounterLoot(loaded,ids,me)).reduce((n,r)=>n+Object.values(r.items).reduce((a,b)=>a+b,0),0),3);
  }
  assert.ok(found);

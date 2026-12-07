@@ -1,5 +1,6 @@
 // Original schematic adventure layouts inspired by existing map locations.
 import {site} from "../locations.js";
+import {chestBonus} from "../item-distribution.js";
 const rows=[
  ["bleakfalls","nord",["Входные залы","Залы древних рун","Святилище"],"garnet"],
  ["ustengrav","nord",["Верхняя гробница","Глубины Устенгрева","Зал памятника"],"amethyst"],
@@ -28,7 +29,7 @@ export const dungeons=Object.freeze(rows.map(([id,theme,names,treasure],index)=>
  obj("pillar-b","Каменная колонна","pillar",flip?65:35,25,10,15,"dungeon-inspect"),
  ...(floor<2?[obj("down","На следующий уровень","gate",50,8,16,6,"dungeon-down")]:[obj("altar","Древний памятник","altar",50,8,16,6,"dungeon-inspect")])
  ];
- return Object.freeze({id:"dungeon:"+id+":"+floor,place:id,kind:"dungeon",theme,dungeon:id,floor,name,door:{x:site(id).x,y:site(id).y},objects:Object.freeze(objects),runes:Object.freeze(runes),reward:Object.freeze({gold:12+floor*9,xp:6+floor*4,items:Object.freeze({[floor===2?treasure:"goldIngot"]:1})})});
+ return Object.freeze({id:"dungeon:"+id+":"+floor,place:id,kind:"dungeon",theme,dungeon:id,floor,name,door:{x:site(id).x,y:site(id).y},objects:Object.freeze(objects),runes:Object.freeze(runes),reward:Object.freeze({gold:12+floor*9,xp:6+floor*4,items:Object.freeze({[floor===2?treasure:"goldIngot"]:1,[chestBonus(theme,id,floor)]:1})})});
  }))}
 )));
 export const dungeonById=id=>dungeons.find(d=>d.id===id);

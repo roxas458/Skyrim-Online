@@ -2,7 +2,7 @@ import {dungeons,dungeonById,dungeonSummary,dungeonProgress,canEnterDungeon,rune
 import {site} from "../locations.js";
 export const dungeonThemes={nord:"Нордская гробница",dwemer:"Двемерские руины",cave:"Природная пещера"};
 export function dungeonDirectory(h,esc,btn){
- return '<div class="dungeon-directory"><p>10 подземелий · 30 уровней. Посети вход на карте, чтобы начать исследование.</p>'+dungeons.map(d=>{
+ return '<div class="dungeon-directory"><p>10 подземелий · 30 уровней. Сундуки содержат прежние награды и тематическую находку. Посети вход на карте, чтобы начать исследование.</p>'+dungeons.map(d=>{
  const p=dungeonSummary(h,d);return '<article><div><small>'+esc(dungeonThemes[d.theme])+'</small><b>'+esc(d.name)+'</b><small>Печати '+p.solved+'/3 · Сундуки '+p.claimed+'/3'+(p.complete?" · Исследовано":"")+'</small></div>'+btn(canEnterDungeon(h,d.id)?"Войти":"Карта",canEnterDungeon(h,d.id)?"dungeon-enter:"+d.id:"dungeon-focus:"+d.id)+'</article>';
  }).join("")+'</div>';
 }

@@ -9,6 +9,7 @@ import {deliveryStock} from "./caravans.js";
 import {householdPresence} from "./households.js";
 import {eventAt} from "./world-events.js";
 import {dailyLifeSummary} from "./npc-life.js";
+import {distributionStock} from "./item-distribution.js";
 export const economyDay=now=>Math.floor(now/1440000);
 export const categories={food:"Пища",ingredients:"Ингредиенты",materials:"Материалы",equipment:"Броня и одежда",weapons:"Оружие",potions:"Зелья",books:"Книги",misc:"Прочее"};
 const hash=s=>[...s].reduce((n,c)=>(Math.imul(n,31)+c.charCodeAt(0))>>>0,0);
@@ -21,7 +22,9 @@ export function stockBase(place,shop,item,now){
  const profile=economyProfiles[place],day=economyDay(now);
  const abundant=profile?.[1]===item.category,needed=profile?.[2]===item.category;
  const rarity=item.base>=500?3:item.base>=150?6:14;
- return Math.max(2,rarity+(hash(place+":"+shop.id+":"+item.id+":"+day)%5)+(abundant?8:0)-(needed?2:0));
+ const roll=hash(place+":"+shop.id+":"+item.id+":"+day);
+ const base=Math.max(2,rarity+(roll%5)+(abundant?8:0)-(needed?2:0));
+ return distributionStock(item,place,base,roll);
 }
 export function stockState(place,shop,item,now,delta=0){
  const base=stockBase(place,shop,item,now);

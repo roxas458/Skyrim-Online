@@ -1,5 +1,6 @@
 import {provinceNpcMarkup} from "./province-view.js";
 import {factionPresence} from "../war-immersion.js";
+import {residentEquipmentMarkup} from "../npc-equipment.js";
 import {conversationMarkup} from "./immersive-dialogue.js";
 import {localFollowers} from "./follower-view.js";
 import {npcStoryPanel} from "./story-view.js";
@@ -44,7 +45,7 @@ export function npcDialog(key,{hero,now,esc,btn,shell,notify,show,roadProgress=[
  if(s.place!==place.id)return npcMapDialog(npc.id,{hero,now,esc,btn,shell,notify,show,roadProgress,civilWar});
  if(proximity.canTalk&&kind!=="npc-details"){const mode=kind==="npc-quick-view"?"quick":kind==="npc-province"?"province":"main";return shell(npc.name,conversationMarkup(hero,npc,s,time,esc,mode,civilWar),place.name);}
  let body='<div class="npc-dossier">'+residentPortrait(npc,esc,true)+'<div><div class="kicker">'+esc(roles[npc.role].name+(Number.isInteger(npc.race)?" · "+races[npc.race][0]:""))+'</div>'+(npc.canonical?'<small class="npc-canon-label">Персонаж Skyrim · адаптированная роль</small>':'')+'<p>'+esc(npc.bio||roles[npc.role].bio)+'</p><small>'+esc(s.location)+' · '+esc(s.activity)+'</small></div></div><div class="npc-trust"><span>Отношения · '+esc(trustName(m.trust))+'</span><span>'+m.trust+' / 20</span><div><i style="width:'+m.trust*5+'%"></i></div></div>';
- body+=npcLifePanel(hero,npc,s,time,roadProgress,esc)+tripDetails(npc,s,esc,btn)+familyPanel(npc,time,esc,btn);
+ body+=npcLifePanel(hero,npc,s,time,roadProgress,esc)+tripDetails(npc,s,esc,btn)+familyPanel(npc,time,esc,btn)+residentEquipmentMarkup(npc,factionPresence(civilWar,s.place)?.control||"neutral",esc);
  if(!s.available)body+='<p>Сейчас житель отдыхает. В следующий раз будет доступен с '+timeText(s.until)+'.</p>';
  else if(!sameRoom(hero,s))body+='<p>Житель находится '+(s.interior?esc(buildingById(s.interior.building).name):"на улице")+'</p>'+(s.interior?btn("К зданию","building:"+s.interior.building):btn("Вернуться к выходу","interior-return")); 
  else if(!proximity.canTalk)body+='<div class="npc-proximity-note"><h3>Подойди ближе</h3><p>Разговор и передача предметов доступны только рядом с жителем.</p>'+(proximity.canApproach?btn("Подойти к жителю","npc-approach:"+npc.id,"btn"):"")+(hero.interior?btn("В помещение","interior-return"):btn("Найти на карте","npc-locate:"+npc.id))+'</div>';
@@ -82,5 +83,5 @@ export function npcMapDialog(id,ctx){
  if(m.place&&local?.id===m.place)return npcDialog("npc:"+id,ctx);
  const p=location(m.place||npc.place);
  const description=m.travelling?"Житель сейчас в дороге. Поговорить можно после прибытия.":"Чтобы поговорить с жителем, сначала доберись до поселения, где он находится.";
- shell(npc.name,'<div class="npc-dossier">'+residentPortrait(npc,esc,true)+'<div><div class="kicker">'+esc(npc.migration?"Сезонный работник · "+roles[npc.role].name:npc.travel?"Путешественник":roles[npc.role].name)+'</div><p>'+esc(npc.bio||roles[npc.role].bio)+'</p><small>'+esc(m.travelling?m.location:p.name+' · '+m.activity)+'</small></div></div>'+npcLifePanel(hero,npc,m,now(),ctx.roadProgress||[],esc)+tripDetails(npc,m,esc,btn)+familyPanel(npc,now(),esc,btn)+'<p>'+description+'</p><div class="dlg-actions">'+(proximity.near&&hero?.journey?btn("Остановиться и поговорить","npc-interact:"+npc.id,"btn"):proximity.canApproach?btn("Подойти к жителю","npc-approach:"+npc.id,"btn"):!m.travelling?btn("К поселению","locate:"+p.id,"btn"):"")+btn("Закрыть","close")+'</div>',"Жители Скайрима");
+ shell(npc.name,'<div class="npc-dossier">'+residentPortrait(npc,esc,true)+'<div><div class="kicker">'+esc(npc.migration?"Сезонный работник · "+roles[npc.role].name:npc.travel?"Путешественник":roles[npc.role].name)+'</div><p>'+esc(npc.bio||roles[npc.role].bio)+'</p><small>'+esc(m.travelling?m.location:p.name+' · '+m.activity)+'</small></div></div>'+npcLifePanel(hero,npc,m,now(),ctx.roadProgress||[],esc)+tripDetails(npc,m,esc,btn)+familyPanel(npc,now(),esc,btn)+residentEquipmentMarkup(npc,factionPresence(ctx.civilWar,m.place)?.control||"neutral",esc)+'<p>'+description+'</p><div class="dlg-actions">'+(proximity.near&&hero?.journey?btn("Остановиться и поговорить","npc-interact:"+npc.id,"btn"):proximity.canApproach?btn("Подойти к жителю","npc-approach:"+npc.id,"btn"):!m.travelling?btn("К поселению","locate:"+p.id,"btn"):"")+btn("Закрыть","close")+'</div>',"Жители Скайрима");
 }
