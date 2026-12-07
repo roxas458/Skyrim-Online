@@ -1,5 +1,6 @@
 import {localProfile} from "./location-development.js";
 import {regionalById} from "./data/regional-lore.js";
+import {dragonbornBookId,helgenNoteId} from "./data/world-canon.js";
 import {loreBooks,loreNotes,loreTexts,loreById} from "./data/lore-texts.js";
 import {cities} from "./world.js";
 import {interiorRoom,objectsFor,objectNear} from "./interiors.js";
@@ -10,8 +11,8 @@ export function shelfTitles(room){
  const i=Math.max(0,cities.findIndex(c=>c.id===room.place));
  const original=loreBooks.filter(b=>b.genre!=="Региональная хроника");
  const id=n=>original[(i+n)%original.length].id,regional=regionalById(room.place)?.book;
- if(room.kind==="inn")return [id(0),id(1),"book","noteInn",...(regional?[regional]:[])];
- if(room.kind==="court")return [id(2),id(3),"noteCourt",...(regional?[regional]:[])];
+ if(room.kind==="inn")return [...new Set([id(0),id(1),"book","noteInn",...(regional?[regional]:[]),dragonbornBookId,...(["whiterun","falkreath"].includes(room.place)?[helgenNoteId]:[])])];
+ if(room.kind==="court")return [...new Set([id(2),id(3),"noteCourt",...(regional?[regional]:[]),dragonbornBookId])];
  if(room.kind==="guild"){const books={companions:["bookTales","bookNord"],college:["bookMagic","loreStars"],thieves:["bookTrade","loreRoads"],legion:["bookHolds","bookTamriel"],stormcloaks:["bookNord","bookTales"]};return books[room.guild]||[];}
  if(room.kind==="shop")return [id(4),id(5),"noteMerchant"];
  return [];

@@ -1,5 +1,6 @@
 // Original fan-project prose. All text is written for this browser RPG, not copied from Skyrim.
 import {regionalBookRows} from "./regional-lore.js";
+import {dragonbornBookRow,helgenNoteRow} from "./world-canon.js";
 const rows=[
   [
     "bookNord",
@@ -220,8 +221,8 @@ const notes=[
     "В глубине пещеры слышно, как вода падает на камень. На стене отражается свет. Я зарисовал этот вид и оставляю записку в память о тихом месте."
   ]
 ];
-export const loreBooks=Object.freeze([...rows,...regionalBookRows].map(([id,title,author,genre,pages])=>Object.freeze({id,title,author,genre,kind:"book",pages:Object.freeze(pages)})));
-export const loreNotes=Object.freeze(notes.map(([id,title,author,page])=>Object.freeze({id,title,author,genre:"Записка",kind:"note",pages:Object.freeze([page])})));
+export const loreBooks=Object.freeze([...rows,...regionalBookRows,dragonbornBookRow].map(([id,title,author,genre,pages])=>Object.freeze({id,title,author,genre,kind:"book",pages:Object.freeze(pages)})));
+export const loreNotes=Object.freeze([...notes,helgenNoteRow].map(([id,title,author,page])=>Object.freeze({id,title,author,genre:"Записка",kind:"note",pages:Object.freeze([page])})));
 export const loreTexts=Object.freeze([...loreBooks,...loreNotes]);
 export const loreById=id=>loreTexts.find(b=>b.id===id);
 export const newLoreGoods=Object.freeze(loreTexts.filter(b=>b.id.startsWith("lore")||b.id.startsWith("note")).map(b=>Object.freeze({id:b.id,name:b.title,category:"books",base:b.kind==="book"?24:3,weight:b.kind==="book"?1:.1,icon:"gem",art:"book",color:b.kind==="book"?"#806451":"#b9a17c"})));

@@ -7,6 +7,7 @@ import {personalityFor} from "./dialogue.js";
 import {personalities} from "./data/npcs/dialogue.js";
 import {styles,scripts,workLines} from "./data/npcs/conversations.js";
 import {rumoursAt} from "./rumours.js";
+import {dragonbornRumour} from "./dragonborn-lore.js";
 import {TALK_RADIUS,HEAR_RADIUS} from "./proximity.js";
 const hash=s=>[...s].reduce((n,c)=>(Math.imul(n,31)+c.charCodeAt(0))>>>0,0);
 export function voiceStyle(npc){const p=personalityFor(npc);return styles[Object.keys(personalities).find(k=>personalities[k]===p)||"reserved"];}
@@ -30,10 +31,12 @@ export function ambientExchange(entries,hero,now,excluded=new Set(),recentTopics
   if(kind===1)choices.push(["friend",pick(scripts.friend,roll)]);
   if(event)choices.push(["event:"+event.id,["Слышал новости с площади?","Да. "+event.news,"Надеюсь, жители справятся со своими заботами.","Зайду узнать подробности, когда освобожусь."]]);
   if(rumour)choices.push(["rumour:"+rumour.id,["Какие вести принесли путники?","Говорят, в соседних краях было событие: "+rumour.title.toLowerCase()+".","Давно пришли эти вести?",rumour.end<=now?"Событие уже закончилось, но о нём ещё рассказывают.":"Недавно, с прибывшими из соседнего поселения."]]);
+  const legend=dragonbornRumour(second.npc,place);if(legend)choices.push(["dragonborn",["Что слышно о Драконорождённом?",legend,"Надеюсь, однажды узнаем больше."]]);
   choices.push(["weather",scripts.weather[weather.temperature<0?0:1]],["work",pick(scripts.work,roll)],["local",pick(scripts.local,roll)]);
   const fresh=choices.filter(([topic])=>!recentTopics.has(topic));if(fresh.length){const [topic,lines]=["family","friend"].includes(fresh[0][0])?fresh[0]:pick(fresh,roll);return lines.map((text,i)=>line(i%2?second:first,text,topic));}
  }
  const topic="work:"+n.role,style=voiceStyle(n);
+ if(!recentTopics.has("dragonborn")&&roll%7===0){const legend=dragonbornRumour(n,place);if(legend)return [line(first,legend,"dragonborn")];}
  if(event&&!recentTopics.has("event:"+event.id)&&roll%3===0)return [line(first,event.news,"event:"+event.id)];
  if(!recentTopics.has(topic))return [line(first,pick(workLines[n.role]||style.greetings,roll),topic)];
  if(!recentTopics.has("farewell"))return [line(first,style.farewell,"farewell")];
