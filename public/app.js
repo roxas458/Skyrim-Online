@@ -291,6 +291,7 @@ function updateMarketResults(reset=false){const hero=h(),local=atCity(hero),root
 
 const attrNames={health:"Здоровье",magicka:"Магия",stamina:"Выносливость"};
 let inventoryCategory="all",inventorySelected=null,inventoryQuery="",inventorySort="name";
+let craftView={station:null,filter:"all",page:0,selection:null,quantity:1};
 const numberText=n=>Number(n).toLocaleString("ru-RU",{maximumFractionDigits:1});
 function inventoryView(hero){const result=renderInventory(hero,{now,inventoryCategory,inventorySelected,inventoryQuery,inventorySort,esc,numberText,attrNames});inventorySelected=result.selected;return result.html;}
 function redrawInventory(focus){
@@ -520,7 +521,8 @@ function show(key){dialog=key;
   if(!h())return notify("Сначала создай персонажа.",true);
   if(key==="craft-directory")return shell("Ремесленные станции",craftingDirectory(h(),now(),esc,btn),"Ремесло");
   const station=stationById(key.slice(9));if(!station)return;
-  return shell(station.name,craftingMarkup(h(),station.id,now(),esc,btn),"Ремесло");
+  if(craftView.station!==station.id)craftView={station:station.id,filter:"all",page:0,selection:null,quantity:1};
+  return shell(station.name,craftingMarkup(h(),station.id,now(),esc,btn,craftView.selection,craftView),"Ремесло");
  }if(key==="dragons")return shell("Возвращение драконов",dragonDirectory(h(),now(),esc,btn),"Живой мир");if(key==="wildlife")return shell("Бестиарий Скайрима",wildlifeDirectory(h(),now(),state.wildlife?.nearby||[],esc,btn),"Дикая природа");if(key==="combat"){if(!h())return notify("Сначала создай персонажа.",true);return shell(h().combat?.kind==="enemy"?"Игровая встреча":"Учебные испытания",combatMarkup(h(),state.visitors,now(),esc,btn,state.enemyPopulation?.active),"Боевые навыки");}if(key==="world-events"||key.startsWith("events:"))return eventDialog(key,{hero:h(),now,esc,btn,shell,notify});if(key.startsWith("household:")||key.startsWith("households:"))return householdDialog(key,{now,esc,btn,shell,notify});if(key==="register"||key==="appearance"){if(key==="appearance"&&!h())return notify("Сначала создай персонажа.",true);shell(key==="appearance"?"Внешность":"Создание персонажа",creatorMarkup(key==="appearance"?h():null),"Персонаж");$("#modal").classList.add("creator-modal");renderCreator($("#modal"),esc);return;}if(key==="survival"){if(!h())return notify("Сначала создай персонажа.",true);return survivalDialog(h(),{now,esc,btn,shell});}if(key==="caravan-directory"||key.startsWith("caravan:"))return caravanDialog(key,{now,esc,btn,shell,notify});if(key.startsWith("settlement:"))return settlementDialog(key.slice(11),{hero:h(),now,esc,btn,shell,notify,market:state.market,civilWar:state.civilWar});if(key.startsWith("npc-map:"))return npcMapDialog(key.slice(8),{hero:h(),now,esc,btn,shell,notify,show,roadProgress:state.roadEncounters||[],civilWar:state.civilWar});if(key==="npc-list"||key.startsWith("npc-list:")||key.startsWith("npc:")||key.startsWith("npc-details:")||key.startsWith("npc-quick-view:")||key.startsWith("npc-province:"))return npcDialog(key,{hero:h(),now,esc,btn,shell,notify,show,roadProgress:state.roadEncounters||[],civilWar:state.civilWar});return renderDialog(key,{hero:h(),selected,shell,esc,btn,show,notify,now,atCity,chatScope,chatBody,updateChat,raceDetails,raceGallery,directoryBody,activeShop,marketCategory,marketSearch,marketQuantity,marketItems,civilWar:state.civilWar});}
 function updateChat() {
   if (dialog !== "chat") return;
@@ -648,8 +650,10 @@ async function dispatch(key) {
  if(key.startsWith("dungeon-focus:")){const d=dungeonById(key.slice(14));if(!d)return;close();go("atlas");focusPoint(d.floors[0].door,8);return;}
  if(key.startsWith("dungeon-enter:")){await action("dungeon-enter",{dungeon:key.slice(14)});close();go("atlas");interiorView.render(true);return;}
  if(key==="craft-directory"||key.startsWith("crafting:"))return show(key);
- if(key.startsWith("craft-select:")){const [,station,item,option]=key.split(":");const s=stationById(station);if(!s||!h())return;dialog="crafting:"+station;return shell(s.name,craftingMarkup(h(),station,now(),esc,btn,item+":"+option),"Ремесло");}
- if(key.startsWith("craft-execute:")){const [,station,item,option]=key.split(":");await action("craft-station",{station,item,option:option==="none"?null:option});notify("Ремесленное действие завершено");return show("crafting:"+station);}
+ if(key.startsWith("craft-filter:")){const [,station,filter,page]=key.split(":");craftView={station,filter,page:Number(page),selection:null,quantity:1};return show("crafting:"+station);}
+ if(key.startsWith("craft-select:")){const [,station,item,option]=key.split(":");craftView={...craftView,station,selection:item+":"+option,quantity:1};return show("crafting:"+station);}
+ if(key.startsWith("craft-batch:")){const [,station,item,option,quantity]=key.split(":");craftView={...craftView,station,selection:item+":"+option,quantity:Number(quantity)};return show("crafting:"+station);}
+ if(key.startsWith("craft-execute:")){const [,station,item,option,quantity]=key.split(":");await action("craft-station",{station,item,option:option==="none"?null:option,quantity:quantity===undefined?1:Number(quantity)});notify("Ремесленное действие завершено");return show("crafting:"+station);}
  if(key.startsWith("craft-remove:")){await action("craft-reset",{item:key.slice(13)});notify("Улучшения сняты");return show("crafting:enchanting");}
   if(key==="wildlife"||key==="dragons")return show(key);
   if(key.startsWith("dragon-observe:")){await action("dragon-observe",{id:key.slice("dragon-observe:".length)});notify("Наблюдение записано");return show("dragons");}

@@ -34,5 +34,5 @@ test("new virtual jewelry recipe is server gated and consumes inventory only onc
  h.inventory.silverIngot=2;assert.throws(()=>act(h,{type:"craft-station",station:"forge",item:"silverNecklace"},t));
  h.interior={building:b.id,position:objectApproach(b,o,entryPoint()),move:null};h.position=b.door;
  act(h,{type:"craft-station",station:"forge",item:"silverNecklace"},t);assert.equal(h.inventory.silverNecklace,1);assert.equal(h.inventory.silverIngot,0);assert.throws(()=>act(h,{type:"craft-station",station:"forge",item:"silverNecklace"},t));
- assert.equal(recipes.length,34);assert.equal(new Set(recipes.map(r=>r.id)).size,34);
+ assert.ok(recipes.length>150);assert.equal(new Set(recipes.map(r=>r.id)).size,recipes.length);
 });
