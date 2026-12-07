@@ -9,10 +9,12 @@ import {storyCharacters} from "./data/story-characters.js";
 import {canonicalIdentity} from "./data/npcs/canonical.js";
 import {commanderResidents} from "./data/npcs/commanders.js";
 import {atlasResidentProfiles} from "./data/npcs/atlas-residents.js";
+import {wildernessResidents,wildernessProfessions} from "./data/npcs/wilderness.js";
 import {generatedIdentity} from "./data/tamriel-names.js";
 // All dialogue and daily schedules are original adaptations; capital names reuse existing lore.
 export const roles={
  ...professions,
+ ...wildernessProfessions,
  commander:{name:"Командование",work:"Приём в штабе",bio:"Представитель командования фракции.",start:9,end:18,topic:"Владениям нужны спокойствие и доверие жителей."},
  jarl:{name:"Ярл",work:"Приём посетителей",bio:"Управляет владением и принимает обращения жителей.",start:9,end:17,topic:"Владению нужны спокойные дороги и надёжные поставки."},
  steward:{name:"Управляющий",work:"Дела владения",bio:"Ведёт хозяйственные дела двора и следит за поставками.",start:8,end:18,topic:"Каждый контракт важен для благополучия владения."},
@@ -64,6 +66,9 @@ for(const n of residents){
 }
 // Assign authored identities after old residents so existing generated names stay stable.
 for(const n of residents){const p=atlasResidentProfiles[n.id];if(!p)continue;if(usedNames.has(p.name))throw Error("Duplicate authored NPC name: "+p.name);usedNames.add(p.name);Object.assign(n,p);}
+// Append after the old naming pass, so all established names and family slots remain stable.
+for(const n of wildernessResidents()){Object.assign(n,generatedIdentity(n,n.place,usedNames));residents.push(n);}
+for(const c of cities){const n={id:c.id+"-inn-night",place:c.id,name:"Ночной трактирщик",role:"inn",workplace:inns[c.id][0],nightInn:true,sex:0};Object.assign(n,generatedIdentity(n,c.id,usedNames));residents.push(n);}
 export const npcs=Object.freeze(residents);
 const byId=new Map(npcs.map(n=>[n.id,n])),byPlace=new Map(places.map(p=>[p,Object.freeze(npcs.filter(n=>n.place===p))]));
 export const npcById=id=>byId.get(id);
@@ -72,6 +77,7 @@ export const npcsAt=place=>byPlace.get(place)||[];
 export const worldDay=now=>Math.floor(now/1440000);
 export const npcSchedule=(npc,now)=>{
  const r=roles[npc.role],hour=climate(now).hour;
+ if(npc.nightInn){if(hour>=23||hour<10)return {activity:r.work,location:npc.workplace,available:true,until:10};if(hour<17)return {activity:"Отдыхает",location:"Личные покои / дом",available:false,until:17};return {activity:"Свободное время",location:"Окрестности поселения",available:true,until:23};}
  if(hour>=r.start&&hour<r.end)return {activity:r.work,location:npc.workplace,available:true,until:r.end};
  const sleepStart=npc.role==="inn"?1:22,sleepEnd=npc.role==="inn"?8:6;
  const sleeping=sleepStart<sleepEnd?hour>=sleepStart&&hour<sleepEnd:hour>=sleepStart||hour<sleepEnd;

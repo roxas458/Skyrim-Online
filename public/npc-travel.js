@@ -71,7 +71,7 @@ export function travellerMotion(npc,now,home){
  if(outbound||inbound){
   const from=outbound?p.from:p.to,to=outbound?p.to:p.from;
   const path=outbound?p.outbound:p.inbound,start=outbound?p.depart:p.returnAt;
-  return {position:pointAlong(path,(phase-start)/p.duration),moving:true,visible:true,available:false,travelling:true,guest:false,place:null,home:p.from,activity:outbound?"Путешествует":"Возвращается домой",location:(p.mode==="wilderness"?"Пеший путь по местности: ":"Дорога: ")+location(from).name+" → "+location(to).name,until:null,destination:{...path.points.at(-1)},remainingMs:nextIn,trip};
+  return {position:pointAlong(path,(phase-start)/p.duration),moving:true,visible:true,available:false,travelling:true,guest:false,place:null,home:p.from,activity:outbound?(npc.wildernessResident?p.purpose:"Путешествует"):"Возвращается домой",location:(p.mode==="wilderness"?"Пеший путь по местности: ":"Дорога: ")+location(from).name+" → "+location(to).name,until:null,destination:{...path.points.at(-1)},remainingMs:nextIn,trip};
  }
  const place=visiting?p.to:p.from,position=visiting?p.guest:p.home;
  if(npc.migration){const s=npcSchedule(npc,now);return {position:{...position},moving:false,visible:s.available,available:s.available,travelling:false,guest:visiting,place,home:p.from,activity:s.activity,location:s.location,until:s.until,destination:{...position},remainingMs:0,trip,migrant:true};}

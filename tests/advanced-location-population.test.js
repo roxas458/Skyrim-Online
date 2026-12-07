@@ -11,7 +11,7 @@ import {createHero,act} from "../src/game.js";
 const t=Date.UTC(2026,11,7)+12*60000+59000;
 test("36 authored identities are unique, have coherent race, role, goals and catalog-backed individual requests",()=>{
  const profiles=Object.entries(atlasResidentProfiles);
- assert.equal(profiles.length,36);assert.equal(npcs.length,579);
+ assert.equal(profiles.length,36);assert.equal(npcs.length,624);
  assert.equal(new Set(profiles.map(([,p])=>p.name)).size,36);
  for(const [id,p] of profiles){
   const n=npcById(id),task=npcTask(n);

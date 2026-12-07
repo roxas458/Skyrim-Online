@@ -14,8 +14,8 @@ const noon=720000,day=1440000,shop=shops("whiterun")[0],item=goods.find(g=>g.id=
 test("all eighteen settlement profiles and business hours",()=>{
  assert.equal(Object.keys(economyProfiles).length,18);
  for(const id of Object.keys(economyProfiles)){const s=settlementSummary(id,noon);assert.ok(s.total>=3);assert.ok(s.production);assert.ok(s.demand);}
- for(const c of cities){for(const s of shops(c.id)){assert.equal(shopHours(s,noon).available,true);assert.equal(shopHours(s,0).available,false);}}
- const h=createHero("Путник",0);assert.throws(()=>act(h,{type:"buy",item:"bread"},0),/закрыт/);assert.throws(()=>act(h,{type:"rest"},0),/закрыта/);
+ for(const c of cities){for(const s of shops(c.id)){assert.equal(shopHours(s,noon).available,true);assert.equal(shopHours(s,0).available,s.id==="inn");}}
+ const h=createHero("Путник",0);assert.throws(()=>act(h,{type:"buy",item:"bread"},0),/закрыт/);assert.doesNotThrow(()=>act(h,{type:"rest"},0));
 });
 test("stock and price change with net sales and purchases; daily baseline is bounded",()=>{
  const base=stockBase("whiterun",shop,item,noon),h=createHero("Путник",0);

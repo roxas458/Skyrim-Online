@@ -14,7 +14,7 @@ export const economyDay=now=>Math.floor(now/1440000);
 export const categories={food:"Пища",ingredients:"Ингредиенты",materials:"Материалы",equipment:"Броня и одежда",weapons:"Оружие",potions:"Зелья",books:"Книги",misc:"Прочее"};
 const hash=s=>[...s].reduce((n,c)=>(Math.imul(n,31)+c.charCodeAt(0))>>>0,0);
 export function shopHours(shop,now){
- const hour=climate(now).hour,open=shop.id==="inn"?10:8,close=shop.id==="inn"?23:18;
+ const hour=climate(now).hour,open=shop.id==="inn"?0:8,close=shop.id==="inn"?24:18;
  return {open,close,available:hour>=open&&hour<close};
 }
 export function stockBase(place,shop,item,now){

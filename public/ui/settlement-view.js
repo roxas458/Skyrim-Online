@@ -15,7 +15,7 @@ import {regionalPanel} from "./world-simulation-view.js";
 import {localEventsPanel} from "./event-view.js";
 import {dailyLifeMarkup} from "./npc-life-view.js";
 import {regionalWildlifeMarkup} from "./regional-wildlife-view.js";
-export const hoursText=s=>String(s.open).padStart(2,"0")+":00–"+String(s.close).padStart(2,"0")+":00";
+export const hoursText=s=>s.open===0&&s.close===24?"Круглосуточно":String(s.open).padStart(2,"0")+":00–"+String(s.close).padStart(2,"0")+":00";
 export function settlementDialog(id,{hero,now,esc,btn,shell,notify,market,life=null,civilWar=null}){
  const time=life?.now??now(),s=life?.summary||settlementSummary(id,time);if(!s)return notify("Нет сведений о поселении.",true);
  const there=currentLocation(hero)?.id===id;

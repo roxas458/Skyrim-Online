@@ -1,4 +1,5 @@
 import {inhabitedLocations} from "../../location-development.js";
+import {wildernessDialogue} from "./wilderness.js";
 import {professionDialogue} from "./population.js";
 // Original dialogue for the browser adaptation.
 export const personalities={
@@ -9,6 +10,7 @@ export const personalities={
 };
 export const roleDialogue={
  ...professionDialogue,
+ ...wildernessDialogue,
  commander:["Что означает твоя должность?","Я отвечаю за дела фракции и разговоры с её представителями.","Что важно для владений?","Помогай жителям и уважай местные законы."],
  jarl:["Какие заботы у владения?","Дороги, торговля и благополучие жителей требуют внимания каждый день.","Что значит служить владению?","Помогай поселениям, выполняй контракты и не забывай тех, кто живёт вдали от двора."],
  steward:["Как устроены дела двора?","Приходится вести учёт поставок, следить за запасами и выслушивать просьбы.","Как заслужить доверие двора?","Начни с местных контрактов. Надёжность важнее громких обещаний."],

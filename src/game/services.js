@@ -14,7 +14,7 @@ export function servicesAction(h,action,now,c){
     check(inns[c.id],"Таверна недоступна.");
     const own=!!h.properties?.[c.id];
     check(!action.home||own,"У тебя нет дома в этом городе.",409);
-    check(action.home||shopHours({id:"inn"},now).available,"Таверна закрыта. Часы работы 10:00–23:00.",409);
+    check(action.home||shopHours({id:"inn"},now).available,"Таверна недоступна.",409);
     const cost=action.home?0:10;
     check(h.gold>=cost,"Недостаточно септимов.",409);
     check((h.restUntil||0)<=now,"Ты уже недавно отдыхал.",409);

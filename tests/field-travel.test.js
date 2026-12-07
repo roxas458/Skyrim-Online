@@ -8,7 +8,7 @@ import {routeVia} from "../public/roads.js";
 import {location,distance,validPoint} from "../public/world.js";
 test("wilderness travellers use atlas anchors instead of roads, while merchants and seasonal migrants retain road paths",()=>{
  const travellers=npcs.filter(n=>n.travel),wild=travellers.filter(n=>n.travel.mode==="wilderness");
- assert.equal(wild.length,9);
+ assert.equal(wild.length,45);
  assert.ok(new Set(wild.map(n=>n.place)).size>=8);
  for(const n of [...travellers,...npcs.filter(n=>n.migration)]){
   const p=npcTravelPlan(n),middle=p.outbound.points.slice(1,-1);
@@ -17,7 +17,7 @@ test("wilderness travellers use atlas anchors instead of roads, while merchants 
   const t=TRAVEL_CYCLE*10+p.depart+Math.floor(p.duration/2)-p.offset,a=npcMotion(n,t),b=npcMotion(n,t+1000);
   assert.ok(a.travelling&&a.trip.mode===p.mode);assert.ok(distance(a.position,b.position)<=TRAVEL_SPEED+.00001);
  }
- assert.ok(wild.some(n=>JSON.stringify(npcTravelPlan(n).outbound.points.slice(1,-1))!==JSON.stringify(routeVia(n.travel.route))));
+ assert.ok(wild.filter(n=>!n.wildernessResident).some(n=>JSON.stringify(npcTravelPlan(n).outbound.points.slice(1,-1))!==JSON.stringify(routeVia(n.travel.route))));
 });
 test("local herbalists can leave their villages and cities, gather at an actual site, and return continuously",()=>{
  const plans=fieldResidents.flatMap(n=>[0,1,2,3].map(d=>({n,p:npcFieldPlan(n,FIELD_EPOCH+d*TRAVEL_DAY+12*60000)})).filter(x=>x.p));

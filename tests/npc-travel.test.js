@@ -9,7 +9,7 @@ import {act,createHero} from "../src/game.js";
 const travelers=npcs.filter(n=>n.travel),n=npcById("riverwood-traveller");
 const absolute=(p,phase)=>TRAVEL_CYCLE*10+phase-p.offset;
 test("18 unique itinerant residents have valid round trips and guest stays",()=>{
- assert.equal(travelers.length,18);
+ assert.equal(travelers.length,54);
  for(const n of travelers){
   const p=npcTravelPlan(n);
   assert.equal(p.route[0],n.place);assert.notEqual(p.from,p.to);

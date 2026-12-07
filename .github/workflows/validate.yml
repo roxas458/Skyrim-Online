@@ -1,7 +1,7 @@
 name: Validate game
 on:
   push:
-    branches: ['validation/0.43.4-location-development', 'validation/0.43.5-location-population', 'validation/0.43.6-dynamic-conversations', 'validation/0.43.7-social-ai', 'validation/0.44.0-living-skyrim', 'validation/0.44.1-advanced-alife']
+    branches: ['validation/0.43.4-location-development', 'validation/0.43.5-location-population', 'validation/0.43.6-dynamic-conversations', 'validation/0.43.7-social-ai', 'validation/0.44.0-living-skyrim', 'validation/0.44.1-advanced-alife', 'validation/0.44.2-wilderness-population']
   pull_request:
     branches: [main]
   workflow_dispatch:

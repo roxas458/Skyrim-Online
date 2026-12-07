@@ -9,7 +9,7 @@ import {dialogueView} from "../public/dialogue.js";
 import {npcLifePanel} from "../public/ui/npc-life-view.js";
 const H=60000,D=1440000,t=12*H,n=npcById("whiterun-population-00");
 test("all existing NPCs have stable personalities, two distinct interests and individual goals",()=>{
- assert.equal(npcs.length,579);
+ assert.equal(npcs.length,624);
  for(const npc of npcs){const p=lifeProfile(npc);assert.ok(p.personality&&p.goal);assert.equal(new Set(p.interests).size,2);assert.ok(p.interests.every(i=>interests[i]));assert.deepEqual(p,lifeProfile(npc));}
 });
 test("mood reacts to time, travel and completed regional events",()=>{
