@@ -1,0 +1,7 @@
+import test from "node:test";import assert from "node:assert/strict";
+import {npcs,npcsAt} from "../public/npcs.js";
+import {residentAppearance} from "../public/npc-appearance.js";
+import {residentPortrait,populationPage,residentFilters,residentPagination,populationSummary} from "../public/ui/population-view.js";
+import {settlementSummary} from "../public/economy.js";
+test("resident portraits are stable and new residents have valid cosmetic indices",()=>{const added=npcs.filter(n=>n.generated);const identities=new Set();for(const n of added){const a=residentAppearance(n);assert.deepEqual(a,residentAppearance(n));assert.ok(a.race>=0&&a.race<10);assert.ok(residentPortrait(n,String,true).includes("resident-"+n.id));identities.add(JSON.stringify(a));}assert.ok(identities.size>200);});
+test("profession filter and pagination cover every resident without duplicates",()=>{const list=npcsAt("whiterun"),first=populationPage(list),all=[];for(let i=0;i<first.pages;i++)all.push(...populationPage(list,"all",i).items);assert.deepEqual(all,list);assert.equal(first.items.length,12);const smiths=populationPage(list,"smith");assert.ok(smiths.items.length>0&&smiths.items.every(n=>n.role==="smith"));assert.equal(populationPage(list,"unknown",999).index,first.pages-1);const btn=(a,b)=>a+":"+b;assert.ok(residentFilters(first,String,btn).includes("npc-list:smith:0"));assert.ok(residentPagination(first,btn).includes("npc-list:all:1"));assert.ok(populationSummary(settlementSummary("whiterun",720000),String).includes("Сезонные работники"));});
