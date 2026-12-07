@@ -16,6 +16,5 @@ test("polish styles and live dialog notices are wired without replacing navigati
  assert.ok(app.includes('copy.textContent=message'));
  assert.ok(css.includes('grid-template-columns:repeat(6,minmax(0,1fr))'));
  assert.ok(css.includes('prefers-reduced-motion'));
- assert.ok(read("public/ui/market-view.js").includes("market-price-actions"));
- assert.ok(read("public/ui/dialogs.js").includes('class="market-wallet"'));
+ const trade=read("public/ui/market-view.js");assert.ok(trade.includes("trade-action"));assert.ok(trade.includes("Золото торговца"));assert.ok(read("public/ui/dialogs.js").includes('id="market-results"'));assert.ok(read("public/styles/trade.css").includes("trade-modal"));
 });

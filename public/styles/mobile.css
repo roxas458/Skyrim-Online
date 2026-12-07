@@ -43,11 +43,11 @@
  #interior-world{padding:12px 8px 110px;justify-content:flex-start;overflow-y:auto;overscroll-behavior:contain;touch-action:pan-y;gap:6px}
  .inside-building #atlas .world-hud{display:none}.inside-building .world-tools{display:none}.inside-building #online{display:none}
  .room-heading h2{font-size:19px}.room-heading p{font-size:11px}.room-plan{width:100%;min-height:180px;max-height:58dvh;flex:1 0 180px;border-width:5px;touch-action:manipulation}.room-object span,.room-actor span{font-size:10px}.room-footer{flex-wrap:wrap;justify-content:center;gap:5px;flex-shrink:0}.room-footer button{min-height:44px;padding:6px;font-size:12px}
- #modal:not(.creator-modal):not(.conversation-modal){width:calc(100vw - var(--mobile-inset-left) - var(--mobile-inset-right));max-width:calc(100vw - var(--mobile-inset-left) - var(--mobile-inset-right));max-height:calc(100dvh - max(14px,env(safe-area-inset-top,0px)) - max(14px,env(safe-area-inset-bottom,0px)));overflow:auto;overscroll-behavior:contain}
- #modal:not(.creator-modal):not(.conversation-modal) #dialog-content{padding:12px;min-width:0}
- #modal:not(.creator-modal):not(.conversation-modal) #dialog-content>.dlg-title{position:sticky;top:0;background:#15212b;z-index:10;gap:7px;flex-wrap:wrap;padding:6px 0;margin:0 0 10px}
+ #modal:not(.creator-modal):not(.conversation-modal):not(.trade-modal){width:calc(100vw - var(--mobile-inset-left) - var(--mobile-inset-right));max-width:calc(100vw - var(--mobile-inset-left) - var(--mobile-inset-right));max-height:calc(100dvh - max(14px,env(safe-area-inset-top,0px)) - max(14px,env(safe-area-inset-bottom,0px)));overflow:auto;overscroll-behavior:contain}
+ #modal:not(.creator-modal):not(.conversation-modal):not(.trade-modal) #dialog-content{padding:12px;min-width:0}
+ #modal:not(.creator-modal):not(.conversation-modal):not(.trade-modal) #dialog-content>.dlg-title{position:sticky;top:0;background:#15212b;z-index:10;gap:7px;flex-wrap:wrap;padding:6px 0;margin:0 0 10px}
  #modal .dlg-title h2{min-width:0;flex:1;overflow-wrap:anywhere;font-size:20px}#modal .dlg-title .close{min-width:44px;min-height:44px}
- #modal:not(.creator-modal):not(.conversation-modal) :is(.btn,.outline,.mini,.quiet,.ui-list-button,.ui-page-select){min-height:44px;white-space:normal;overflow-wrap:anywhere}
+ #modal:not(.creator-modal):not(.conversation-modal):not(.trade-modal) :is(.btn,.outline,.mini,.quiet,.ui-list-button,.ui-page-select){min-height:44px;white-space:normal;overflow-wrap:anywhere}
  #modal :is(input:not([type=checkbox]):not([type=radio]),select,textarea),#other :is(input,select,textarea){font-size:16px;min-width:0;max-width:100%}
  #modal :is(.row,.dlg-actions,.story-entry,.market-entry,.coop-row,.npc-row,.enemy-row){min-width:0;flex-wrap:wrap;overflow-wrap:anywhere}
  #modal .dlg-actions{gap:6px}#modal .market-price-actions{min-width:0;width:100%}#modal .market-price-actions button{min-height:44px}

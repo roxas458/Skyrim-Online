@@ -290,7 +290,7 @@ function marketItems(hero,merchant,place,options){
  activeShop=merchant.id;
  const s=tradeSelection(hero,merchant,place,now(),state.market,tradeView);
  tradeView={...tradeView,page:s.page,selected:s.selected?.g.id||null};
- return renderMarketItems(hero,merchant,place,{now,esc,btn,market:state.market,view:tradeView,options});
+ return renderMarketItems(hero,merchant,place,{now,esc,btn,market:state.market,view:tradeView,options,selection:s});
 }
 function updateMarketResults(reset=false){
  const hero=h(),local=atCity(hero),root=$("#market-results"),modal=$("#modal");if(!hero||!local||!root)return;

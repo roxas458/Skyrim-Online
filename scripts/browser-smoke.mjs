@@ -119,7 +119,8 @@ try{
  for(const [width,height] of [[390,844],[844,390],[320,568],[1280,720]]){
   await touch.setViewportSize({width,height});
   const trade=touch.locator("#modal.trade-modal .tes-trade");await trade.waitFor();
-  const r=await touch.locator("#modal").boundingBox();assert.ok(r.width>=width-2&&r.height>=height-2,"trade fullscreen");
+  await touch.waitForFunction(()=>{const r=document.querySelector("#modal").getBoundingClientRect();return r.width>=innerWidth-2&&r.height>=innerHeight-2;},{},{timeout:5000});
+  const r=await touch.locator("#modal").boundingBox();assert.ok(r.width>=width-2&&r.height>=height-2,"trade fullscreen "+width+"x"+height+" actual "+JSON.stringify(r));
   const overflow=await trade.evaluate(el=>el.scrollWidth>el.clientWidth+1);assert.equal(overflow,false,"trade overflow "+width+"x"+height);
   if(await trade.locator('[data-do="trade-pane:list"]').isVisible())await trade.locator('[data-do="trade-pane:list"]').tap();
   await trade.locator('[data-do="trade-category:buy:all"]').tap();

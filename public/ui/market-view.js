@@ -38,12 +38,12 @@ function reason(r,mode,q,hours,cash,gold){
  else {if(r.free<q)return "Недостаточно свободных предметов";if(r.stock.capacity-r.stock.count<q)return "Склад заполнен";if(Number.isFinite(cash)&&cash<r.price*q)return "Недостаточно золота у торговца";}
  return "";
 }
-export function marketItems(hero,merchant,place,{now,esc,btn,market,options=[merchant],view=defaultTradeView()}){
- const time=now(),s=tradeSelection(hero,merchant,place,time,market,view),{mode,category,counts,visible,selected:r,quantity,hours,cash}=s;
+export function marketItems(hero,merchant,place,{now,esc,btn,market,options=[merchant],view=defaultTradeView(),selection=null}){
+ const time=now(),s=selection||tradeSelection(hero,merchant,place,time,market,view),{mode,category,counts,visible,selected:r,quantity,hours,cash}=s;
  const title=mode==="buy"?"Купить":"Продать",disabled=reason(r,mode,quantity,hours,cash,hero.gold);
  const categoryMenu=side=>'<div class="trade-owner"><h3>'+esc(side==="buy"?merchant.seller:hero.name)+'</h3>'+Object.entries(tradeCategories).filter(([id])=>side!==mode||id==="all"||counts[id]>0||id===category).map(([id,name])=>'<button type="button" class="'+(side===mode&&id===category?"selected":"")+'" data-do="trade-category:'+side+':'+id+'" aria-pressed="'+(side===mode&&id===category)+'"><span>'+esc(name)+'</span>'+(side===mode?'<small>'+counts[id]+'</small>':"")+'</button>').join("")+'</div>';
  const g=r?.g,eq=g&&equipment[g.id],effect=g&&consumables[g.id],state=g&&mode==="sell"?gearState(hero,g.id):null;
- const stat=eq?.damage?["Урон",mode==="sell"?enhancedValue(hero,g.id,eq.damage):eq.damage]:eq?.armor?["Защита",mode==="sell"?enhancedValue(hero,g.id,eq.armor):eq.armor]:null;
+ const stat=eq?.damage?["Урон",eq.damage]:eq?.armor?["Защита",eq.armor]:null;
  const worn=eq&&hero.equipped?.[eq.slot],current=worn&&equipment[worn],compare=stat&&current&&worn!==g.id?stat[1]-enhancedValue(hero,worn,current.damage||current.armor||0):null;
  const stats=g?[...(stat?[stat]:[]),["Вес",fmt(itemWeight(g.id))],["Цена",r.price]]:[];
  const effectText=effect?Object.entries(effect).map(([k,n])=>({health:"Здоровье",magicka:"Магия",stamina:"Выносливость"}[k]||k)+(n>=10000?" · полное восстановление":" +"+n)).join(" · "):"";
