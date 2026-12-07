@@ -52,6 +52,7 @@ function renderMap() {
   const panel=$("#location"),oldScroll=selected===previousSelection?panel.scrollTop:0,oldFocus=panel.contains(document.activeElement)?document.activeElement?.dataset.do:null;
   const current = atCity(hero)?.id === c.id,
     trip = hero?.journey;
+  const origin=hero?worldPosition(hero,now()):null,planned=hero&&!current&&!psite?planRoadTrip(origin,c):null;
   const action = !hero
     ? "Создать персонажа"
     : trip
@@ -78,10 +79,10 @@ function renderMap() {
     (hero && !current ? "Время пути" : "Житель города") +
     "</span><b>" +
     (hero && !current
-      ? formatTravel(roadSeconds(planRoadTrip(worldPosition(hero,now()),c).length,hero.race))
+      ? planned?formatTravel(roadSeconds(planned.length,hero.race)):"—"
       : esc(c.npc) + " · " + esc(c.role)) +
     "</b></div>" +
-    (hero&&!current?routeDetails(worldPosition(hero,now()),c,hero.race,esc):"") + (current&&carriageStops.includes(c.id)?btn("Извозчик","carriage-menu"):"") +
+    (planned?routeDetails(origin,c,hero.race,esc,planned):"") + (current&&carriageStops.includes(c.id)?btn("Извозчик","carriage-menu"):"") +
     (trip ? '<p class="route-status" data-timer></p>' : "") +
     '<button class="btn" data-do="enter" ' +
     "" +
@@ -123,8 +124,8 @@ function sitePins(hero,war){
  }).join("");
 }
 function renderSitePanel(p,hero){
- const at=currentLocation(hero)?.id===p.id,known=(hero?.discovered||[]).includes(p.id);
- $("#location").innerHTML='<div class="site-scene '+p.type+'"><span>'+siteTypes[p.type].symbol+'</span><small>'+esc(siteTypes[p.type].name)+'</small></div><div class="locbody"><div class="kicker">'+(known?"Открыто":"Место для исследования")+'</div><h2>'+esc(p.name)+'</h2><p class="desc">'+esc(p.desc)+'</p><div class="datarow"><span>Владение</span><b>'+esc(city(p.hold).hold)+'</b></div><div class="datarow"><span>Путь</span><b>'+(hero?at?"На месте":formatTravel(roadSeconds(planRoadTrip(worldPosition(hero,now()),p).length,hero.race)):"—")+'</b></div>'+(hero&&!at?routeDetails(worldPosition(hero,now()),p,hero.race,esc):"")+'<div class="dlg-actions">'+btn(!hero?"Создать персонажа":at?"Исследовать локацию":"Отправиться в путь","enter","btn","compass")+'</div></div>';
+ const at=currentLocation(hero)?.id===p.id,known=(hero?.discovered||[]).includes(p.id),from=hero?worldPosition(hero,now()):null,planned=hero&&!at?planRoadTrip(from,p):null;
+ $("#location").innerHTML='<div class="site-scene '+p.type+'"><span>'+siteTypes[p.type].symbol+'</span><small>'+esc(siteTypes[p.type].name)+'</small></div><div class="locbody"><div class="kicker">'+(known?"Открыто":"Место для исследования")+'</div><h2>'+esc(p.name)+'</h2><p class="desc">'+esc(p.desc)+'</p><div class="datarow"><span>Владение</span><b>'+esc(city(p.hold).hold)+'</b></div><div class="datarow"><span>Путь</span><b>'+(hero?at?"На месте":planned?formatTravel(roadSeconds(planned.length,hero.race)):"—":"—")+'</b></div>'+(planned?routeDetails(from,p,hero.race,esc,planned):"")+'<div class="dlg-actions">'+btn(!hero?"Создать персонажа":at?"Исследовать локацию":"Отправиться в путь","enter","btn","compass")+'</div></div>';
 }
 function directoryBody(query=""){
  const hero=h(),q=query.trim().toLocaleLowerCase("ru");

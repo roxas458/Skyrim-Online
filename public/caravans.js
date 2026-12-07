@@ -55,10 +55,11 @@ export function deliveredToday(c,now){
 const inboundByPlace=new Map();
 for(const c of caravans){if(!inboundByPlace.has(c.to))inboundByPlace.set(c.to,[]);inboundByPlace.get(c.to).push(c);}
 export function deliveryStock(place,shop,item,now){
- return (inboundByPlace.get(place)||[]).reduce((sum,c)=>sum+(c.shop===shop&&deliveredToday(c,now)?c.cargo[item]||0:0),0);
+ return (inboundByPlace.get(place)||[]).reduce((sum,c)=>sum+(c.shop===shop&&c.cargo[item]&&deliveredToday(c,now)?c.cargo[item]:0),0);
 }
 export function deliveryRevision(place,now){
- return (inboundByPlace.get(place)||[]).filter(c=>deliveredToday(c,now)).map(c=>c.id+":"+arrivalAtOrBefore(c,now)).join("|");
+ const start=Math.floor(now/CARAVAN_DAY)*CARAVAN_DAY;
+ return (inboundByPlace.get(place)||[]).flatMap(c=>{const arrival=arrivalAtOrBefore(c,now);return arrival>=start?[c.id+":"+arrival]:[];}).join("|");
 }
 export function settlementCaravans(place,now){
  return caravans.filter(c=>c.from===place||c.to===place).map(c=>({caravan:c,motion:caravanMotion(c,now),incoming:c.to===place,delivered:c.to===place&&deliveredToday(c,now)}));

@@ -6,8 +6,8 @@ export function roadLayerMarkup(){
  const {edges}=roadGraph();
  return '<svg viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">'+edges.map(e=>'<polyline class="road-edge-shadow" points="'+pointsText(e.points)+'"/><polyline class="road-edge" points="'+pointsText(e.points)+'"/>').join("")+'</svg>'+roadJunctions.map(p=>'<button class="road-sign" type="button" style="left:'+p.x+'%;top:'+p.y+'%" data-do="road-sign:'+p.id+'" title="'+p.name+'" aria-label="'+p.name+'">⟡</button>').join("");
 }
-export function routeDetails(from,to,race,esc){
- const p=planRoadTrip(from,to);if(!p)return "";
+export function routeDetails(from,to,race,esc,planned=null){
+ const p=planned??planRoadTrip(from,to);if(!p)return "";
  return '<div class="road-route-summary"><small>Маршрут по дорогам · '+p.length.toFixed(1)+' ед. карты</small><p>'+esc(p.ids.map(id=>roadGraph().nodes.get(id).name).join(" → "))+'</p><b>'+esc(formatTravel(roadSeconds(p.length,race)))+'</b></div>';
 }
 export function carriageMarkup(hero,time,esc,btn){

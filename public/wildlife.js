@@ -1,6 +1,6 @@
 import {perkBonus} from "./data/perks.js";
 import {species,habitats} from "./data/wildlife.js";
-import {distance,worldPosition,nearbyLocation,validPoint} from "./world.js";
+import {distance,worldPosition,nearbyLocation,validPoint,mapAspect} from "./world.js";
 import {WORLD_HOUR} from "./world-calendar.js";
 import {routineClock,activityFor,behaviourLabels,groupSpecies,predatorSpecies,warySpecies,reactionLabels} from "./wildlife-behaviour.js";
 import {regions,regionFor} from "./regional-weather.js";
@@ -52,13 +52,17 @@ function socialMotion(m,neighbours){
  return {...m,companions,social:alert?"Замечает хищника поблизости":companions?("Рядом с группой · "+companions):null};
 }
 export function wildlifeMotion(w,now){const m=baseMotion(w,now);return socialMotion(m,byHabitat.get(w.habitat).map(n=>n.id===w.id?m:baseMotion(n,now)));}
-export function wildlifeEntries(now){
- return habitats.flatMap(h=>{const group=byHabitat.get(h.id).map(w=>baseMotion(w,now));return group.map(m=>socialMotion(m,group));});
+// Conservative bound: waypoint radius 1.15 + formation .40 + settlement offset .85.
+export const HABITAT_MARGIN=2.4;
+export function wildlifeEntries(now,includeHabitat=()=>true){
+ return habitats.filter(includeHabitat).flatMap(h=>{const group=byHabitat.get(h.id).map(w=>baseMotion(w,now));return group.map(m=>socialMotion(m,group));});
 }
 // Personal observation only: world coordinates are never changed by a viewer.
 export function wildlifeReaction(m,hero,now){
  if(!hero||hero.interior)return null;
- const range=distance(worldPosition(hero,now),m.position);
+ return reactionAtRange(m,distance(worldPosition(hero,now),m.position));
+}
+function reactionAtRange(m,range){
  if(range>1.6)return null;
  const id=!m.active?"rest":range>.9?"calm":warySpecies.has(m.species)?"wary":m.species==="giant"||predatorSpecies.has(m.species)?"alert":m.category==="domestic"?"curious":"calm";
  return {id,label:reactionLabels[id]};
@@ -74,10 +78,11 @@ export function regionalPopulation(now){
 export function nearbyWildlife(hero,now,radius=OBSERVE_RADIUS*(1+perkBonus(hero,"observe","sneak"))){
  if(!hero||hero.interior)return [];
  const p=worldPosition(hero,now);
- return wildlifeEntries(now).map(w=>({...w,distance:distance(p,w.position)})).filter(w=>w.distance<=radius).map(w=>({...w,reaction:wildlifeReaction(w,hero,now)})).sort((a,b)=>a.distance-b.distance||a.id.localeCompare(b.id));
+ const margin=Math.hypot(HABITAT_MARGIN*mapAspect,HABITAT_MARGIN);
+ return wildlifeEntries(now,h=>distance(h,p)<=radius+margin).map(w=>({...w,distance:distance(p,w.position)})).filter(w=>w.distance<=radius).map(w=>({...w,reaction:reactionAtRange(w,w.distance)})).sort((a,b)=>a.distance-b.distance||a.id.localeCompare(b.id));
 }
-export function wildlifeEncounter(hero,now){
+export function wildlifeEncounter(hero,now,nearby=null){
  if(!hero?.journey||hero.interior||hero.journey.end<=now)return null;
- return nearbyWildlife(hero,now)[0]||null;
+ return (nearby??nearbyWildlife(hero,now))[0]||null;
 }
 export function localWildlifeRegion(hero,now){return hero?regionFor(worldPosition(hero,now)):"whiterun";}

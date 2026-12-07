@@ -19,7 +19,7 @@ export function tradeSelection(hero,merchant,place,time,market,view={}){
  const mode=view.mode==="sell"?"sell":"buy",category=Object.hasOwn(tradeCategories,view.category)?view.category:"all",query=String(view.query||"").trim().toLocaleLowerCase("ru");
  const local=market?.place===place&&market.day===economyDay(time)?market:null,delta=local?.deltas||{},cash=local?.development?.merchantCash?.[merchant.id],hours=shopHours(merchant,time);
  const rows=goods.filter(g=>shopAllows(merchant,g)&&(mode==="buy"||hero.inventory?.[g.id]>0)).map(g=>{
-  const d=delta[stockKey(merchant.id,g.id)]||0,stock=stockState(place,merchant,g,time,d),quote=economyQuote(g,place,merchant,time,hero,d),owned=hero.inventory?.[g.id]||0,free=availableCount(hero,g.id);
+  const d=delta[stockKey(merchant.id,g.id)]||0,stock=stockState(place,merchant,g,time,d),quote=economyQuote(g,place,merchant,time,hero,d,stock),owned=hero.inventory?.[g.id]||0,free=availableCount(hero,g.id);
   const max=hours.available?Math.max(0,Math.min(20,mode==="buy"?stock.count:free,mode==="buy"?Math.floor(hero.gold/quote.buy):stock.capacity-stock.count,mode==="sell"&&Number.isFinite(cash)?Math.floor(cash/quote.sell):20)):0;
   return {g,stock,quote,owned,free,max,price:quote[mode]};
  });

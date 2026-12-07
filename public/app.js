@@ -70,6 +70,7 @@ import {renderProfile} from "./ui/profile-view.js";
 import {defaultJournalState,journalSelection} from "./ui/journal-view.js";
 import {journalTabs,questCategories,statCategories,journalDate} from "./quest-journal.js";
 import {renderPlayers} from "./ui/player-view.js";
+import {setText} from "./ui/map-viewport.js";
 import {combatMarkup} from "./ui/combat-view.js";
 import {request,createConnection,createSnapshotGate} from "./net/client.js";
 import {mobileLayout,defaultMobilePanes,mobilePaneFor,mountMobilePane,updateMobilePane} from "./ui/mobile-ui.js";
@@ -272,7 +273,7 @@ function renderHeader() {
     cl.phase + " · " + String(cl.hour).padStart(2, "0") + ":00";
   $("#skyweather").textContent = cl.weather+(Number.isFinite(cl.temperature)?" · "+temperatureText(cl.temperature):"");
   const date=state.calendar||calendarAt(state.now);$("#world-date").textContent=date.date+" · "+date.season;
-  $("#skyicon").innerHTML = icon(cl.phase === "Ночь" ? "moon" : "sun", 27);
+  const sky=$("#skyicon"),symbol=cl.phase==="Ночь"?"moon":"sun";if(sky.dataset.symbol!==symbol){sky.innerHTML=icon(symbol,27);sky.dataset.symbol=symbol;}
   $("#account-controls").hidden=!!h();
   titleSync();
   $("#online").classList.toggle("connected", connected);
@@ -434,6 +435,7 @@ function close() {
   $("#modal").close();
 }
 function tick() {
+  if(document.hidden)return;
   for(const el of $$("[data-road-until]"))el.textContent=Math.max(0,Math.ceil((Number(el.dataset.roadUntil)-now())/1000));
   for(const el of $$("[data-justice-until]"))el.textContent=durationText(Number(el.dataset.justiceUntil)-now());
   renderVitals();
@@ -477,11 +479,11 @@ function renderVitals(){
  const hero=h(),hud=$("#vital-hud");hud.hidden=!hero||page!=="atlas";
  if(!hero)return;
  const v=vitalsAt(hero,now());
- const survivalHud=$("#survival-hud");survivalHud.hidden=!survivalEnabled(hero);if(!survivalHud.hidden)survivalHud.innerHTML=survivalMeters(hero,now());
+ const survivalHud=$("#survival-hud");survivalHud.hidden=!survivalEnabled(hero);if(!survivalHud.hidden){const markup=survivalMeters(hero,now());if(survivalHud.dataset.rendered!==markup){survivalHud.innerHTML=markup;survivalHud.dataset.rendered=markup;}}
  for(const key of ["magicka","health","stamina"]){
   const max=v["max"+key[0].toUpperCase()+key.slice(1)],bar=$("#vital-"+key),value=Math.floor(v[key]);
   bar.querySelector(".vital-fill").style.width=(v[key]/max*100)+"%";
-  bar.parentElement.querySelector(".vital-value").textContent=value+" / "+max;
+  setText(bar.parentElement.querySelector(".vital-value"),value+" / "+max);
   bar.setAttribute("aria-valuenow",String(value));bar.setAttribute("aria-valuemax",String(max));
  }
  $("#vital-level").textContent="Уровень "+level(hero.xp);
@@ -548,7 +550,7 @@ function updateChat() {
         .map((v) => v.name + " (" + (location(v.place)?.name||"В пути") + ")")
         .join(", ")
     : "Сейчас в мире нет путешественников.";
-  $(".chat-log").innerHTML = chatBody();
+  const log=$(".chat-log"),markup=chatBody();if(log&&log.dataset.rendered!==markup){log.innerHTML=markup;log.dataset.rendered=markup;}
 }
 function apply(next,token=snapshotGate.token()) {
   if(!snapshotGate.accept(next,token))return;
@@ -582,7 +584,7 @@ function apply(next,token=snapshotGate.token()) {
   }
   renderHeader();
   if (changed || peers || arrived || warChanged) {
-    renderMap();
+    if(page==="atlas")renderMap();
     if (page !== "atlas" && (page!=="inventory"||changed)) other();
   }
   updateChat();
@@ -591,8 +593,8 @@ function apply(next,token=snapshotGate.token()) {
   if($("#modal").open&&!waiting&&(dialog==="enemy-room"||dialog==="enemy-directory"||dialog.startsWith("enemy-site:"))&&!$("#modal :focus"))show(dialog);
   if(dialog==="combat"&&$( "#modal").open&&h()&&(changed||peers||h().combat?.shared))show("combat");
   if(dialog==="market"&&$("#modal").open&&(marketChanged||changed))updateMarketResults();
-  drawPlayers();
-  renderVitals();
+  if(page==="atlas"&&!document.hidden)drawPlayers();
+  if(!document.hidden)renderVitals();
 }
 async function refresh() {
   const token=snapshotGate.token();

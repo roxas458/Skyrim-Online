@@ -1,19 +1,20 @@
-import {species,habitats,wildlifeEntries,regionalPopulation,speciesById,habitatById,wildlifeById,wildlifeMotion,localWildlifeRegion,wildlifeCategory,wildlifeSymbol,wildlifeReaction} from "../wildlife.js";
+import {species,habitats,wildlifeEntries,regionalPopulation,speciesById,habitatById,wildlifeById,wildlifeMotion,localWildlifeRegion,wildlifeCategory,wildlifeSymbol,wildlifeReaction,HABITAT_MARGIN} from "../wildlife.js";
 import {regions} from "../regional-weather.js";
 import {behaviourLabels} from "../wildlife-behaviour.js";
+import {layerViewport,setMarkerPosition,setAttr} from "./map-viewport.js";
 export function createWildlifeMap({layer,terrain,now,enabled,hero=()=>null}){
  let previous=-Infinity,lastZoom=0,lastEnabled=null;const nodes=new Map();
  function render(force=false){
   const time=now(),zoom=Number(terrain.dataset.zoom)||1,active=enabled();
   if(!force&&active===lastEnabled&&zoom===lastZoom&&Math.abs(time-previous)<500)return;
   previous=time;lastZoom=zoom;lastEnabled=active;layer.hidden=!active;if(!active)return;
-  const entries=zoom<4?[]:zoom<8?habitats.map(h=>({id:h.id,name:h.name,position:h,cluster:true})):wildlifeEntries(time);
+  const inViewport=layerViewport(layer),entries=zoom<4?[]:zoom<8?habitats.filter(h=>inViewport(h)).map(h=>({id:h.id,name:h.name,position:h,cluster:true})):wildlifeEntries(time,h=>inViewport(h,HABITAT_MARGIN)).filter(e=>inViewport(e.position));
   const wanted=new Set(entries.map(e=>e.id));
   for(const [id,n] of nodes)if(!wanted.has(id)){n.remove();nodes.delete(id);}
   for(const e of entries){
    let n=nodes.get(e.id);
    if(!n){n=document.createElement("button");n.type="button";n.dataset.do=e.cluster?"wildlife-habitat:"+e.id:"wildlife-detail:"+e.id;n.className="wildlife-pin"+(e.cluster?" cluster":"");n.textContent=e.cluster?(habitatById(e.id).kind==="herd"?"◈":"✧"):wildlifeSymbol(e.species);layer.append(n);nodes.set(e.id,n);}
-   n.style.left=e.position.x+"%";n.style.top=e.position.y+"%";const reaction=e.cluster?null:wildlifeReaction(e,hero(),time);n.title=e.name+(e.behavior?" · "+e.behavior:"")+(reaction?" · "+reaction.label:"");n.classList.toggle("aware",["wary","alert"].includes(reaction?.id));n.setAttribute("aria-label",n.title);n.classList.toggle("creature",e.kind==="creature");n.classList.toggle("resting",e.active===false);n.classList.toggle("herd",e.cluster?habitatById(e.id).kind==="herd":e.category==="herd");n.classList.toggle("domestic",e.category==="domestic");n.classList.toggle("aquatic",e.category==="aquatic");n.classList.toggle("air",e.category==="air");
+   setMarkerPosition(n,e.position);const reaction=e.cluster?null:wildlifeReaction(e,hero(),time);n.title=e.name+(e.behavior?" · "+e.behavior:"")+(reaction?" · "+reaction.label:"");n.classList.toggle("aware",["wary","alert"].includes(reaction?.id));setAttr(n,"aria-label",n.title);n.classList.toggle("creature",e.kind==="creature");n.classList.toggle("resting",e.active===false);n.classList.toggle("herd",e.cluster?habitatById(e.id).kind==="herd":e.category==="herd");n.classList.toggle("domestic",e.category==="domestic");n.classList.toggle("aquatic",e.category==="aquatic");n.classList.toggle("air",e.category==="air");
   }
  }
  return {render};

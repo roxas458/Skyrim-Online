@@ -31,8 +31,8 @@ export function stockState(place,shop,item,now,delta=0){
  const delivered=base?deliveryStock(place,shop.id,item.id,now):0;
  return {base,delivered,count:Math.max(0,base+delivered+delta),capacity:Math.max(base*2+20+delivered,base+delivered+delta)};
 }
-export function economyQuote(item,place,shop,now,hero,delta=0){
- const base=tradeQuote(item,place,now,hero),stock=stockState(place,shop,item,now,delta);
+export function economyQuote(item,place,shop,now,hero,delta=0,knownStock=null){
+ const base=tradeQuote(item,place,now,hero),stock=knownStock??stockState(place,shop,item,now,delta);
  const ratio=stock.base?stock.count/stock.base:1;
  const factor=ratio<.35?1.25:ratio<.7?1.10:ratio>1.5?.85:ratio>1.2?.95:1;
  const event=eventAt(place,now),pressure=event?(event.demand[item.category]||0)*.05-(Math.max(0,(event.supply[item.category]??1)-1)*.12):0;

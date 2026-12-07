@@ -144,7 +144,8 @@ export async function snapshot(req, db, touch = true, attempt = 0) {
     ).all()
   ).results.reverse();
   const [coop,roadProgress,market,civilWar]=await Promise.all([coopSnapshot(db,row,now,visitors),roadEncounterSnapshot(db,row,now),readMarket(db,hero,now),civilWarSnapshot(db,now)]);
-  return { hero, heroRevision, visitors, chat, coop, civilWar, roadEncounters:roadProgress, enemyPopulation:await sharedPopulationSnapshot(db,hero,now,visitors,row?.id), now, wildlife:{nearby:nearbyWildlife(hero,now),encounter:wildlifeEncounter(hero,now)}, calendar:calendarAt(now), climate:regionalClimate(now,hero?worldPosition(hero,now):null), market };
+  const nearby=nearbyWildlife(hero,now);
+  return { hero, heroRevision, visitors, chat, coop, civilWar, roadEncounters:roadProgress, enemyPopulation:await sharedPopulationSnapshot(db,hero,now,visitors,row?.id), now, wildlife:{nearby,encounter:wildlifeEncounter(hero,now,nearby)}, calendar:calendarAt(now), climate:regionalClimate(now,hero?worldPosition(hero,now):null), market };
 }
 export async function api(req, db) {
   try {

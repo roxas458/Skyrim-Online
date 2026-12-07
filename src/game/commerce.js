@@ -30,7 +30,7 @@ export function commerceAction(h,action,now,c,context={}){
     const delta=market?.place===c.id&&market.day===day?(market.deltas[stockKey(shop.id,item.id)]||0):0;
     const stock=stockState(c.id,shop,item,now,delta);
     check(t==="buy"?stock.count>=quantity:stock.count+quantity<=stock.capacity,t==="buy"?"На складе недостаточно товара.":"Склад торговца переполнен.",409);
-    const quote=economyQuote(item,c.id,shop,now,h,delta),count=h.inventory[item.id]||0;
+    const quote=economyQuote(item,c.id,shop,now,h,delta,stock),count=h.inventory[item.id]||0;
     if(action.expectedPrice!==undefined)check(Number.isSafeInteger(action.expectedPrice)&&action.expectedPrice===quote[t],"Цена изменилась. Проверь новую стоимость и повтори сделку.",409);
     if(t==="sell"&&market?.development)check(market.development.merchantCash[shop.id]>=quote.sell*quantity,"У торговца недостаточно септимов.",409);
     if(t==="buy"){check(h.gold>=quote.buy*quantity,"Недостаточно септимов.");h.gold-=quote.buy*quantity;h.inventory[item.id]=count+quantity;}

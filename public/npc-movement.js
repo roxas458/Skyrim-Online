@@ -36,7 +36,14 @@ function localSocial(npc,t){
  if(npc.generated&&s.available&&s.activity!==roles[npc.role].work&&hour>=16&&hour<19&&["fair","festival","harvest"].includes(event?.type))return {kind:"celebration",label:event.title,anchor:npc.id};
  return s.available&&s.activity!==roles[npc.role].work?socialEvent(npc,Math.floor(t/HOUR)%24):null;
 }
+const destinationCache=new WeakMap();
 function destination(npc,t){
+ // Only the two exact hour-boundary destinations are cached. No time rounding of motion.
+ let cache=destinationCache.get(npc);if(!cache){cache=new Map();destinationCache.set(npc,cache);}
+ if(cache.has(t))return cache.get(t);
+ const result=calculateDestination(npc,t);cache.set(t,result);if(cache.size>2)cache.delete(cache.keys().next().value);return result;
+}
+function calculateDestination(npc,t){
  const s=npcSchedule(npc,t),a=npcAnchors(npc);
  if(!s.available)return a.home;
  const routine=npcRoutine(npc,t,localSocial(npc,t));
@@ -65,12 +72,14 @@ export function npcMotion(npc,now){const m=outdoorMotion(npc,now),inside=roomNPC
 // Exact-time index: all settlement reads for one simulation tick share the same positions.
 let presenceTime=null,presenceIndex=new Map();
 export function npcsPresent(place,now){
- if(presenceTime!==now){const index=new Map();for(const n of npcs){const p=npcMotion(n,now).place;if(!index.has(p))index.set(p,[]);index.get(p).push(n);}presenceTime=now;presenceIndex=index;}
+ if(presenceTime!==now){const index=new Map();for(const n of npcs){const p=n.travel||n.migration?npcMotion(n,now).place:n.place;if(!index.has(p))index.set(p,[]);index.get(p).push(n);}presenceTime=now;presenceIndex=index;}
  return [...(presenceIndex.get(place)||[])];
 }
-export function npcMapEntries(now,zoom){
- const entries=[],motions=new Map([...groups.keys()].map(place=>[place,[]])),travelling=[];
+export function npcMapEntries(now,zoom,inViewport=()=>true){
+ const entries=[],motions=new Map([...groups.keys()].filter(place=>inViewport(location(place),.75)).map(place=>[place,[]])),travelling=[];
  for(const npc of npcs){
+  // Local residents never leave their settlement radius; travellers may cross the whole map.
+  if(!npc.travel&&!npc.migration&&!inViewport(location(npc.place),.75))continue;
   const motion=npcMotion(npc,now),entry={npc,motion};
   if(motion.travelling)travelling.push(entry);
   else if(motions.has(motion.place))motions.get(motion.place).push(entry);
@@ -84,5 +93,5 @@ export function npcMapEntries(now,zoom){
  }
  // Long-distance travelers remain individually visible at every zoom level.
  for(const entry of travelling)entries.push(marker(entry));
- return entries;
+ return entries.filter(e=>inViewport(e.position));
 }
