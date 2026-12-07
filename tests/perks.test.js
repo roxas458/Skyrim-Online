@@ -1,0 +1,13 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import {createHero,act} from "../src/game.js";
+import {allSkills} from "../public/character.js";
+import {perks,skillPerks,perkPoints,perkStatus,perkById,perkBonus} from "../public/perks.js";
+import {spellCost,spellById} from "../public/spells.js";
+import {trainingPrice} from "../public/settlements.js";
+import {skillsView} from "../public/ui/character-view.js";
+const t=720000;
+test("all eighteen constellations have three connected unique perks",()=>{assert.equal(perks.length,54);assert.equal(new Set(perks.map(p=>p.id)).size,54);for(const [id] of allSkills){const ps=skillPerks(id);assert.equal(ps.length,3);assert.ok(ps.every(p=>p.requires.every(r=>ps.some(q=>q.id===r))));}});
+test("server enforces points, prerequisite, skill and duplicate checks",()=>{const h=createHero("Путник",0);assert.equal(perkPoints(h),0);assert.throws(()=>act(h,{type:"perk-unlock",perk:"restoration-root"},t));h.xp=150;h.skills.restoration=60;assert.throws(()=>act(h,{type:"perk-unlock",perk:"restoration-branch"},t));act(h,{type:"perk-unlock",perk:"restoration-root"},t);assert.equal(perkPoints(h),2);assert.throws(()=>act(h,{type:"perk-unlock",perk:"restoration-root"},t));act(h,{type:"perk-unlock",perk:"restoration-branch"},t);assert.equal(perkPoints(h),1);act(h,{type:"perk-unlock",perk:"restoration-study"},t);assert.equal(perkPoints(h),0);assert.equal(JSON.parse(JSON.stringify(h)).perks.length,3);});
+test("magic perk lowers actual resource cost without using attribute points",()=>{const h=createHero("Путник",0);h.xp=50;act(h,{type:"perk-unlock",perk:"restoration-root"},t);assert.equal(spellCost(h,spellById("healing")),18);h.vitals.health=50;h.vitals.updatedAt=t;act(h,{type:"heal-spell"},t);assert.equal(h.vitals.magicka,82);act(h,{type:"attribute",stat:"health"},t);assert.equal(h.vitals.maxHealth,110);});
+test("legacy heroes and UI retain all skills and usable attributes",()=>{const h=createHero("Путник",0);delete h.perks;h.xp=50;const html=skillsView(h,{esc:String,now:()=>t,attrNames:{health:"Здоровье",magicka:"Магия",stamina:"Выносливость"},btn:(n,k)=>n+":"+k,selected:"speech"});assert.equal((html.match(/data-do="skill-select:/g)||[]).length,18);assert.ok(html.includes("Способностей осталось"));assert.ok(html.includes("perk-unlock:speech-root"));assert.ok(html.includes("attribute-health"));assert.equal(perkPoints(h),1);});

@@ -1,0 +1,13 @@
+#pins [data-city][hidden]{display:none!important}
+#pins .site-pin.farm,#pins .site-pin.grove{color:#c3dca5}
+#pins .site-pin.mill{color:#d8b69b}
+#pins .site-pin.shrine{color:#c8b7ed}
+#pins .site-pin.dock{color:#a7d6de}
+#pins .site-pin.pass,#pins .site-pin.camp{color:#ddcfaa}
+#pins .site-pin.tower,#pins .site-pin.stronghold{color:#c8d0d5}
+#atlas #layer-menu{max-height:min(65dvh,520px);overflow:auto;overscroll-behavior:contain}
+#atlas-pin-count{font-size:11px;color:#c7d4cb}
+.atlas-directory-filters{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.atlas-directory-filters select{min-width:0;font-size:12px}
+#directory-results{max-height:52dvh;overflow:auto;overscroll-behavior:contain}
+@media(max-width:500px){.atlas-directory-filters{grid-template-columns:1fr}}
