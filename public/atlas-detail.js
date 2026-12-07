@@ -3,7 +3,7 @@ import {cities,city} from "./world.js";
 const norm=s=>String(s||"").toLocaleLowerCase("ru").replaceAll("ё","е").trim();
 export function atlasMatches(query="",type="all",hold="all",discovered=[],visited=[]){
  const q=norm(query),known=new Set(discovered),capitals=new Set(visited);
- return [...cities.map(c=>({...c,hold:c.id,type:"capital"})),...sites].filter(p=>(hold==="all"||p.hold===hold)&&(type==="all"||type===p.type||(type==="discovered"&&(p.type==="capital"?capitals:known).has(p.id))||type==="none"&&p.type==="capital")&&(!q||norm(p.name+" "+(city(p.hold)?.hold||"")+" "+(siteTypes[p.type]?.name||"Столица")).includes(q)));
+ return [...cities.map(c=>({...c,hold:c.id,type:"capital"})),...sites].filter(p=>(hold==="all"||p.hold===hold)&&(type==="all"||type===p.type||(type==="discovered"&&(p.type==="capital"?capitals:known).has(p.id))||type==="none"&&p.type==="capital")&&(!q||norm(p.name+" "+(p.nameEn||"")+" "+(city(p.hold)?.hold||"")+" "+(siteTypes[p.type]?.name||"Столица")).includes(q)));
 }
 // Screen-space decluttering: selected marker and capitals first; legacy and discovered sites next.
 // Keep every marker searchable even when not visible at the current zoom.

@@ -20,7 +20,7 @@ const profiles={
 const hash=s=>[...s].reduce((n,c)=>Math.imul(n^c.charCodeAt(0),16777619)>>>0,2166136261);
 const first=["Арен","Бренна","Велмар","Далия","Эрвин","Ильвена","Йорен","Калена","Лорик","Мирена","Норрик","Орлина","Ральден","Селина","Талвин","Элвина"];
 const surnames=["Тихий Очаг","Северный Лист","Речной Камень","Светлый Лен","Горная Тропа","Серебряный Ручей","Ясная Звезда","Лунная Ветвь","Старый Вереск"];
-export const developedLocations=Object.freeze(sites.filter(p=>p.expanded).map(p=>Object.freeze({...profiles[p.type],id:p.id,place:p,variant:hash(p.id)%3})));
+export const developedLocations=Object.freeze(sites.filter(p=>p.expanded&&!p.exteriorOnly).map(p=>Object.freeze({...profiles[p.type],id:p.id,place:p,variant:hash(p.id)%3})));
 const byId=new Map(developedLocations.map(p=>[p.id,p]));
 export const localProfile=id=>byId.get(id)||null;
 export const inhabitedLocations=developedLocations.filter(p=>p.roles);

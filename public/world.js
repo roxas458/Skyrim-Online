@@ -290,7 +290,16 @@ export function worldPosition(h, now) {
   if(Array.isArray(j.path)&&j.path.length>=2&&j.path.every(validPoint))return routeSample(j.path,f).position;
   return {x:from.x+(to.x-from.x)*f,y:from.y+(to.y-from.y)*f};
 }
-function nearestAnchor(point){if(!point||!Number.isFinite(point.x)||!Number.isFinite(point.y))return null;let best=null,min=.75;for(const p of [...cities,...sites]){const d=distance(p,point);if(d<=min&&(!best||d<min)){min=d;best=p;}}return best;}
+const atlasBuckets=new Map();
+for(const [order,p] of [...cities,...sites].entries()){const key=Math.floor(p.x)+":"+Math.floor(p.y);let list=atlasBuckets.get(key);if(!list)atlasBuckets.set(key,list=[]);list.push({p,order});}
+function nearestAnchor(point){
+ if(!point||!Number.isFinite(point.x)||!Number.isFinite(point.y))return null;
+ const x=Math.floor(point.x),y=Math.floor(point.y);let best=null,min=.75,rank=Infinity;
+ for(let dx=-1;dx<=1;dx++)for(let dy=-1;dy<=1;dy++)for(const {p,order} of atlasBuckets.get((x+dx)+":"+(y+dy))||[]){
+  const d=distance(p,point);if(d<=min&&(d<min||order<rank)){best=p;min=d;rank=order;}
+ }
+ return best;
+}
 export function nearbyCity(p){const at=nearestAnchor(p);return at&&citiesById.has(at.id)?at:null;}
 export const WALK_SPEED=0.05;
 export const SPRINT_MULTIPLIER=1.5;
