@@ -29,6 +29,7 @@ import {eventAction} from "./game/events.js";
 import {developmentAction} from "./game/development.js";
 import {survivalAction} from "./game/survival.js";
 import {wildlifeAction} from "./game/wildlife.js";
+import {dragonAction} from "./game/dragons.js";
 import {combatAction} from "./game/combat.js";
 import {combatStatus} from "../public/combat.js";
 import {interiorAction,settleInterior} from "./game/interiors.js";
@@ -49,6 +50,7 @@ export function act(h,action,now,context={}){
  if(guildAction(h,action,now))return h;
  if(booksAction(h,action,now))return h;
  if(wildlifeAction(h,action,now))return h;
+ if(dragonAction(h,action,now))return h;
  if(craftingAction(h,action,now))return h;
  if(interiorAction(h,action,now))return h;
  check(interiorAccess(h,action.type,action,now),"Подойди к нужному предмету или выйди на улицу.",409);

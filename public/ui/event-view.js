@@ -3,6 +3,7 @@ import {currentLocation,location,goods,formatTravel} from "../world.js";
 import {availableCount} from "../settlements.js";
 import {caravans,caravanMotion} from "../caravans.js";
 import {calendarAt} from "../world-calendar.js";
+import {dragonNewsMarkup} from "./dragon-view.js";
 const goodsById=new Map(goods.map(g=>[g.id,g]));
 const categoryNames={food:"Продовольствие",materials:"Материалы",ingredients:"Ингредиенты"};
 function effects(e,esc){
@@ -15,7 +16,7 @@ export function eventCard(e,hero,time,esc,btn){
 }
 export function localEventsPanel(place,hero,time,esc,btn){
  const e=eventAt(place,time);
- return '<h3>Местные новости</h3>'+(e?eventCard(e,hero,time,esc,btn):'<p>Сегодня в поселении спокойно. У жителей обычные заботы.</p>')+btn("Хроники Скайрима","world-events");
+ return '<h3>Местные новости</h3>'+(e?eventCard(e,hero,time,esc,btn):'<p>Сегодня в поселении спокойно. У жителей обычные заботы.</p>')+dragonNewsMarkup(place,time,esc,btn)+btn("Хроники Скайрима","world-events");
 }
 export function eventJournal(hero,time,esc,btn){
  const tasks=recentEventTasks(hero,time);
@@ -27,5 +28,5 @@ export function eventDialog(key,{hero,now,esc,btn,shell,notify}){
  const events=place?[eventAt(place,time)].filter(Boolean):activeEvents(time);
  const delays=caravans.map(c=>({c,m:caravanMotion(c,time)})).filter(({c,m})=>m.delayed&&(!place||c.to===place||c.from===place));
  const roads=delays.length?'<h3>Вести с дорог</h3>'+delays.map(({c,m})=>'<div class="row"><span>'+esc(c.name)+' · задержка в пути</span>'+btn("Караван","caravan:"+c.id)+'</div>').join(""):"";
- shell(place?"Новости · "+location(place).name:"Хроники Скайрима",'<div class="event-heading"><div class="kicker">'+esc(calendarAt(time).date)+'</div><p>Вести с рыночных площадей, из таверн и от путников.</p></div>'+(events.length?events.map(e=>eventCard(e,hero,time,esc,btn)).join(""):"<p>Пока нет новых событий.</p>")+roads+'<div class="dlg-actions">'+btn("Обновить",key)+(place?btn("Все новости","world-events"):"")+btn("Закрыть","close")+'</div>',"Живой мир");
+ shell(place?"Новости · "+location(place).name:"Хроники Скайрима",'<div class="event-heading"><div class="kicker">'+esc(calendarAt(time).date)+'</div><p>Вести с рыночных площадей, из таверн и от путников.</p></div>'+(events.length?events.map(e=>eventCard(e,hero,time,esc,btn)).join(""):"<p>Пока нет новых событий.</p>")+dragonNewsMarkup(place,time,esc,btn)+roads+'<div class="dlg-actions">'+btn("Обновить",key)+(place?btn("Все новости","world-events"):"")+btn("Закрыть","close")+'</div>',"Живой мир");
 }
