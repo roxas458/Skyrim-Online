@@ -1,4 +1,5 @@
 import {species,habitats,wildlifeEntries,regionalPopulation,speciesById,habitatById,wildlifeById,wildlifeMotion,localWildlifeRegion,wildlifeCategory,wildlifeSymbol,wildlifeReaction,HABITAT_MARGIN} from "../wildlife.js";
+import {cities} from "../world.js";
 import {regions} from "../regional-weather.js";
 import {behaviourLabels} from "../wildlife-behaviour.js";
 import {layerViewport,setMarkerPosition,setAttr} from "./map-viewport.js";
@@ -8,13 +9,21 @@ export function createWildlifeMap({layer,terrain,now,enabled,hero=()=>null}){
   const time=now(),zoom=Number(terrain.dataset.zoom)||1,active=enabled();
   if(!force&&active===lastEnabled&&zoom===lastZoom&&Math.abs(time-previous)<500)return;
   previous=time;lastZoom=zoom;lastEnabled=active;layer.hidden=!active;if(!active)return;
-  const inViewport=layerViewport(layer),entries=zoom<4?[]:zoom<8?habitats.filter(h=>inViewport(h)).map(h=>({id:h.id,name:h.name,position:h,cluster:true})):wildlifeEntries(time,h=>inViewport(h,HABITAT_MARGIN)).filter(e=>inViewport(e.position));
+  const inViewport=layerViewport(layer);let entries;
+  if(zoom<2.8){
+   entries=cities.map(c=>{const hs=habitats.filter(h=>h.region===c.id),p={x:Math.min(97,c.x+2.6),y:Math.min(97,c.y+2.2)},count=hs.reduce((n,h)=>n+h.members.length,0);return {id:"region-wildlife-"+c.id,name:regions[c.id].name+" · "+count+" животных и существ",position:p,cluster:true,region:true,count};}).filter(e=>inViewport(e.position));
+  }else if(zoom<7){
+   const grid=new Map(),cell=5/zoom;
+   for(const h of habitats.filter(h=>inViewport(h))){const k=Math.floor(h.x/cell)+":"+Math.floor(h.y/cell);const old=grid.get(k);if(old){old.count+=h.members.length;old.name=old.count+" существ в ближайших угодьях";}else grid.set(k,{id:h.id,name:h.name,position:h,cluster:true,count:h.members.length});}
+   entries=[...grid.values()];
+  }else entries=wildlifeEntries(time,h=>inViewport(h,HABITAT_MARGIN)).filter(e=>inViewport(e.position));
   const wanted=new Set(entries.map(e=>e.id));
   for(const [id,n] of nodes)if(!wanted.has(id)){n.remove();nodes.delete(id);}
   for(const e of entries){
    let n=nodes.get(e.id);
-   if(!n){n=document.createElement("button");n.type="button";n.dataset.do=e.cluster?"wildlife-habitat:"+e.id:"wildlife-detail:"+e.id;n.className="wildlife-pin"+(e.cluster?" cluster":"");n.textContent=e.cluster?(habitatById(e.id).kind==="herd"?"◈":"✧"):wildlifeSymbol(e.species);layer.append(n);nodes.set(e.id,n);}
-   setMarkerPosition(n,e.position);const reaction=e.cluster?null:wildlifeReaction(e,hero(),time);n.title=e.name+(e.behavior?" · "+e.behavior:"")+(reaction?" · "+reaction.label:"");n.classList.toggle("aware",["wary","alert"].includes(reaction?.id));setAttr(n,"aria-label",n.title);n.classList.toggle("creature",e.kind==="creature");n.classList.toggle("resting",e.active===false);n.classList.toggle("herd",e.cluster?habitatById(e.id).kind==="herd":e.category==="herd");n.classList.toggle("domestic",e.category==="domestic");n.classList.toggle("aquatic",e.category==="aquatic");n.classList.toggle("air",e.category==="air");
+   if(!n){n=document.createElement("button");n.type="button";n.dataset.do=e.region?"wildlife":e.cluster?"wildlife-habitat:"+e.id:"wildlife-detail:"+e.id;n.className="wildlife-pin"+(e.cluster?" cluster":"");n.textContent=e.cluster?String(e.count):wildlifeSymbol(e.species);layer.append(n);nodes.set(e.id,n);}
+   if(e.cluster)n.textContent=String(e.count);
+   setMarkerPosition(n,e.position);const reaction=e.cluster?null:wildlifeReaction(e,hero(),time);n.title=e.name+(e.behavior?" · "+e.behavior:"")+(reaction?" · "+reaction.label:"");n.classList.toggle("aware",["wary","alert"].includes(reaction?.id));setAttr(n,"aria-label",n.title);n.classList.toggle("creature",e.kind==="creature");n.classList.toggle("resting",e.active===false);n.classList.toggle("herd",e.cluster?habitatById(e.id)?.kind==="herd":e.category==="herd");n.classList.toggle("domestic",e.category==="domestic");n.classList.toggle("aquatic",e.category==="aquatic");n.classList.toggle("air",e.category==="air");
   }
  }
  return {render};

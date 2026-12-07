@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 import {species,habitats,wildlife,wildlifeById,wildlifeMotion,wildlifeCategory,regionalPopulation,nearbyWildlife} from "../public/wildlife.js";
 import {wildlifeDirectory,habitatMarkup,creatureMarkup} from "../public/ui/wildlife-view.js";
 import {regionalWildlifeMarkup} from "../public/ui/regional-wildlife-view.js";
+import {sites} from "../public/locations.js";
 import {distance,validPoint} from "../public/world.js";
 import {WORLD_HOUR} from "../public/world-calendar.js";
 import {createHero,act} from "../src/game.js";
@@ -10,11 +11,11 @@ const t=Date.UTC(2026,11,7)+12*WORLD_HOUR,btn=(n,k)=>n+":"+k;
 test("all previous creature identities remain and twelve new species have actual populations",()=>{
  for(let i=1;i<=27;i++)for(let j=1;j<=4;j++)assert.ok(wildlifeById("habitat-"+i+"-"+j));
  for(const id of ["giant","snowsabercat","cavebear","skeever","frostspider","slaughterfish","salmon","hawk","chicken","cow","dog","horse"])assert.ok(wildlife.some(w=>w.species===id));
- assert.equal(species.length,29);assert.equal(habitats.length,45);assert.equal(wildlife.length,224);
+ assert.equal(species.length,29);assert.equal(habitats.length,45+sites.length);assert.equal(wildlife.length,habitats.reduce((n,h)=>n+h.members.length,0));
  assert.ok(wildlife.every(w=>validPoint(wildlifeMotion(w,t).position)));
 });
 test("giants and mammoths share herd movement; domestic and aquatic animals stay near their homes",()=>{
- const camps=habitats.filter(h=>h.kind==="herd");assert.equal(camps.length,4);
+ const camps=habitats.filter(h=>h.kind==="herd");assert.ok(camps.length>4);
  for(const h of camps){
   const members=wildlife.filter(w=>w.habitat===h.id&&wildlifeCategory(w.species)==="herd");
   assert.ok(members.some(w=>w.species==="giant"));assert.ok(members.some(w=>w.species==="mammoth"));

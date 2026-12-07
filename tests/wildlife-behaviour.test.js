@@ -25,8 +25,8 @@ test("three wolf packs follow shared routes and old creature IDs remain",()=>{
    for(const a of motions)for(const b of motions)assert.ok(distance(a.position,b.position)<3);
   }
  }
- assert.equal(wildlife.length,224);
- for(const t of [hour(7),hour(12),hour(22)]){const entries=wildlifeEntries(t),pop=regionalPopulation(t);assert.equal(pop.reduce((n,r)=>n+Object.values(r.activities).reduce((a,b)=>a+b,0),0),224);assert.ok(entries.every(m=>behaviourLabels[m.activity]));assert.deepEqual(entries[0],wildlifeMotion(wildlife[0],t));}
+ assert.ok(wildlife.length>224);
+ for(const t of [hour(7),hour(12),hour(22)]){const entries=wildlifeEntries(t),pop=regionalPopulation(t);assert.equal(pop.reduce((n,r)=>n+Object.values(r.activities).reduce((a,b)=>a+b,0),0),wildlife.length);assert.ok(entries.every(m=>behaviourLabels[m.activity]));assert.deepEqual(entries[0],wildlifeMotion(wildlife[0],t));}
 });
 test("player-relative reactions do not alter shared motion and observations preserve activity",()=>{
  const now=hour(12),w=wildlife.find(w=>w.species==="giant"),m=wildlifeMotion(w,now),h=createHero("Путник",0);

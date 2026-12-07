@@ -14,6 +14,11 @@ export const enemyTypes=Object.freeze(Object.fromEntries([
  ["spider","Морозный паук","creature","✦",2,15,"Пещеры и руины"],
  ["giant","Великан","creature","♜",12,30,"Открытые долины"],
  ["wolf","Волк","creature","◈",1,8,"Лесные и горные тропы"],
- ["vampire","Вампир","humanoid","☾",6,24,"Отдалённые руины и пещеры"]
+ ["vampire","Вампир","humanoid","☾",6,24,"Отдалённые руины и пещеры"],
+ ["forsworn","Изгой","humanoid","◇",4,20,"Оплоты Предела"],
+ ["skeleton","Скелет","undead","☾",1,12,"Древние гробницы"],
+ ["bear","Медведь","creature","◈",4,18,"Лесные окрестности"],
+ ["sabercat","Саблезуб","creature","◈",5,20,"Тундра и скалы"],
+ ["icewraith","Ледяное привидение","creature","✧",5,18,"Северные пустоши"]
 ].map(([id,name,kind,symbol,min,max,habitat])=>[id,Object.freeze({id,name,kind,symbol,min,max,habitat})])));
 export const ENEMY_CYCLE=30*60000;

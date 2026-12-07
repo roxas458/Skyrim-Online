@@ -19,11 +19,12 @@ export function wildlifeSymbol(id){return ({giant:"♟",mammoth:"◈",horse:"♞
 export const speciesById=id=>speciesIndex.get(id);
 export const habitatById=id=>habitatIndex.get(id);
 export const wildlife=Object.freeze(habitats.flatMap(h=>h.members.map((type,i)=>Object.freeze({id:h.id+"-"+(i+1),species:type,habitat:h.id,region:h.region}))));
-const wildlifeIndex=new Map(wildlife.map(w=>[w.id,w])),byHabitat=new Map(habitats.map(h=>[h.id,wildlife.filter(w=>w.habitat===h.id)]));
+const wildlifeIndex=new Map(wildlife.map(w=>[w.id,w])),byHabitat=new Map(habitats.map(h=>[h.id,[]]));
+for(const w of wildlife)byHabitat.get(w.habitat).push(w);
 export const wildlifeById=id=>wildlifeIndex.get(id);
 function waypoint(h,id,slot){
  const angle=unit(id+":angle:"+slot)*Math.PI*2;
- const radius=.25+unit(id+":radius:"+slot)*.9;
+ const radius=h.site?(.16+unit(id+":radius:"+slot)*.44):(.25+unit(id+":radius:"+slot)*.9);
  return {x:clamp(h.x+Math.cos(angle)*radius),y:clamp(h.y+Math.sin(angle)*radius)};
 }
 function baseMotion(w,now){
@@ -41,8 +42,8 @@ function baseMotion(w,now){
   position={x:position.x+Math.cos(angle)*r,y:position.y+Math.sin(angle)*r};
  }
  if(category==="domestic"||category==="aquatic"){const scale=category==="domestic"?.3:.5;position={x:h.x+(position.x-h.x)*scale,y:h.y+(position.y-h.y)*scale};}
- if(category!=="domestic"&&category!=="aquatic"&&nearbyLocation(position))position={x:position.x+.85,y:position.y+.85};
- if(!validPoint(position))position={x:h.x,y:h.y};
+ if(!h.site&&category!=="domestic"&&category!=="aquatic"&&nearbyLocation(position))position={x:position.x+.85,y:position.y+.85};
+ if(!validPoint(position))position={x:clamp(h.x),y:clamp(h.y)};
  const activity=activityFor(s,category,group,now),behavior=behaviourLabels[activity];
  return {...w,name:s.name,kind:s.kind,category,group,position,behavior,activity,active};
 }

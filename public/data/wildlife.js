@@ -1,3 +1,4 @@
+import {siteHabitats} from "./location-ecology.js";
 // Original approximate atlas habitats; not a reconstruction of Skyrim's spawn tables.
 export const species=Object.freeze([
  ["hare","Заяц","animal","day","Осторожный","Тундра и лесные опушки"],
@@ -30,7 +31,7 @@ export const species=Object.freeze([
  ["dog","Собака","animal","day","Спокойная","Поселения и хозяйства"],
  ["horse","Лошадь","animal","day","Спокойная","Конюшни и пастбища"]
 ].map(([id,name,kind,cycle,temperament,habitat])=>Object.freeze({id,name,kind,cycle,temperament,habitat})));
-export const habitats=Object.freeze([
+const originalHabitats=Object.freeze([
  ["whiterun","Западная тундра",48,53,["hare","mammoth","wolf","mammoth","giant","mammoth","wolf","wolf"],"herd"],
  ["whiterun","Белая река",57,62,["deer","fox","hare","deer"]],
  ["whiterun","Северные холмы",55,46,["goat","sabercat","wolf","goat"]],
@@ -77,3 +78,5 @@ export const habitats=Object.freeze([
  ["falkreath","Лесные овраги",46,73,["cavebear","frostspider","skeever","skeever","deer","wolf"],"wild"],
  ["falkreath","Лесные хозяйства",42,70,["cow","horse","dog","chicken","chicken","goat"],"farm"]
 ].map(([region,name,x,y,members,kind="wild"],i)=>Object.freeze({id:"habitat-"+(i+1),region,name,x,y,kind,members:Object.freeze(members)})));
+
+export const habitats=Object.freeze([...originalHabitats,...siteHabitats]);

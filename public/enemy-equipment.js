@@ -6,10 +6,10 @@ const hash=s=>{let h=2166136261;for(const c of s)h=Math.imul(h^c.charCodeAt(0),1
 const pick=(xs,key)=>xs[hash(key)%xs.length];
 const natural=Object.freeze({
  dwemer:["iron","ingot","dwarvenIngot","dwemerScrap","dwemerCup"],spriggan:["herb","lavender","blueFlower"],
- troll:["hide","herb"],frosttroll:["hide","salt"],spider:["herb","salt","chitinPlate"],giant:["hide","cheese","mammothTusk"],wolf:["hide","wolfPelt"]
+ troll:["hide","herb"],frosttroll:["hide","salt"],spider:["herb","salt","chitinPlate"],giant:["hide","cheese","mammothTusk"],wolf:["hide","wolfPelt"],skeleton:["iron","linen"],bear:["hide","bearPelt"],sabercat:["hide","leather"],icewraith:["salt","lichen"]
 });
 const magic=new Set(["mage","necromancer","vampire"]);
-export const equipmentTypes=Object.freeze(["bandit","outlaw","mage","necromancer","draugr","falmer","vampire",...Object.keys(natural)]);
+export const equipmentTypes=Object.freeze(["bandit","outlaw","mage","necromancer","draugr","falmer","vampire","forsworn",...Object.keys(natural)]);
 const armorSuffix={body:"Armor",head:"Helmet",feet:"Boots",hands:"Bracers",shield:"Shield"};
 export function enemyEquipment(member){
  const {id,type,level}=member||{};
@@ -33,7 +33,7 @@ export function enemyEquipment(member){
   style=pick(variants,key+":style");label={scout:"Лёгкое снаряжение",warrior:"Снаряжение воина",guardian:"Комплект стража",archer:"Снаряжение лучника"}[style];
   const light=style==="scout"||style==="archer";
   const metal=type==="draugr"?["iron","iron","steel","steel"][tier]:type==="falmer"?["iron","iron","steel","dwarven"][tier]:["iron","steel","dwarven","orcish"][tier];
-  const armor=type==="falmer"?"falmer":type==="bandit"||type==="outlaw"?light?["fur","hide","scaled","elven"][tier]:["iron","steel","steelPlate","orcish"][tier]:light?["hide","leather","leather","elven"][tier]:metal;
+  const armor=type==="falmer"?"falmer":type==="bandit"||type==="outlaw"||type==="forsworn"?light?["fur","hide","scaled","elven"][tier]:["iron","steel","steelPlate","orcish"][tier]:light?["hide","leather","leather","elven"][tier]:metal;
   const weapon=style==="archer"?(tier<2?pick(["huntingBow","longBow"],key+":bow"):metal==="iron"||metal==="steel"?"nordHeroBow":metal+"Bow"):type==="draugr"&&tier<2?"ancientNordSword":metal+pick(style==="scout"?["Sword","Dagger"]:["Sword","Axe","Mace"],key+":weapon");
   add("weapon",type==="falmer"?(style==="archer"?"falmerBow":pick(["falmerSword","falmerAxe"],key+":local")):type==="draugr"?(style==="archer"?(tier<2?"ancientNordBow":"nordHeroBow"):tier<2?pick(["ancientNordSword","ancientNordAxe"],key+":local"):pick(["nordHeroSword","nordHeroAxe"],key+":local")):weapon);
   for(const slot of ["body","feet","hands","head"])add(slot,armor+armorSuffix[slot]);

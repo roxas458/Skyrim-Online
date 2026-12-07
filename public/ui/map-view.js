@@ -1,3 +1,5 @@
+import {siteEcology} from "../data/location-ecology.js";
+import {species} from "../data/wildlife.js";
 import {localProfile} from "../location-development.js";
 import {holdControl} from "../civil-war.js";
 import {actingCourt} from "../war-campaign.js";
@@ -90,7 +92,7 @@ function renderMap() {
     icon(!hero ? "profile" : current ? "compass" : "boot", 18) +
     action +
     "</button></div>";
-  if(psite){renderSitePanel(psite,hero);if(localProfile(psite.id))$("#location .locbody").insertAdjacentHTML("beforeend",'<div class="dlg-actions">'+btn("Сведения о месте","site-info:"+psite.id)+(buildingsAt(psite.id).length?btn("Помещения","buildings:"+psite.id):"")+'</div>');}
+  if(psite){renderSitePanel(psite,hero);const ecology=siteEcology(psite.id);if(ecology)$("#location .locbody").insertAdjacentHTML("beforeend",'<div class="datarow"><span>Природная зона</span><b>'+esc(ecology.biome)+'</b></div><p class="subtle">'+esc(ecology.detail)+'</p><p class="subtle">'+esc([...new Set(ecology.members)].map(id=>species.find(s=>s.id===id)?.name||id).join(" · "))+'</p>'+btn("Живность окрестностей","wildlife-habitat:site-habitat-"+psite.id));if(localProfile(psite.id))$("#location .locbody").insertAdjacentHTML("beforeend",'<div class="dlg-actions">'+btn("Сведения о месте","site-info:"+psite.id)+(buildingsAt(psite.id).length?btn("Помещения","buildings:"+psite.id):"")+'</div>');}
   if(state.civilWar?.holds?.[c.id])$("#location .locbody").insertAdjacentHTML("beforeend",warHoldMarkup(state.civilWar,c.id,esc,btn));
   if(warPlace(state.civilWar,selected))$("#location .locbody").insertAdjacentHTML("beforeend",presencePanel(state.civilWar,selected,esc,btn));
   const population=npcsAt(selected).length;

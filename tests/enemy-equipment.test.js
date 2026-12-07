@@ -17,7 +17,7 @@ test("all species receive stable catalogue-valid, level-gated equipment or mater
   assert.ok(Object.keys(a.possessions).length);
   for(const [slot,id] of Object.entries(a.equipped)){assert.equal(equipment[id]?.slot,slot);assert.ok(goods.some(g=>g.id===id));}
   assert.equal(equipmentSummary(a).length,Object.keys(a.equipped).length);
-  if(["dwemer","spriggan","troll","frosttroll","spider","giant","wolf"].includes(e.id))assert.deepEqual(a.equipped,{});
+  if(["dwemer","spriggan","troll","frosttroll","spider","giant","wolf","skeleton","bear","sabercat","icewraith"].includes(e.id))assert.deepEqual(a.equipped,{});
   else assert.ok(a.equipped.body);
  }
 });

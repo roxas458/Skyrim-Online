@@ -681,6 +681,7 @@ async function dispatch(key) {
   if(key.startsWith("dragon-observe:")){await action("dragon-observe",{id:key.slice("dragon-observe:".length)});notify("Наблюдение записано");return show("dragons");}
   if(key.startsWith("wildlife-habitat:")){const id=key.slice(17),area=habitatById(id);if(!area)return;dialog=key;return shell(area.name,habitatMarkup(id,esc,btn),"Место обитания");}
   if(key.startsWith("wildlife-detail:")){const id=key.slice(16),w=wildlifeById(id);if(!w)return;dialog=key;return shell(speciesById(w.species).name,creatureMarkup(id,now(),state.wildlife?.nearby||[],esc,btn),"Дикая природа");}
+  if(key.startsWith("enemy-focus:")){const g=state.enemyPopulation?.nearby?.find(g=>g.site===key.slice(12));if(g){close();go("atlas");focusPoint(g.position,8);}return;}
   if(key.startsWith("wildlife-focus:")){const area=habitatById(key.slice(15));if(area){close();go("atlas");focusPoint(area,8);}return;}
   if(key.startsWith("wildlife-observe:")){await action("wildlife-observe",{id:key.slice(17)});notify("Наблюдение записано");return show("wildlife");}
   if(key==="combat")return show(key);

@@ -5,3 +5,5 @@
 #wildlife-layer[hidden]{display:none}#wildlife-layer button.herd{width:24px;height:24px;background:#67523b;color:#f1ddba;border-color:#d6b77f;font-size:16px}#wildlife-layer button.domestic{background:#58664b;border-color:#d5d9b8}#wildlife-layer button.aquatic{background:#305d73;border-color:#95d1e6}#wildlife-layer button.air{background:#536677;border-color:#c8dce8}.wildlife-species-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:7px}.wildlife-species-grid article{min-width:0;overflow-wrap:anywhere;padding:8px}.wildlife-panel summary{min-height:44px;display:flex;align-items:center}.wildlife-panel button{min-height:44px;white-space:normal}
 
 #wildlife-layer button.aware{outline:2px solid #d6bd91;outline-offset:2px} .wildlife-panel .wildlife-list{font-size:12px}
+
+#wildlife-layer button.cluster{width:auto;min-width:24px;padding:0 4px;font-size:10px;font-variant-numeric:tabular-nums;}
