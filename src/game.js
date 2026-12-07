@@ -20,6 +20,7 @@ import {servicesAction} from "./game/services.js";
 import {storyAction} from "./game/story-quests.js";
 import {questsAction} from "./game/quests.js";
 import {courtAction} from "./game/court.js";
+import {localTradeAction} from "./game/local-market.js";
 import {commerceAction} from "./game/commerce.js";
 import {guildAction} from "./game/guilds.js";
 import {guilds,guildRecord} from "../public/data/guilds.js";
@@ -55,6 +56,7 @@ export function act(h,action,now,context={}){
  if(craftingAction(h,action,now))return h;
  if(interiorAction(h,action,now))return h;
  check(interiorAccess(h,action.type,action,now),"Подойди к нужному предмету или выйди на улицу.",409);
+ if(localTradeAction(h,action,now))return h;
  if(h.interior&&action.type.startsWith("npc-"))check(!interiorMoving(h,now),"Сначала остановись.",409);
  if(survivalAction(h,action,now)||magicAction(h,action,now)||personalAction(h,action,now)||travelAction(h,action,now))return h;
  check(!h.journey,"Дождись окончания путешествия.",409);

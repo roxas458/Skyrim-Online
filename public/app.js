@@ -1,6 +1,7 @@
 import {enemyDirectory,enemySiteMarkup,createEnemyMap} from "./ui/enemy-view.js";
 import {houseCollections} from "./housing.js";
 import {housingDirectory,homeCollectionMarkup} from "./ui/housing-view.js";
+import {localMarketMarkup} from "./ui/local-market-view.js";
 import {localProfile,localRecordText} from "./location-development.js";
 import {locationDevelopmentMarkup,locationDevelopmentDirectory} from "./ui/location-development-view.js";
 import {visibleAtlasPins} from "./atlas-detail.js";
@@ -503,6 +504,7 @@ function updateRace(id){
  for(const card of document.querySelectorAll("[data-race]")){const selected=Number(card.dataset.race)===id;card.classList.toggle("chosen",selected);card.setAttribute("aria-pressed",String(selected));}
 }
 function show(key){dialog=key;
+ if(key.startsWith("site-market:")){const p=localProfile(key.slice(12));if(p?.localMarket&&h())return shell("Местная лавка",localMarketMarkup(h(),p.id,now(),esc,btn),"Торговля");return; }
  if(key.startsWith("side-stories:")){if(!h())return notify("Сначала создай персонажа.",true);const [,hold,status]=key.split(":");return shell("Местные предания",sideStoryDirectory(h(),hold,status,esc,btn),"Побочные истории");}
  if(key==="main-campaign"){if(!h())return notify("Сначала создай персонажа.",true);return shell("Эхо забытых",campaignMarkup(h(),esc,btn),"Основная история");}
  if(key==="prologue")return shell("Пленник без имени",prologueMarkup(newPrologue,esc),"Пролог");
@@ -605,6 +607,8 @@ async function action(type, extra = {}) {
   try{await refresh();}catch(e){const error=Error("Действие выполнено сервером, но обновить данные не удалось. Не повторяй его до восстановления связи.");error.status=e.status;throw error;}
 }
 async function dispatch(key) {
+ if(key.startsWith("site-market:"))return show(key);
+ if(key.startsWith("site-trade:")){const [,place,item,mode]=key.split(":");await action("site-trade",{place,item,mode,quantity:1});return show("site-market:"+place);}
  if(key==="prologue-start"){newPrologue=initialPrologue();return show("prologue");}
  if(key.startsWith("prologue-choice:")){const next=advancePrologue(newPrologue,key.slice(16));if(!next)return;newPrologue=next;return show(next.step===4?"register":"prologue");}
  if(key.startsWith("civil-war-local:")){const data=await request("civil-war");dialog=key;return shell("Жизнь владения",provinceLocalMarkup(h(),data,key.slice(16),now(),esc,btn),"Местные дела");}
@@ -700,6 +704,7 @@ async function dispatch(key) {
     return;
    }
    if(o.action==="house-library"||o.action==="house-display")return show("house-collection:"+o.action.slice(6));
+   if(o.action==="site-market")return show("site-market:"+b.place);
    if(o.action==="site-record"){await action("site-record");const p=localProfile(b.place);return shell(p.record,"<p>"+esc(localRecordText(p))+"</p>"+btn("Сведения о месте","site-info:"+p.id),"Местная летопись");}
    if(o.action==="justice-release")return dispatch("justice-release");
    if(o.action==="exit"){await action("interior-exit");close();go("atlas");focusPoint(worldPosition(h(),now()),10);return;}

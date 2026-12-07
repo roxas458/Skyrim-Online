@@ -11,7 +11,15 @@ const rows=[
  ["mzulft","dwemer",["Верхние галереи","Мастерские","Зал обсерватории"],"dwarvenIngot"],
  ["bloatedmans","cave",["Лесной грот","Подземный ручей","Скрытая роща"],"blueFlower"],
  ["brokenfang","cave",["Каменный вход","Извилистая галерея","Тайная ниша"],"amethyst"],
- ["shadowgreen","cave",["Зелёный грот","Глубокая пещера","Зал кристаллов"],"sapphire"]
+ ["shadowgreen","cave",["Зелёный грот","Глубокая пещера","Зал кристаллов"],"sapphire"],
+ ["raldbthar","dwemer",["Входные галереи","Зал механизмов","Старинная мастерская"],"dwarvenIngot"],
+ ["irkngthand","dwemer",["Каменные ворота","Подземные галереи","Сокрытое хранилище"],"flawlessSapphire"],
+ ["arkngthamz","dwemer",["Зал резонанса","Механические переходы","Хранилище мастеров"],"greaterSoulGem"],
+ ["lost-valkygg","nord",["Каменный вход","Залы предков","Зал наследия"],"garnetRing"],
+ ["dimhollow-crypt","nord",["Преддверие крипты","Древние коридоры","Запечатанная палата"],"ruby"],
+ ["forsaken-cave","cave",["Ледяной вход","Каменные туннели","Забытая галерея"],"sapphire"],
+ ["castle-volkihar","nord",["Внешние палаты","Старые коридоры","Старинный архив"],"emerald"],
+ ["fort-greenwall","nord",["Каменный двор","Подземные палаты","Склад гарнизона"],"silverIngot"]
 ];
 export const runeNames=Object.freeze({sun:"Солнце",moon:"Луна",star:"Звезда"});
 export const runeSymbols=Object.freeze({sun:"☼",moon:"☾",star:"✧"});

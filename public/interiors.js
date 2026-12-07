@@ -21,7 +21,7 @@ const rows=[...cities.flatMap(c=>[["inn",inns[c.id][0]],["shop",merchants[c.id].
 // Rooms are original 2D layouts. Their doorway is the exact existing atlas anchor.
 function localRoom(p){
  const occupied=!!p.roles,v=p.variant,flip=x=>v===1?100-x:x,record=obj("local-record",p.record,"tablet",flip(82),20,12,12,"site-record");
- const objects=occupied?[door,record,obj("table","Рабочий стол","table",50,42+v*5,22,12,"sit"),obj("hearth","Очаг","hearth",flip(20),20,14,12,"inspect"),obj("shelf","Книжная полка","shelf",flip(18),65,10,20,"bookshelf"),obj("crate","Хозяйственные запасы","crate",flip(82),65,12,16,"inspect")]:
+ const objects=occupied?[door,record,obj("table","Рабочий стол","table",50,42+v*5,22,12,"sit"),obj("hearth","Очаг","hearth",flip(20),20,14,12,"inspect"),obj("shelf","Книжная полка","shelf",flip(18),65,10,20,"bookshelf"),obj("crate","Хозяйственные запасы","crate",flip(82),65,12,16,"inspect"),...(p.localMarket?[obj("local-counter","Прилавок местного торговца","counter",50,15,20,8,"site-market")]:[])]:
  [door,record,obj("pillar","Каменная опора","pillar",flip(32),35+v*6,12,12,"inspect"),obj("bench","Место для отдыха","bench",flip(74),65,18,8,"sit"),obj("shelf","Путевые записи","shelf",flip(18),20,10,14,"bookshelf")];
  return {id:p.id+(occupied?"-hall":"-site-room"),place:p.id,kind:occupied?"hall":"site-room",name:p.room+" · "+p.place.name,door:{x:p.place.x,y:p.place.y},theme:p.place.type,local:true,objects};
 }

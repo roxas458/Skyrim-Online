@@ -9,7 +9,7 @@ import {localProfile,localRooms} from "../public/location-development.js";
 import {npcs} from "../public/npcs.js";
 import {createHero,act,arrive} from "../src/game.js";
 const all=[...cities,...sites],oldIds=new Set(legacyCoordinates.map(r=>r[0])),t=720000;
-test("142 appended exterior sites have unique source-backed coordinates, all holds and valid gameplay types",()=>{
+test("142 appended sites have unique source-backed coordinates, all holds and valid gameplay types",()=>{
  assert.equal(newAtlasRows.length,142);assert.equal(newAtlasPoints.length,142);assert.equal(all.length,348);assert.equal(sites.length,339);assert.equal(ATLAS_REVISION,2);
  assert.equal(new Set(all.map(p=>p.id)).size,348);assert.equal(new Set(newAtlasPoints.map(p=>p.hold)).size,9);
  assert.equal(all.filter(p=>p.coordinateStatus==="source").length,320);assert.equal(sourceCoordinates.length,178);
@@ -17,9 +17,9 @@ test("142 appended exterior sites have unique source-backed coordinates, all hol
   const p=site(id);assert.ok(!oldIds.has(id));assert.equal(p.name,name);assert.equal(p.nameEn,nameEn);assert.equal(p.hold,hold);assert.ok(siteTypes[type]);assert.equal(p.type,type);
   assert.deepEqual(pointOf(p),atlasProject(x,y));assert.ok(validPoint(p));assert.equal(nearbyLocation(p)?.id,id);
   assert.ok(all.every(q=>q.id===id||distance(p,q)>=.8-1e-10));
-  assert.equal(p.exteriorOnly,true);assert.equal(localProfile(id),null);assert.ok(p.resource?goods.some(g=>g.id===p.resource):canSurveySite(p));
+  assert.ok(localProfile(id));assert.equal(p.exteriorOnly,!localProfile(id).room);assert.ok(p.resource?goods.some(g=>g.id===p.resource):canSurveySite(p));
  }
- assert.equal(localRooms.length,120);assert.equal(npcs.length,507);
+ assert.equal(localRooms.length,233);assert.equal(npcs.length,543);
 });
 test("new sites use existing authoritative travel, one-time survey and resource cooldown",()=>{
  const h=createHero("Путник",0);h.gold=100;let now=t;

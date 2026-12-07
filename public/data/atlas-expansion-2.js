@@ -1,4 +1,4 @@
-// Additional exterior locations. Numerical coordinates from UESP via skyrimmap.com/data/skyrim.json.
+// Additional atlas locations. Numerical coordinates from UESP via skyrimmap.com/data/skyrim.json.
 // CC BY-SA 2.5 attribution: docs/ATLAS_COORDINATES.md. Russian names are localized for this game.
 import {atlasProject} from "./atlas-coordinates.js";
 export const newAtlasRows=Object.freeze([
@@ -1281,4 +1281,4 @@ export const newAtlasRows=Object.freeze([
   "Dushnikh Mine"
  ]
 ].map(Object.freeze));
-export const newAtlasPoints=Object.freeze(newAtlasRows.map(([id,name,hold,type,x,y,nameEn])=>Object.freeze({id,name,nameEn,hold,type,...atlasProject(x,y),coordinateStatus:"source",coordinateSource:id,origin:"skyrim",expanded:true,exteriorOnly:true,atlasWave:2})));
+export const newAtlasPoints=Object.freeze(newAtlasRows.map(([id,name,hold,type,x,y,nameEn])=>Object.freeze({id,name,nameEn,hold,type,...atlasProject(x,y),coordinateStatus:"source",coordinateSource:id,origin:"skyrim",expanded:true,exteriorOnly:!['ruin','cave','fort','tower','camp','mine','farm','mill','dock'].includes(type)&&id!=='castle-volkihar',atlasWave:2})));

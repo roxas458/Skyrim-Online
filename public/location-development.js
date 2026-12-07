@@ -20,7 +20,32 @@ const profiles={
 const hash=s=>[...s].reduce((n,c)=>Math.imul(n^c.charCodeAt(0),16777619)>>>0,2166136261);
 const first=["Арен","Бренна","Велмар","Далия","Эрвин","Ильвена","Йорен","Калена","Лорик","Мирена","Норрик","Орлина","Ральден","Селина","Талвин","Элвина"];
 const surnames=["Тихий Очаг","Северный Лист","Речной Камень","Светлый Лен","Горная Тропа","Серебряный Ручей","Ясная Звезда","Лунная Ветвь","Старый Вереск"];
-export const developedLocations=Object.freeze(sites.filter(p=>p.expanded&&!p.exteriorOnly).map(p=>Object.freeze({...profiles[p.type],id:p.id,place:p,variant:hash(p.id)%3})));
+// The second atlas wave uses original schematic content. Only selected working
+// settlements receive residents; abandoned mines and remote camps remain uninhabited.
+const marketPlaces=new Set(["merryfair-farm","salvius-farm","angas-mill","sanuarach-mine","goldenrock-mine","rockwallow-mine","steamscorch-mine","fenns-gulch-mine","dushnikh-mine"]);
+const stories={
+ "raldbthar":"В механических галереях сохранились следы работы двемерских мастеров. Старые механизмы давно замерли.",
+ "irkngthand":"Путники рассказывают о затерянных галереях и каменных залах под горой.",
+ "arkngthamz":"В развалинах слышны отголоски старых механизмов. Исследователи оставили записи о резонансе камня.",
+ "castle-volkihar":"Над холодным морем возвышаются древние стены. Внешний зал хранит следы долгой истории замка.",
+ "lost-valkygg":"Каменные проходы напоминают о древних нордских строителях.",
+ "dimhollow-crypt":"В старой крипте сохранились загадочные надписи и закрытые каменные двери.",
+ "fort-greenwall":"Каменные стены возвышаются над дорогами Рифта. В старых палатах остались следы прежних гарнизонов.",
+ "sleeping-tree-camp":"Диковинное дерево стало ориентиром для путников. Необычная местность привлекает внимание травников.",
+ "goldenhills-plantation":"На покинутой плантации сохранились хозяйственные записи. Постоянных жителей пока нет.",
+ "icewater-jetty":"Холодные воды и туман скрывают берег. Здесь можно изучить старые путевые отметки."
+};
+function profileFor(p){
+ const base={...profiles[p.id==="castle-volkihar"?"fort":p.type]};
+ if(p.atlasWave===2){
+  if(marketPlaces.has(p.id)){base.roles=[...base.roles.slice(0,3),"merchant"];base.localMarket=true;}
+  else delete base.roles;
+  if(stories[p.id])base.story=stories[p.id];
+  if(p.exteriorOnly){delete base.room;delete base.record;delete base.books;}
+ }
+ return Object.freeze({...base,id:p.id,place:p,variant:hash(p.id)%3});
+}
+export const developedLocations=Object.freeze(sites.filter(p=>p.expanded).map(profileFor));
 const byId=new Map(developedLocations.map(p=>[p.id,p]));
 export const localProfile=id=>byId.get(id)||null;
 export const inhabitedLocations=developedLocations.filter(p=>p.roles);

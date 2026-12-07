@@ -11,7 +11,7 @@ import {createHero} from "../src/game.js";
 import {conversationMarkup} from "../public/ui/immersive-dialogue.js";
 const H=60000,D=24*H,t=Math.floor(Date.UTC(2026,11,7)/D)*D+12*H+59000;
 test("commanders share NPC registry and old Windhelm IDs",()=>{
- assert.equal(npcs.length,507);
+ assert.equal(npcs.length,543);
  for(const [id,c] of Object.entries(commanderResidents)){const n=npcById(c.npcId);assert.ok(n);assert.equal(n.commander,id);assert.equal(n.warSide,c.side);assert.equal(n.race,c.race);assert.equal(n.sex,c.sex);assert.equal(residentAppearance(n).appearance.sex,c.sex);assert.equal(npcs.filter(x=>x.name===c.name).length,1);}
  assert.equal(npcById("windhelm-jarl").role,"jarl");assert.equal(npcById("windhelm-guard").role,"guard");
 });
