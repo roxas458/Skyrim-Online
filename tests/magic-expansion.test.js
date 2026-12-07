@@ -1,0 +1,12 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import {createHero,act,publicHero} from "../src/game.js";
+import {spellBook,spellTomes,tomeId,spellById,magicState,magicEffects,magicVisual} from "../public/spells.js";
+import {inventoryAction} from "../public/inventory.js";
+const t=720000;
+function learn(h,id,now=t){const s=spellById(id);h.skills[s.school]=Math.max(h.skills[s.school],s.required);h.inventory[tomeId(s)]=1;act(h,{type:"read-tome",item:tomeId(s)},now);}
+function cast(h,id,now=t){act(h,{type:"spell-equip",hand:"left",spell:id},now);act(h,{type:"spell-cast",hand:"left"},now);}
+test("five schools with four spells each and sixteen unique tomes",()=>{assert.equal(spellBook.length,20);assert.equal(spellTomes.length,16);assert.equal(new Set(spellTomes.map(s=>s.id)).size,16);for(const school of ["destruction","restoration","illusion","conjuration","alteration"])assert.equal(spellBook.filter(s=>s.school===school).length,4);});
+test("tomes are consumed only on valid learning and cannot be reused",()=>{const h=createHero("Путник",0);assert.throws(()=>act(h,{type:"spell-learn",spell:"familiar"},t));const id=tomeId(spellById("familiar"));h.inventory[id]=1;assert.equal(inventoryAction(h,id)[1],"readtome");act(h,{type:"read-tome",item:id},t);assert.equal(h.inventory[id],0);assert.ok(magicState(h).known.includes("familiar"));assert.throws(()=>act(h,{type:"read-tome",item:id},t));});
+test("effects coexist, expire, and summon is visible through public snapshot",()=>{const h=createHero("Путник",0);learn(h,"familiar");learn(h,"oakflesh");cast(h,"familiar");cast(h,"oakflesh",t+1000);assert.equal(magicEffects(h,t+1000).length,2);const copy=JSON.parse(JSON.stringify(h));assert.equal(magicVisual(publicHero(copy,t+1000),t+1000).summon,"Фамильяр");assert.equal(magicVisual(publicHero(copy,t+91000),t+91000).summon,null);});
+test("destruction uses existing fantasy trial, cannot be forged via action",()=>{const h=createHero("Путник",0);learn(h,"flames");act(h,{type:"spell-equip",hand:"left",spell:"flames"},t);assert.throws(()=>act(h,{type:"spell-cast",hand:"left"},t));act(h,{type:"combat-start",trial:"novice"},t);const before=h.combat.points;assert.throws(()=>act(h,{type:"combat-magic",trial:9999},t));act(h,{type:"spell-cast",hand:"left"},t);assert.ok(h.combat.points<before);assert.equal(h.vitals.magicka,85);assert.equal(h.combat.round,1);assert.throws(()=>act(h,{type:"spell-cast",hand:"left"},t+1));});

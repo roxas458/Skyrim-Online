@@ -6,10 +6,13 @@ import { fileURLToPath } from "node:url";
 import { WebSocketServer, WebSocket } from "ws";
 import { openDB } from "./sqlite.js";
 import { api, snapshot } from "./api.js";
+import {advanceWorld} from "./game/world-simulation.js";
 const root = fileURLToPath(new URL("../", import.meta.url));
 const dbFile = process.env.GAME_DB || join(root, "data", "world.sqlite");
 mkdirSync(dirname(dbFile), { recursive: true });
 const db = openDB(dbFile);
+const worldTick=()=>advanceWorld(db,Date.now()).catch(e=>console.error("World simulation:",e.message));
+worldTick();setInterval(worldTick,15000).unref();
 const types = {
   ".html": "text/html; charset=utf-8",
   ".css": "text/css",
@@ -20,7 +23,7 @@ const types = {
 };
 const socketServer = new WebSocketServer({ noServer: true, maxPayload: 512 });
 function makeURL(r) {
-  const u = new URL(process.env.GAME_ORIGIN || "http://" + r.headers.host);
+  const u = new URL(process.env.GAME_ORIGIN || process.env.RENDER_EXTERNAL_URL || "http://" + r.headers.host);
   const input = new URL(r.url, u);
   if (input.origin !== u.origin) throw Error("Invalid origin");
   return input;
@@ -29,16 +32,18 @@ function asRequest(r) {
   return new Request(makeURL(r), { headers: r.headers });
 }
 async function notify(socket) {
-  if (socket.readyState !== WebSocket.OPEN || socket.busy) return;
+  if (socket.readyState !== WebSocket.OPEN || socket.busy || socket.bufferedAmount>262144) return;
   socket.busy = true;
   try {
     socket.send(JSON.stringify(await snapshot(socket.request, db)));
-  } catch {
-    socket.close(1011);
+  } catch (e) {
+    if(e.status!==409){console.error("World snapshot:",e.message);if(socket.readyState===WebSocket.OPEN)socket.close(1011);}
   } finally {
     socket.busy = false;
   }
 }
+let broadcastTimer=null;
+function broadcastSoon(){if(broadcastTimer)return;broadcastTimer=setTimeout(()=>{broadcastTimer=null;for(const peer of socketServer.clients)notify(peer);},120);broadcastTimer.unref();}
 const server = createServer(async (r, res) => {
   try {
     const u = makeURL(r);
@@ -61,8 +66,7 @@ const server = createServer(async (r, res) => {
         body: chunks.length ? Buffer.concat(chunks) : undefined,
       });
       reply = await api(request, db);
-      if (r.method === "POST" && reply.ok)
-        for (const peer of socketServer.clients) notify(peer);
+      if (r.method === "POST" && reply.ok)broadcastSoon();
     } else {
       const dir = join(root, "public");
       const file = resolve(
@@ -91,7 +95,8 @@ const server = createServer(async (r, res) => {
   }
 });
 server.on("upgrade", (r, s, head) => {
-  const u = makeURL(r);
+  let u;
+  try{u=makeURL(r);}catch{s.destroy();return;}
   if (
     u.pathname !== "/api/live" ||
     (r.headers.origin && r.headers.origin !== u.origin)
@@ -101,6 +106,8 @@ server.on("upgrade", (r, s, head) => {
   }
   socketServer.handleUpgrade(r, s, head, (ws) => {
     ws.request = asRequest(r);
+    ws.alive=true;
+    ws.on("pong",()=>{ws.alive=true;});
     ws.on("error", () => {});
     ws.on("message", (message) => {
       if (message.toString() !== "sync") ws.close(1008);
@@ -111,6 +118,13 @@ server.on("upgrade", (r, s, head) => {
 setInterval(() => {
   for (const socket of socketServer.clients) notify(socket);
 }, 2500).unref();
+setInterval(()=>{
+  for(const socket of socketServer.clients){
+    if(socket.readyState!==WebSocket.OPEN)continue;
+    if(!socket.alive){socket.terminate();continue;}
+    socket.alive=false;socket.ping();
+  }
+},30000).unref();
 const args = process.argv.slice(2);
 const option = (flag, fallback) =>
   args.includes(flag) ? args[args.indexOf(flag) + 1] : fallback;

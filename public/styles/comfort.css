@@ -1,0 +1,33 @@
+/* Compact, searchable windows; never change gameplay or hide an action permanently. */
+[data-ui-paged][hidden]{display:none!important}
+ #modal.ui-comfort-window:not(.creator-modal):not(.conversation-modal):has(.ui-list-tools,.ui-section-jump){width:min(820px,calc(100vw - 28px));max-width:calc(100vw - 28px);scroll-padding-top:96px}
+#modal.ui-comfort-window #dialog-content>.dlg-title{position:sticky;top:0;z-index:10;background:#15212b;box-shadow:0 6px 12px #080f185c;margin:0 0 12px;padding:10px 12px;border:1px solid #8b9caf55;align-items:center;flex-wrap:wrap;gap:6px}
+#modal.ui-comfort-window #dialog-content>.dlg-title h2{flex:1;min-width:0;font:clamp(18px,2.1vw,25px)/1.2 Georgia,serif;margin:0}
+.ui-section-jump{order:3;flex:0 0 100%;min-width:0;max-width:100%;padding:7px 8px;font-size:12px}
+.ui-jump-target{scroll-margin-top:106px}
+.ui-list-tools{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin:6px 0;padding:8px;background:#14212b;border:1px solid #8a9bad55;border-radius:4px;grid-column:1/-1}
+.ui-list-tools input{flex:1 1 200px;min-width:0;width:auto;margin:0;min-height:36px}
+.ui-list-count{font-size:12px;color:#c5cfd7;font-variant-numeric:tabular-nums}
+.ui-list-pages{display:flex;align-items:center;justify-content:center;gap:6px;padding:10px 0;grid-column:1/-1}
+.ui-list-pages button,.ui-page-select{min-height:38px;min-width:38px;font-size:13px;border:1px solid #8596a680;background:#1a2934;color:#e5e9e9;border-radius:3px;padding:6px 10px}
+.ui-list-pages button:disabled{opacity:.42}
+#modal.ui-comfort-window .story-entry,#modal.ui-comfort-window .community-directory article,#modal.ui-comfort-window .local-catalog .local-row,#modal.ui-comfort-window .lore-library article,#modal.ui-comfort-window .directory-row{padding:9px 10px;gap:8px;min-height:0}
+#modal.ui-comfort-window .story-entry p{margin:4px 0;line-height:1.4;font-size:13px}
+#modal.ui-comfort-window .story-entry b{font-size:15px}
+#modal.ui-comfort-window .coop-friends,#modal.ui-comfort-window .coop-people{display:grid;gap:6px}
+.ui-field{display:flex;flex-direction:column;gap:3px;color:#c5cfd7;font-size:11px;min-width:0;margin:0}
+.ui-field input,.ui-field select{width:100%;min-width:0;min-height:34px;padding:6px 8px;background:#121e28;color:#f0f2f2;border:1px solid #8295a680;border-radius:3px;font:13px/1.3 system-ui,sans-serif}
+.ui-inventory-tools{position:sticky;top:0;z-index:3;display:grid;gap:5px;padding:8px 4px 0;background:#101a24}
+.ui-inventory-tools .tes-list-label{position:static;padding:5px 2px}
+.ui-journal-tools{display:grid;gap:5px;padding:6px 12px;flex-shrink:0}
+.ui-journal-tools>small{font-size:11px;color:#aab8bf}
+.journal-left{justify-content:flex-start;padding-top:clamp(22px,6vh,60px)}
+.journal-list{justify-content:flex-start}
+.journal-list button{font-size:clamp(12px,1.15vw,16px);text-transform:none;text-align:left;justify-content:space-between;padding:8px}
+.journal-filters{justify-content:flex-start;padding-bottom:5px}
+@media(min-width:741px){.tes-journal{padding-top:12px}.journal-frame{margin-bottom:12px}}
+@media(max-width:740px){#modal.ui-comfort-window:not(.creator-modal):not(.conversation-modal){width:calc(100vw - 12px);max-width:calc(100vw - 12px);max-height:calc(100dvh - 16px)}#modal.ui-comfort-window #dialog-content{padding:10px}.ui-list-tools input{flex-basis:100%}.ui-list-pages{flex-wrap:wrap}.ui-jump-target{scroll-margin-top:112px}.journal-left{padding:4px 0 0}.journal-columns{grid-template-rows:minmax(155px,45%) minmax(0,1fr)}.ui-journal-tools{grid-template-columns:1fr 1fr;padding:4px;gap:4px}.ui-journal-tools>small{grid-column:1/-1}.journal-filters{flex-wrap:nowrap;overflow-x:auto;justify-content:flex-start;flex-shrink:0}.journal-filters button{white-space:nowrap;flex:none}.ui-inventory-tools{padding:5px 2px 0}.ui-field input,.ui-field select{font-size:14px}.tes-inventory-top{gap:4px}.tes-item-name{overflow-wrap:anywhere}}
+@media(max-height:500px) and (orientation:landscape){.journal-left{padding-top:6px}.ui-journal-tools{grid-template-columns:1fr 1fr}.ui-journal-tools>small{grid-column:1/-1}.journal-frame{clip-path:none}.journal-frame-art{display:none}.tes-journal{padding-top:5px}}
+@media(prefers-reduced-motion:reduce){.ui-list-pages button,.ui-list-tools input{transition:none}}
+
+.ui-list-pages-top{margin-left:auto;padding:0;gap:4px}.ui-list-pages-top .ui-list-button,.ui-list-pages-top .ui-page-select{min-height:34px;padding:4px 8px}
