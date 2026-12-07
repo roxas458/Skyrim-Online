@@ -1,0 +1,23 @@
+export const materials = [
+  {"id":"steelIngot","name":"Стальной слиток","category":"materials","base":35,"weight":1,"icon":"gem","art":"ingot","color":"#bdc0c5"},
+  {"id":"silverIngot","name":"Серебряный слиток","category":"materials","base":50,"weight":1,"icon":"gem","art":"ingot","color":"#bfc7d1"},
+  {"id":"goldIngot","name":"Золотой слиток","category":"materials","base":100,"weight":1,"icon":"gem","art":"ingot","color":"#d2ac61"},
+  {"id":"dwarvenIngot","name":"Двемерский слиток","category":"materials","base":60,"weight":1,"icon":"gem","art":"ingot","color":"#b4a05f"},
+  {"id":"corundum","name":"Корундовый слиток","category":"materials","base":40,"weight":1,"icon":"gem","art":"gem","color":"#b89e79"},
+  {"id":"moonstone","name":"Лунный камень","category":"materials","base":75,"weight":1,"icon":"gem","art":"gem","color":"#d9cfb0"},
+  {"id":"orichalcum","name":"Орихалковый слиток","category":"materials","base":70,"weight":1,"icon":"gem","art":"gem","color":"#81936b"},
+  {"id":"malachite","name":"Очищенный малахит","category":"materials","base":100,"weight":1,"icon":"gem","art":"gem","color":"#79ae94"},
+  {"id":"ebonyIngot","name":"Эбонитовый слиток","category":"materials","base":150,"weight":1,"icon":"gem","art":"ingot","color":"#535861"},
+  {"id":"dragonBone","name":"Драконья кость","category":"materials","base":180,"weight":5,"icon":"gem","art":"gem","color":"#d2c8b5"},
+  {"id":"dragonScale","name":"Драконья чешуя","category":"materials","base":140,"weight":2,"icon":"gem","art":"gem","color":"#abae89"},
+  {"id":"leatherStrips","name":"Полоски кожи","category":"materials","base":4,"weight":0.1,"icon":"gem","art":"hide","color":"#927354"},
+  {"id":"ruby","name":"Рубин","category":"materials","base":100,"weight":0.1,"icon":"gem","art":"gem","color":"#d37172"},
+  {"id":"sapphire","name":"Сапфир","category":"materials","base":150,"weight":0.1,"icon":"gem","art":"gem","color":"#7c93d6"},
+  {"id":"emerald","name":"Изумруд","category":"materials","base":200,"weight":0.1,"icon":"gem","art":"gem","color":"#6cb68d"},
+  {"id":"amethyst","name":"Аметист","category":"materials","base":80,"weight":0.1,"icon":"gem","art":"gem","color":"#b88ed4"},
+  {"id":"garnet","name":"Гранат","category":"materials","base":60,"weight":0.1,"icon":"gem","art":"gem","color":"#b65e62"},
+  {"id":"diamond","name":"Бриллиант","category":"materials","base":350,"weight":0.1,"icon":"gem","art":"gem","color":"#cedbdf"},
+  {"id":"pettySoulGem","name":"Маленький камень душ","category":"materials","base":25,"weight":0.2,"icon":"gem","art":"gem","color":"#baabd9"},
+  {"id":"commonSoulGem","name":"Обычный камень душ","category":"materials","base":75,"weight":0.3,"icon":"gem","art":"gem","color":"#a0b7d5"},
+  {"id":"grandSoulGem","name":"Великий камень душ","category":"materials","base":250,"weight":0.5,"icon":"gem","art":"gem","color":"#c1abd8"}
+];

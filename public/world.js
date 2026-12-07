@@ -1,4 +1,5 @@
 import {sites,site} from "./locations.js";
+import {routeSample,journeyFraction} from "./route-geometry.js";
 export const cities = [
   {
     id: "whiterun",
@@ -267,6 +268,7 @@ export function reputationTitle(score) {
 
 /* Capital anchors are visually estimated on the terrain, not surveyed. */
 export const mapSource = "https://skyrimmap.com/downloads/skyrim-map-3584.jpg";
+export const mapSourceHD = "https://skyrimmap.com/downloads/skyrim-map-full.jpg";
 export const mapAspect = 7168 / 5888;
 export function validPoint(p) {
   return !!p && Number.isFinite(p.x) && Number.isFinite(p.y) &&
@@ -282,11 +284,12 @@ export function worldPosition(h, now) {
   if (!j) return origin;
   const from=validPoint(j.from)?j.from:origin, to=validPoint(j.target)?j.target:location(j.to);
   if (!to) return origin;
-  const f=Math.max(0,Math.min(1,(now-j.start)/Math.max(1,j.end-j.start)));
+  const f=journeyFraction(j,now);
+  if(Array.isArray(j.path)&&j.path.length>=2&&j.path.every(validPoint))return routeSample(j.path,f).position;
   return {x:from.x+(to.x-from.x)*f,y:from.y+(to.y-from.y)*f};
 }
 export function nearbyCity(p) {return cities.find(c=>distance(c,p)<=0.75)||null;}
-export const WALK_SPEED=0.10;
+export const WALK_SPEED=0.05;
 export const SPRINT_MULTIPLIER=1.5;
 export function walkingSeconds(from,to,race) {
  return Math.max(1,Math.ceil(distance(from,to)/(WALK_SPEED*([0,3,9].includes(race)?1.2:1))));

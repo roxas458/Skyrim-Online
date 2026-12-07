@@ -1,0 +1,13 @@
+import test from "node:test";import assert from "node:assert/strict";
+import {roadGraph,roadPath,planRoadTrip,roadSeconds,carriageQuote} from "../public/roads.js";
+import {cities,location,worldPosition,validPoint,distance} from "../public/world.js";
+import {routeLength,routeSample} from "../public/route-geometry.js";
+import {createHero,act,arrive} from "../src/game.js";
+import {npcs} from "../public/npcs.js";
+import {npcTravelPlan} from "../public/npc-movement.js";
+import {caravans,caravanPlan,ROAD_CARAVAN_EPOCH,CARAVAN_CYCLE,arrivalAtOrBefore} from "../public/caravans.js";
+import {statisticsFor} from "../public/player-statistics.js";
+test("road network connects all capitals, junctions and waypoints",()=>{const g=roadGraph();assert.ok(g.edges.length>40);for(const id of g.nodes.keys()){const p=roadPath("whiterun",id);assert.ok(p&&p.points.every(validPoint));assert.ok(Math.abs(p.length-routePathLength(p.points))<1e-8);}for(const c of cities)assert.ok(roadPath(c.id,"riften"));});function routePathLength(p){return routeLength(p);}
+test("walking follows a road polyline and sprint preserves remaining geometry",()=>{const h=createHero("Путник",0),t=720000;act(h,{type:"travel",to:"riften"},t);const j=h.journey;assert.ok(j.path.length>3);const mid=t+Math.floor((j.end-t)/2),p=worldPosition(h,mid);assert.deepEqual(p,routeSample(j.path,(mid-t)/(j.end-t)).position);act(h,{type:"sprint"},mid);assert.deepEqual(worldPosition(h,mid),p);assert.equal(h.journey.path.at(-1).x,location("riften").x);arrive(h,h.journey.end);assert.equal(h.place,"riften");assert.ok(Math.abs(statisticsFor(h).distance-routeLength(j.path))<1e-7);});
+test("carriage is paid, faster, local and not a teleport",()=>{const h=createHero("Путник",0),t=720000;h.gold=100;const q=carriageQuote("whiterun","riften");act(h,{type:"carriage",to:"riften"},t);assert.equal(h.gold,80);assert.equal(h.journey.mode,"carriage");assert.equal(h.journey.end-t,q.seconds*1000);assert.ok(q.seconds<roadSeconds(q.length,h.race));assert.deepEqual(worldPosition(h,t),h.position);assert.throws(()=>act(h,{type:"sprint"},t+1));assert.throws(()=>act(h,{type:"carriage",to:"solitude"},t+1));arrive(h,h.journey.end);assert.equal(h.place,"riften");assert.equal(statisticsFor(h).carriageTrips,1);});
+test("travel schedules remain finite and historical caravan cycles retain arrivals",()=>{for(const n of npcs.filter(n=>n.travel||n.migration)){const p=npcTravelPlan(n);assert.ok(p.outbound.points.length>=3);}for(const c of caravans){const a=caravanPlan(c),b=caravanPlan(c,ROAD_CARAVAN_EPOCH+CARAVAN_CYCLE);assert.ok(b.outbound.points.length>a.outbound.points.length);assert.equal(a.offset,b.offset);assert.ok(arrivalAtOrBefore(c,ROAD_CARAVAN_EPOCH-1)<ROAD_CARAVAN_EPOCH);}});
