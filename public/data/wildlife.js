@@ -31,10 +31,10 @@ export const species=Object.freeze([
  ["horse","Лошадь","animal","day","Спокойная","Конюшни и пастбища"]
 ].map(([id,name,kind,cycle,temperament,habitat])=>Object.freeze({id,name,kind,cycle,temperament,habitat})));
 export const habitats=Object.freeze([
- ["whiterun","Западная тундра",48,53,["hare","mammoth","wolf","mammoth","giant","mammoth"],"herd"],
+ ["whiterun","Западная тундра",48,53,["hare","mammoth","wolf","mammoth","giant","mammoth","wolf","wolf"],"herd"],
  ["whiterun","Белая река",57,62,["deer","fox","hare","deer"]],
  ["whiterun","Северные холмы",55,46,["goat","sabercat","wolf","goat"]],
- ["solitude","Холмы Хаафингара",33,32,["elk","fox","wolf","hare"]],
+ ["solitude","Холмы Хаафингара",33,32,["elk","fox","wolf","hare","wolf","wolf"]],
  ["solitude","Северные скалы",35,23,["goat","snowfox","horker","goat"]],
  ["solitude","Лес Драконьего Моста",31,38,["deer","bear","fox","deer"]],
  ["markarth","Долина Карта",24,47,["goat","hare","sabercat","goat"]],
@@ -49,7 +49,7 @@ export const habitats=Object.freeze([
  ["winterhold","Ледяные склоны",72,30,["icewraith","snowfox","snowbear","icewraith"]],
  ["winterhold","Горы Азуры",76,36,["frosttroll","goat","icewraith","goat"]],
  ["winterhold","Западные пустоши",67,29,["snowfox","wolf","snowbear","snowfox"]],
- ["windhelm","Рощи Истмарка",80,52,["elk","wolf","bear","elk"]],
+ ["windhelm","Рощи Истмарка",80,52,["elk","wolf","bear","elk","wolf","wolf"]],
  ["windhelm","Долина источников",77,56,["mudcrab","deer","fox","mudcrab"]],
  ["windhelm","Восточные горы",87,46,["goat","sabercat","troll","goat"]],
  ["riften","Берёзовый лес",84,74,["deer","bear","spriggan","deer"]],

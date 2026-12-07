@@ -10,7 +10,7 @@ const t=Date.UTC(2026,11,7)+12*WORLD_HOUR,btn=(n,k)=>n+":"+k;
 test("all previous creature identities remain and twelve new species have actual populations",()=>{
  for(let i=1;i<=27;i++)for(let j=1;j<=4;j++)assert.ok(wildlifeById("habitat-"+i+"-"+j));
  for(const id of ["giant","snowsabercat","cavebear","skeever","frostspider","slaughterfish","salmon","hawk","chicken","cow","dog","horse"])assert.ok(wildlife.some(w=>w.species===id));
- assert.equal(species.length,29);assert.equal(habitats.length,45);assert.equal(wildlife.length,218);
+ assert.equal(species.length,29);assert.equal(habitats.length,45);assert.equal(wildlife.length,224);
  assert.ok(wildlife.every(w=>validPoint(wildlifeMotion(w,t).position)));
 });
 test("giants and mammoths share herd movement; domestic and aquatic animals stay near their homes",()=>{

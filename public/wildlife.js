@@ -1,7 +1,8 @@
 import {perkBonus} from "./data/perks.js";
 import {species,habitats} from "./data/wildlife.js";
 import {distance,worldPosition,nearbyLocation,validPoint} from "./world.js";
-import {calendarAt,WORLD_HOUR} from "./world-calendar.js";
+import {WORLD_HOUR} from "./world-calendar.js";
+import {routineClock,activityFor,behaviourLabels,groupSpecies,predatorSpecies,warySpecies,reactionLabels} from "./wildlife-behaviour.js";
 import {regions,regionFor} from "./regional-weather.js";
 export {species,habitats};
 export const OBSERVE_RADIUS=1.6;
@@ -18,19 +19,21 @@ export function wildlifeSymbol(id){return ({giant:"♟",mammoth:"◈",horse:"♞
 export const speciesById=id=>speciesIndex.get(id);
 export const habitatById=id=>habitatIndex.get(id);
 export const wildlife=Object.freeze(habitats.flatMap(h=>h.members.map((type,i)=>Object.freeze({id:h.id+"-"+(i+1),species:type,habitat:h.id,region:h.region}))));
-export const wildlifeById=id=>wildlife.find(w=>w.id===id);
-function waypoint(h,id,slot,season){
+const wildlifeIndex=new Map(wildlife.map(w=>[w.id,w])),byHabitat=new Map(habitats.map(h=>[h.id,wildlife.filter(w=>w.habitat===h.id)]));
+export const wildlifeById=id=>wildlifeIndex.get(id);
+function waypoint(h,id,slot){
  const angle=unit(id+":angle:"+slot)*Math.PI*2;
- const radius=(.25+unit(id+":radius:"+slot)*.9)*(season==="winter"?.7:1);
+ const radius=.25+unit(id+":radius:"+slot)*.9;
  return {x:clamp(h.x+Math.cos(angle)*radius),y:clamp(h.y+Math.sin(angle)*radius)};
 }
-export function wildlifeMotion(w,now){
- const h=habitatById(w.habitat),s=speciesById(w.species),date=calendarAt(now);
- const hour=date.hour,active=s.cycle==="day"?hour>=6&&hour<19:s.cycle==="night"?hour<6||hour>=19:hour<9||hour>=16;
- const period=4*WORLD_HOUR,slot=Math.floor(now/period),fraction=mod(now,period)/period;
- const category=wildlifeCategory(w.species),group=h.kind==="herd"&&category==="herd";
- const groupId=group?h.id+":herd":w.id;
- const a=waypoint(h,groupId,slot,date.seasonId),b=waypoint(h,groupId,slot+1,date.seasonId);
+function baseMotion(w,now){
+ const h=habitatById(w.habitat),s=speciesById(w.species),routine=routineClock(s.cycle,now),active=routine.active;
+ const period=4*WORLD_HOUR,slot=Math.floor(routine.clock/period),fraction=mod(routine.clock,period)/period;
+ const category=wildlifeCategory(w.species),herd=h.kind==="herd"&&category==="herd";
+ const pack=groupSpecies.has(w.species)&&h.members.filter(id=>id===w.species).length>1;
+ const group=herd?h.id:pack?h.id+":"+w.species:null;
+ const groupId=group?group+":motion":w.id;
+ const a=waypoint(h,groupId,slot),b=waypoint(h,groupId,slot+1);
  // Keep continuity across schedule boundaries; activity label does not teleport an entity.
  let position={x:a.x+(b.x-a.x)*fraction,y:a.y+(b.y-a.y)*fraction};
  if(group){
@@ -40,21 +43,38 @@ export function wildlifeMotion(w,now){
  if(category==="domestic"||category==="aquatic"){const scale=category==="domestic"?.3:.5;position={x:h.x+(position.x-h.x)*scale,y:h.y+(position.y-h.y)*scale};}
  if(category!=="domestic"&&category!=="aquatic"&&nearbyLocation(position))position={x:position.x+.85,y:position.y+.85};
  if(!validPoint(position))position={x:h.x,y:h.y};
- const behavior=!active?"Отдыхает":w.species==="giant"?"Присматривает за стадом":w.species==="mammoth"?"Пасётся рядом со стадом":category==="domestic"?"Держится у хозяйства":category==="aquatic"?"Движется в воде":category==="air"?"Парит над местностью":s.kind==="creature"?"Бродит":s.temperament==="Стадный"?"Перемещается по угодьям":s.temperament.startsWith("Осторож")?"Осматривает окрестности":"Ищет пищу";
- return {...w,name:s.name,kind:s.kind,category,group:group?h.id:null,position,behavior,active};
+ const activity=activityFor(s,category,group,now),behavior=behaviourLabels[activity];
+ return {...w,name:s.name,kind:s.kind,category,group,position,behavior,activity,active};
 }
-export function wildlifeEntries(now){return wildlife.map(w=>wildlifeMotion(w,now));}
+function socialMotion(m,neighbours){
+ const companions=m.group?neighbours.filter(n=>n.group===m.group&&n.id!==m.id).length:0;
+ const alert=m.active&&warySpecies.has(m.species)&&neighbours.some(n=>n.active&&predatorSpecies.has(n.species)&&distance(m.position,n.position)<.9);
+ return {...m,companions,social:alert?"Замечает хищника поблизости":companions?("Рядом с группой · "+companions):null};
+}
+export function wildlifeMotion(w,now){const m=baseMotion(w,now);return socialMotion(m,byHabitat.get(w.habitat).map(n=>n.id===w.id?m:baseMotion(n,now)));}
+export function wildlifeEntries(now){
+ return habitats.flatMap(h=>{const group=byHabitat.get(h.id).map(w=>baseMotion(w,now));return group.map(m=>socialMotion(m,group));});
+}
+// Personal observation only: world coordinates are never changed by a viewer.
+export function wildlifeReaction(m,hero,now){
+ if(!hero||hero.interior)return null;
+ const range=distance(worldPosition(hero,now),m.position);
+ if(range>1.6)return null;
+ const id=!m.active?"rest":range>.9?"calm":warySpecies.has(m.species)?"wary":m.species==="giant"||predatorSpecies.has(m.species)?"alert":m.category==="domestic"?"curious":"calm";
+ return {id,label:reactionLabels[id]};
+}
 export function regionalPopulation(now){
+ const entries=wildlifeEntries(now);
  return Object.keys(regions).map(region=>{
-  const members=wildlife.filter(w=>w.region===region),counts={};
-  for(const w of members)counts[w.species]=(counts[w.species]||0)+1;
-  return {region,name:regions[region].name,total:members.length,active:members.filter(w=>wildlifeMotion(w,now).active).length,species:counts};
+  const members=entries.filter(w=>w.region===region),counts={},activities={};
+  for(const w of members){counts[w.species]=(counts[w.species]||0)+1;activities[w.activity]=(activities[w.activity]||0)+1;}
+  return {region,name:regions[region].name,total:members.length,active:members.filter(w=>w.active).length,species:counts,activities};
  });
 }
 export function nearbyWildlife(hero,now,radius=OBSERVE_RADIUS*(1+perkBonus(hero,"observe","sneak"))){
  if(!hero||hero.interior)return [];
  const p=worldPosition(hero,now);
- return wildlifeEntries(now).map(w=>({...w,distance:distance(p,w.position)})).filter(w=>w.distance<=radius).sort((a,b)=>a.distance-b.distance||a.id.localeCompare(b.id));
+ return wildlifeEntries(now).map(w=>({...w,distance:distance(p,w.position)})).filter(w=>w.distance<=radius).map(w=>({...w,reaction:wildlifeReaction(w,hero,now)})).sort((a,b)=>a.distance-b.distance||a.id.localeCompare(b.id));
 }
 export function wildlifeEncounter(hero,now){
  if(!hero?.journey||hero.interior||hero.journey.end<=now)return null;

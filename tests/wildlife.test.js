@@ -6,10 +6,10 @@ import {validPoint} from "../public/world.js";
 import {WORLD_HOUR} from "../public/world-calendar.js";
 const t=Date.UTC(2026,11,3);
 test("wildlife has stable unique identities and nine regional populations",()=>{
- assert.equal(species.length,29);assert.equal(habitats.length,45);assert.equal(wildlife.length,218);
- assert.equal(new Set(wildlife.map(w=>w.id)).size,218);
- const pop=regionalPopulation(t);assert.equal(pop.length,9);assert.equal(pop.reduce((n,r)=>n+r.total,0),218);
- assert.ok(pop.every(r=>r.total===(r.region==="whiterun"?26:24)));
+ assert.equal(species.length,29);assert.equal(habitats.length,45);assert.equal(wildlife.length,224);
+ assert.equal(new Set(wildlife.map(w=>w.id)).size,224);
+ const pop=regionalPopulation(t);assert.equal(pop.length,9);assert.equal(pop.reduce((n,r)=>n+r.total,0),224);
+ assert.ok(pop.every(r=>r.total===(r.region==="whiterun"?28:["solitude","windhelm"].includes(r.region)?26:24)));
 });
 test("shared world time gives deterministic valid moving positions and activity",()=>{
  const a=wildlifeEntries(t),b=wildlifeEntries(t+WORLD_HOUR);

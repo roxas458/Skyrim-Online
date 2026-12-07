@@ -203,7 +203,7 @@ function choose(id) {
   renderMap();
 }
 const encounterHud=createEncounterHud({root:$("#encounter-overlay"),rings:$("#interaction-rings"),hero:h,now,visible:()=>!titleOpen&&page==="atlas"&&!menuOpen&&!crossOpen&&!$("#modal").open,preferences:()=>preferences});
-const wildlifeMap=createWildlifeMap({layer:$("#wildlife-layer"),terrain:$("#terrain"),now,enabled:()=>$("#show-wildlife").checked&&!h()?.interior});
+const wildlifeMap=createWildlifeMap({layer:$("#wildlife-layer"),terrain:$("#terrain"),now,hero:h,enabled:()=>$("#show-wildlife").checked&&!h()?.interior});
 const dragonMap=createDragonMap({layer:$("#dragon-layer"),now,enabled:()=>$("#show-wildlife").checked&&!h()?.interior});
 let lastWildlifeEncounter=null,lastWildlifeNotice=-Infinity,lastRoadNotice=null;
 const enemyMap=createEnemyMap({layer:$("#enemy-layer"),data:()=>state.enemyPopulation,visible:()=>!!h()&&!h().interior&&!titleOpen&&page==="atlas"&&$("#show-enemies").checked});
