@@ -1,0 +1,51 @@
+/* 0.25.8 — persistent game navigation, separate from the system menu. */
+:root{--game-bar-height:62px;--nav-ink:#e7e4dc;--nav-muted:#aab1b6;--nav-accent:#d5c19a;--nav-line:#aab6c32d}
+.game-bar{position:fixed;inset:0 0 auto;z-index:25;height:var(--game-bar-height);display:grid;grid-template-columns:auto minmax(0,1fr) auto;align-items:center;gap:14px;padding:0 clamp(10px,2vw,28px);background:linear-gradient(180deg,#121a23fa,#0a1018f7);border:0;border-bottom:1px solid #aeb9c34d;box-shadow:0 5px 25px #0005;color:var(--nav-ink)}
+.game-brand{display:flex;align-items:center;gap:9px;white-space:nowrap;user-select:none}
+.game-brand img{width:26px;height:40px;object-fit:contain;opacity:.87}
+.game-brand strong{display:block;font:19px/1 Georgia,serif;letter-spacing:2px;color:#e8e8e4}
+.game-brand small{display:block;margin-top:3px;font-size:8px;letter-spacing:1.6px;color:var(--nav-muted)}
+#game-nav{height:100%;display:flex;align-items:stretch;gap:2px;min-width:0;overflow-x:auto;overflow-y:hidden;scrollbar-width:thin;scrollbar-color:#56616d transparent;overscroll-behavior-x:contain}
+#game-nav button,#menu-toggle{display:flex;align-items:center;justify-content:center;gap:7px;flex-shrink:0;padding:0 clamp(7px,.8vw,13px);font-size:13px;font-weight:500;white-space:nowrap;color:#c1c9d0;border:1px solid transparent;position:relative}
+#game-nav button svg,#menu-toggle svg{width:17px;height:17px;flex:none;color:#b5c3cf}
+#game-nav button:hover,#game-nav button[aria-expanded=true],#game-nav button.current{background:linear-gradient(0deg,#b3c9df1b,transparent);color:#fff}
+#game-nav button.current:after,#game-nav button[aria-expanded=true]:after{content:"";position:absolute;inset:auto 5px 0;height:2px;background:var(--nav-accent);box-shadow:0 0 8px #d5c19a55}
+#game-nav button:focus-visible,#menu-toggle:focus-visible{outline-offset:-3px}
+#game-nav kbd,#menu-toggle kbd,.game-menu-inner kbd{font:10px/1.2 var(--sans);padding:3px 4px;color:#c7cdd2;border:1px solid #b0bec13d;border-radius:3px}
+.game-nav-divider{height:26px;width:1px;flex:none;background:var(--nav-line);align-self:center;margin:0 4px}
+.game-chevron{font-size:13px;color:var(--nav-muted)}
+#menu-toggle{height:37px;border:1px solid #9faab354;background:#161f28;border-radius:3px}
+#menu-toggle:hover{border-color:var(--nav-accent)}
+#atlas{top:var(--game-bar-height);height:auto}
+#other{top:var(--game-bar-height)}
+#return-map{top:calc(var(--game-bar-height) + 16px)}
+#game-directory{position:fixed;top:calc(var(--game-bar-height) + 10px);right:clamp(10px,3vw,42px);z-index:27;width:min(620px,calc(100vw - 20px));max-height:calc(100dvh - var(--game-bar-height) - 22px);overflow:auto;background:linear-gradient(135deg,#18232efb,#0b121bf9);border:1px solid #aebbc66b;border-top:2px solid #c9b68e;box-shadow:0 14px 55px #000a;backdrop-filter:blur(16px);color:var(--nav-ink);padding:20px;overscroll-behavior:contain}
+.game-directory-head{display:flex;align-items:flex-start;justify-content:space-between;gap:12px;padding-bottom:15px;margin-bottom:12px;border-bottom:1px solid var(--nav-line)}
+.game-directory-head h2{font:30px/1.15 Georgia,serif;margin:4px 0}
+.game-directory-head small{font-size:9px;letter-spacing:2px;color:var(--nav-accent)}
+.game-directory-head p{font-size:12px;color:var(--nav-muted)}
+.game-directory-head button{width:36px;height:36px;border:1px solid var(--nav-line);border-radius:3px}
+.game-directory-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px}
+.game-directory-grid button{display:flex;align-items:center;gap:11px;min-height:70px;text-align:left;padding:10px;border:1px solid var(--nav-line);background:#d5e0ea05;border-radius:3px;color:var(--nav-ink)}
+.game-directory-grid button:hover,.game-directory-grid button:focus-visible{border-color:#d5c19a99;background:#b9c9dc13}
+.game-directory-grid button>i:first-child{width:36px;height:36px;flex:none;display:grid;place-items:center;border:1px solid #bdc9d33d;background:#0d141e;color:var(--nav-accent);transform:rotate(0)}
+.game-directory-grid button>span{min-width:0;flex:1}
+.game-directory-grid b{display:block;font:17px/1.2 Georgia,serif}
+.game-directory-grid small{display:block;font-size:11px;color:var(--nav-muted);margin-top:4px}
+.game-entry-arrow{font-style:normal;color:var(--nav-accent);font-size:19px}
+#game-menu{background:linear-gradient(90deg,#070b10f5,#080d1575);backdrop-filter:blur(6px)}
+.game-menu-inner{width:min(380px,100%);padding:26px 30px;background:linear-gradient(90deg,#0b1119e8,#0b111900);border-left:2px solid #b6a581}
+.game-menu-inner h1{font-size:clamp(43px,6vw,65px);letter-spacing:0}
+.game-menu-inner nav button{gap:12px;text-align:left;padding:13px 8px}
+.game-menu-inner nav button kbd{margin-left:auto}
+.game-menu-inner nav button svg{color:var(--nav-accent)}
+#atlas .world-hud{border:1px solid #bac5ce38;border-left:2px solid #d5c19a9e;background:linear-gradient(90deg,#0b1119e8,#0b1119a0);box-shadow:0 4px 20px #0003;border-radius:3px}
+.world-tools button,#atlas .zoom button,#online{border-color:#aab7c163;background:#101821d9;border-radius:3px}
+#atlas #location,#atlas #layer-menu{border-color:#aab7c16b;border-radius:3px}
+#atlas #layer-menu{max-height:calc(100% - 85px);overflow:auto;touch-action:pan-y}
+#atlas #location{touch-action:pan-y}
+#vital-hud .vital-action{border-radius:3px}
+@media(max-width:1100px){#game-nav kbd{display:none}.game-brand strong{font-size:16px}.game-brand img{width:23px}#game-nav button{gap:5px;padding:0 8px}#menu-toggle kbd{display:none}}
+@media(max-width:740px){:root{--game-bar-height:88px}.game-bar{grid-template-columns:1fr auto;grid-template-rows:40px 47px;gap:0;padding:0 10px}.game-brand{grid-row:1;grid-column:1}.game-brand img{height:29px;width:21px}.game-brand strong{font-size:16px}.game-brand small{font-size:7px}#menu-toggle{grid-row:1;grid-column:2;height:32px;font-size:12px}#game-nav{grid-row:2;grid-column:1/-1;margin:0 -4px;gap:1px}#game-nav button{font-size:11px;padding:0 9px;gap:4px}#game-nav button svg{width:15px;height:15px}#game-directory{padding:14px}.game-directory-grid button{min-height:64px;gap:8px;padding:8px}.game-directory-grid b{font-size:15px}.game-directory-grid small{font-size:10px}#atlas #location{max-height:calc(100% - 175px)}}
+@media(max-width:420px){.game-directory-grid{grid-template-columns:1fr}.game-directory-head h2{font-size:24px}.game-directory-grid button{min-height:54px}.game-directory-grid button>i:first-child{width:30px;height:30px}}
+@media(prefers-reduced-motion:reduce){#game-nav button,#game-directory button{transition:none}}

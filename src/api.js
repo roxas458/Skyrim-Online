@@ -1,3 +1,12 @@
+import {advanceHeroClock} from "./game/hero-clock.js";
+import {releaseManifest} from "../public/release.js";
+import {validPrologue,initializePrologue} from "../public/prologue.js";
+import {civilWarSnapshot,civilWarAction} from "./game/civil-war-store.js";
+import {roadEncounters} from "../public/road-encounters.js";
+import {sharedPopulationSnapshot,usesSharedEncounter,sharedEnemyAction} from "./game/enemy-encounter-store.js";
+import {roadEncounterSnapshot,sharedEncounterAction} from "./game/road-encounter-store.js";
+import {coopSnapshot,coopAction} from "./game/coop-store.js";
+import {settleJustice} from "./game/justice.js";
 import {
   GameError,
   check,
@@ -6,8 +15,19 @@ import {
   arrive,
   publicHero,
 } from "./game.js";
-import { messages, climate } from "../public/world.js";
-import {createSkills,initialVitals} from "../public/character.js";
+import { messages, worldPosition, currentLocation } from "../public/world.js";
+import {wildlifeEncounter,nearbyWildlife} from "../public/wildlife.js";
+import {regionalClimate} from "../public/regional-weather.js";
+import {calendarAt} from "../public/world-calendar.js";
+import {advanceWorld,readWorldEconomy} from "./game/world-simulation.js";
+import {settlementDirectory,settlementLife} from "./game/settlement-life.js";
+import {recordOnline} from "./game/statistics.js";
+import {createSkills,initialVitals,vitalsAt} from "../public/character.js";
+import {readMarket,saveTrade,readDevelopment,saveDevelopment} from "./game/market-store.js";
+import {settleInterior} from "./game/interiors.js";
+import {interiorRoom} from "../public/interiors.js";
+import {developmentTypes} from "./game/development.js";
+import {survivalAt,survivalEnabled} from "../public/survival.js";
 const encode = new TextEncoder();
 const hex = (bytes) =>
   Array.from(new Uint8Array(bytes), (b) =>
@@ -75,15 +95,21 @@ async function account(req, db, now) {
     now,
   ).first();
 }
-export async function snapshot(req, db, touch = true) {
+export async function snapshot(req, db, touch = true, attempt = 0) {
   const now = Date.now(),
     row = await account(req, db, now);
-  let hero = null;
+  await advanceWorld(db,now);
+  let hero = null,heroRevision=null;
   if (row) {
     hero = JSON.parse(row.state);
-    hero.skills={...createSkills(hero.race),...hero.skills};
-    hero.vitals ||= initialVitals(hero.race,now);
-    if (arrive(hero, now)) {
+    heroRevision=Number(row.version);
+    const clock=advanceHeroClock(hero,now,{persistVitals:false});
+    const survivalTick=clock.survival&&touch&&now-(hero.survival.updatedAt??now)>=60000;
+    const {arrived,interiorArrived,justiceTick}=clock;
+    const presenceTick=touch&&now-row.seen>12000;
+    if(arrived||interiorArrived||justiceTick||survivalTick||presenceTick){
+      if(touch)recordOnline(hero,row.seen,now);
+      clock.commit();
       const save = await q(
         db,
         "UPDATE users SET state=?,version=version+1,seen=? WHERE id=? AND version=?",
@@ -92,30 +118,48 @@ export async function snapshot(req, db, touch = true) {
         row.id,
         row.version,
       ).run();
-      if (!save.meta.changes) return snapshot(req, db, touch);
-    } else if (touch && now - row.seen > 12000) {
-      await q(db, "UPDATE users SET seen=? WHERE id=?", now, row.id).run();
+      if (!save.meta.changes){
+        check(attempt<3,"Мир обновляется. Повтори запрос.",409);
+        return snapshot(req,db,touch,attempt+1);
+      }
+      heroRevision++;
     }
   }
   const visitors = (
     await q(
       db,
-      "SELECT state FROM users WHERE seen>? ORDER BY seen DESC LIMIT 100",
+      "SELECT id,state FROM users WHERE seen>? ORDER BY seen DESC LIMIT 100",
       now - 45000,
     ).all()
-  ).results.map((u) => publicHero(JSON.parse(u.state), now));
+  ).results.flatMap(u=>{
+    const peer=u.id===row?.id&&hero?structuredClone(hero):JSON.parse(u.state);
+    // Private homes are personal instances: do not expose another owner's room or path.
+    if(["home","jail"].includes(interiorRoom(peer)?.kind)&&u.id!==row?.id)return [];
+    return [{...publicHero(peer,now),...(row?{playerId:u.id}:{})}];
+  });
   const chat = (
     await q(
       db,
       "SELECT id,name,place,message,time FROM chat ORDER BY id DESC LIMIT 24",
     ).all()
   ).results.reverse();
-  return { hero, visitors, chat, now, climate: climate(now) };
+  const [coop,roadProgress,market,civilWar]=await Promise.all([coopSnapshot(db,row,now,visitors),roadEncounterSnapshot(db,row,now),readMarket(db,hero,now),civilWarSnapshot(db,now)]);
+  const nearby=nearbyWildlife(hero,now);
+  return { hero, heroRevision, visitors, chat, coop, civilWar, roadEncounters:roadProgress, enemyPopulation:await sharedPopulationSnapshot(db,hero,now,visitors,row?.id), now, wildlife:{nearby,encounter:wildlifeEncounter(hero,now,nearby)}, calendar:calendarAt(now), climate:regionalClimate(now,hero?worldPosition(hero,now):null), market };
 }
 export async function api(req, db) {
   try {
     const url = new URL(req.url),
       now = Date.now();
+    if(req.method==="GET"&&url.pathname==="/api/civil-war")return json(await civilWarSnapshot(db,now));
+    if(req.method==="GET"&&url.pathname==="/api/version")return json(releaseManifest);
+    if(req.method==="GET"&&url.pathname==="/api/settlements")return json(await settlementDirectory(db,now));
+    if(req.method==="GET"&&url.pathname==="/api/settlement-life"){const data=await settlementLife(db,url.searchParams.get("place"),now);check(data,"Поселение не найдено.",404);return json(data);}
+    if(req.method==="GET"&&url.pathname==="/api/development"){const data=await readDevelopment(db,url.searchParams.get("place"),now);check(data,"Поселение не найдено.",404);return json(data);}
+    if(req.method==="GET"&&url.pathname==="/api/simulation"){
+      const [economy,progress,online]=await Promise.all([readWorldEconomy(db,now),roadEncounterSnapshot(db,null,now),q(db,"SELECT COUNT(*) AS count FROM users WHERE seen>?",now-45000).first()]);
+      return json({now,calendar:calendarAt(now),economy,living:{roadCount:roadEncounters(now).length,sharedComplete:progress.filter(p=>p.count>=p.goal).length,progress,online:Number(online?.count||0)}});
+    }
     if (req.method === "GET" && url.pathname === "/api/world")
       return json(await snapshot(req, db));
     check(req.method === "POST", "Метод недоступен.", 405);
@@ -153,9 +197,10 @@ export async function api(req, db) {
       );
       let user;
       if (url.pathname === "/api/register") {
-        const h = createHero(b.name.normalize("NFC"), b.race),
+        const h = createHero(b.name.normalize("NFC"), b.race, b.appearance),
           salt = random(16),
           hash = await passwordHash(b.password, salt);
+        if(b.prologue!==undefined){check(validPrologue(b.prologue),"Заверши вступление перед созданием героя.",409);initializePrologue(h,b.prologue,now);}
         const insert = await q(
           db,
           "INSERT INTO users (handle,salt,password,state,seen) VALUES (?,?,?,?,?) ON CONFLICT(handle) DO NOTHING RETURNING id",
@@ -209,8 +254,19 @@ export async function api(req, db) {
       ).run();
       return json({ ok: true }, 200, { "set-cookie": cookie(req, "", 0) });
     }
+    if (url.pathname === "/api/road-encounter") return json(await sharedEncounterAction(db,row,b,now));
+    if (url.pathname === "/api/civil-war") return json(await civilWarAction(db,row,b,now));
+    if (url.pathname === "/api/coop") return json(await coopAction(db,row,b,now));
     if (url.pathname === "/api/action") {
-      const hero = act(JSON.parse(row.state), b, now);
+      check(typeof b.type==="string"&&b.type.length>0&&b.type.length<=80,"Неизвестное действие.");
+      const hero=JSON.parse(row.state),context={};
+      if(usesSharedEncounter(hero,b))return json(await sharedEnemyAction(db,row,b,now));
+      if(b.type==="buy"||b.type==="sell"){advanceHeroClock(hero,now);context.market=await readMarket(db,hero,now);}
+      if(developmentTypes.includes(b.type)){advanceHeroClock(hero,now);context.development=await readDevelopment(db,currentLocation(hero)?.id,now);}
+      act(hero,b,now,context);
+      recordOnline(hero,row.seen,now);
+      if(context.developmentWrite){check(await saveDevelopment(db,row,hero,context.developmentWrite,now),"Поселение или состояние героя изменились. Повтори действие.",409);return json({hero});}
+      if(context.trade){check(await saveTrade(db,row,hero,context.trade,now),"Склад или состояние героя изменились. Повтори действие.",409);return json({hero});}
       const save = await q(
         db,
         "UPDATE users SET state=?,version=version+1,seen=? WHERE id=? AND version=?",
