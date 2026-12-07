@@ -1,4 +1,5 @@
 import {readCivilWar} from "./civil-war-state.js";
+import {campaignReason,completeCampaignChapter} from "../../public/war-campaign.js";
 export {readCivilWar} from "./civil-war-state.js";
 import {warSide,warRecord,warMissionReason,WAR_MISSIONS,applyWarInfluence,warTotals} from "../../public/civil-war.js";
 import {advanceHeroClock} from "./hero-clock.js";
@@ -11,6 +12,7 @@ export async function civilWarSnapshot(db,now){
  const {revision,state}=await readCivilWar(db,now);return {...state,revision,totals:warTotals(state)};
 }
 export async function civilWarAction(db,row,a,now){
+ if(a.type==="chapter")return chapterAction(db,row,a,now);
  check(a.type==="mission"&&typeof a.hold==="string"&&typeof a.mission==="string"&&Object.hasOwn(WAR_MISSIONS,a.mission),"Неизвестное поручение.",409);
  const {revision,state}=await readCivilWar(db,now),h=JSON.parse(row.state),place=a.place===undefined?a.hold:a.place;
  check(typeof place==="string","Поселение не найдено.",409);
@@ -26,4 +28,17 @@ export async function civilWarAction(db,row,a,now){
  const second=q(db,"UPDATE users SET state=?,version=version+1,seen=? WHERE id=? AND version=? AND changes()=1",JSON.stringify(h),now,row.id,row.version);
  const writes=[first,second];if(warehouse)writes.push(q(db,"UPDATE market_warehouse SET state=?,revision=revision+1 WHERE place=? AND day=? AND revision=? AND changes()=1",JSON.stringify(warehouse.state),place,warehouse.day,warehouse.revision));
  const result=await db.batch(writes);check(result.every(x=>Number(x.meta.changes)===1),"Мир изменился. Повтори действие.",409);return {ok:true};
+}
+
+async function chapterAction(db,row,a,now){
+ check(typeof a.chapter==="string","Глава не найдена.",409);
+ const {revision,state}=await readCivilWar(db,now),h=JSON.parse(row.state);
+ advanceHeroClock(h,now);const reason=campaignReason(h,state,a.chapter);check(!reason,reason,409);
+ const c=completeCampaignChapter(h,state,a.chapter);
+ log(h,now,"Гражданская кампания: "+c.title);recordOnline(h,row.seen,now);
+ const result=await db.batch([
+ q(db,"UPDATE civil_war_world SET state=?,revision=revision+1 WHERE id=1 AND revision=? AND EXISTS (SELECT 1 FROM users WHERE id=? AND version=?)",JSON.stringify(state),revision,row.id,row.version),
+ q(db,"UPDATE users SET state=?,version=version+1,seen=? WHERE id=? AND version=? AND changes()=1",JSON.stringify(h),now,row.id,row.version)
+ ]);
+ check(result.every(x=>Number(x.meta.changes)===1),"Мир изменился. Повтори действие.",409);return {ok:true};
 }

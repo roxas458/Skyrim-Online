@@ -53,7 +53,7 @@ export function advanceCivilWarState(raw,day){
   if(s.phase==="campaign"){
    const totals=warTotals(s),side=totals.legion>=7?"legion":totals.stormcloaks>=7?"stormcloaks":null;
    s.streak={side,days:side?(s.streak.side===side?s.streak.days+1:1):0};
-   if(side&&s.streak.days>=3){s.phase="reconstruction";s.winner=side;record(s,{day:d,type:"victory",side});}
+   if(side&&s.streak.days>=3&&s.campaignMode!=="chapters"){s.phase="reconstruction";s.winner=side;record(s,{day:d,type:"victory",side});}
   }
  }
  return s;

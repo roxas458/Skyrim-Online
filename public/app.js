@@ -586,6 +586,7 @@ async function dispatch(key) {
  if(key.startsWith("prologue-choice:")){const next=advancePrologue(newPrologue,key.slice(16));if(!next)return;newPrologue=next;return show(next.step===4?"register":"prologue");}
  if(key.startsWith("civil-war-local:")){const data=await request("civil-war");dialog=key;return shell("Жизнь владения",provinceLocalMarkup(h(),data,key.slice(16),now(),esc,btn),"Местные дела");}
  if(key==="civil-war"||key.startsWith("civil-war:")){const data=await request("civil-war");dialog=key;return shell("Гражданская война",civilWarMarkup(h(),data,key.split(":")[1],now(),esc,btn),"Кампания Скайрима");}
+ if(key.startsWith("civil-war-chapter:")){await request("civil-war",{type:"chapter",chapter:key.slice("civil-war-chapter:".length)});await refresh();return dispatch("civil-war");}
  if(key.startsWith("civil-war-mission:")){const [,hold,mission,place]=key.split(":");await request("civil-war",{type:"mission",hold,mission,...(place?{place}:{})});await refresh();return dispatch(place?"civil-war-local:"+place:"civil-war:"+hold);}
  if(key.startsWith("enemy-claim:")){await action("combat-shared-claim",{enemy:key.slice(12)});return show("combat");}
  if(key.startsWith("enemy-challenge:")){await action("combat-enemy-start",{enemy:key.slice(16)});return show("combat");}

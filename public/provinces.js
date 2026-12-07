@@ -1,6 +1,7 @@
 import {city,location} from "./world.js";
 import {provinceHold,holdControl,WAR_SIDES} from "./civil-war.js";
 import {communityPlaces} from "./community-economy.js";
+import {actingCourt} from "./war-campaign.js";
 const clamp=(n,min,max)=>Math.max(min,Math.min(max,n));
 // Original fictional administrative contacts, independent of persistent resident IDs.
 const names={
@@ -15,7 +16,7 @@ export function provinceCondition(state,place){
  const contact=names[hold]||["Представитель архива","Представитель общины"];
  const prosperityDelta=status==="hardship"?-2:status==="recovery"&&h.stability>=80?1:0;
  const treasuryDelta=status==="hardship"?-6:status==="recovery"&&h.stability>=80?4:0;
- return {hold,control,stability:h.stability,status,title,text,changed,prosperityDelta,treasuryDelta,contacts:[{id:hold+":legion",name:contact[0],side:"legion"},{id:hold+":stormcloaks",name:contact[1],side:"stormcloaks"}]};
+ return {hold,control,stability:h.stability,status,title,text,changed,jarl:actingCourt(state,hold)?.jarl,prosperityDelta,treasuryDelta,contacts:[{id:hold+":legion",name:contact[0],side:"legion"},{id:hold+":stormcloaks",name:contact[1],side:"stormcloaks"}]};
 }
 export function provinceSettlements(hold){return communityPlaces.filter(id=>provinceHold(id)===hold).map(id=>({id,name:location(id).name}));}
 export function provinceDialogue(state,npc,motion){

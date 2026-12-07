@@ -4,7 +4,7 @@ import {WAR_MISSIONS,WAR_SIDES,warMissionReason,warSide} from "../civil-war.js";
 const label=p=>WAR_SIDES[p.control].name;
 export function provincePanel(p,place,esc,btn){
  if(!p)return "";
- return '<section class="province-panel '+esc(p.status)+'"><small>ЖИЗНЬ ВЛАДЕНИЯ · '+esc(label(p))+'</small><h3>'+esc(p.title)+'</h3><p>'+esc(p.text)+'</p><div class="row"><span>Устойчивость</span><b>'+p.stability+' / 100</b></div><progress max="100" value="'+p.stability+'"></progress>'+(p.treasuryDelta||p.prosperityDelta?'<p class="subtle">Суточное влияние на хозяйство: казна '+(p.treasuryDelta>0?"+":"")+p.treasuryDelta+' · процветание '+(p.prosperityDelta>0?"+":"")+p.prosperityDelta+'</p>':"")+btn("Местные дела","civil-war-local:"+place)+'</section>';
+ return '<section class="province-panel '+esc(p.status)+'"><small>ЖИЗНЬ ВЛАДЕНИЯ · '+esc(label(p))+'</small><h3>'+esc(p.title)+'</h3><p>'+esc(p.text)+'</p><div class="row"><span>Ярл по реестру</span><b>'+esc(p.jarl||"—")+'</b></div><div class="row"><span>Устойчивость</span><b>'+p.stability+' / 100</b></div><progress max="100" value="'+p.stability+'"></progress>'+(p.treasuryDelta||p.prosperityDelta?'<p class="subtle">Суточное влияние на хозяйство: казна '+(p.treasuryDelta>0?"+":"")+p.treasuryDelta+' · процветание '+(p.prosperityDelta>0?"+":"")+p.prosperityDelta+'</p>':"")+btn("Местные дела","civil-war-local:"+place)+'</section>';
 }
 export function provinceNpcMarkup(data,npc,motion,esc,btn){
  const reply=provinceDialogue(data,npc,motion);if(!reply)return "";

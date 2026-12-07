@@ -1,6 +1,7 @@
 import {dungeonById} from "../dungeons.js";
 import {provincePanel} from "./province-view.js";
 import {provinceCondition} from "../provinces.js";
+import {actingCourt} from "../war-campaign.js";
 import {WAR_SIDES} from "../civil-war.js";
 import {city,races,goods,reward,cityContract,contractDay,holdReputation,reputationTitle,factions,messages,currentLocation} from "../world.js";
 import {npcsAt} from "../npcs.js";
@@ -100,9 +101,9 @@ export function renderDialog(key,ctx) {
     shell(house.name,body+'<div class="dlg-actions">'+btn("Вернуться в город","city")+'</div>',"Недвижимость");
   } else if(key==="court"){
     if(!hero)return show("register");
-    const province=provinceCondition(civilWar,local.id),court=courts[local.id],score=holdReputation(hero,local.id),thane=(hero.thanes||[]).includes(local.id);
+    const province=provinceCondition(civilWar,local.id),court=actingCourt(civilWar,local.id),score=holdReputation(hero,local.id),thane=(hero.thanes||[]).includes(local.id);
     const members=[["Ярл",court.jarl],["Управитель",court.steward],["Хускарл",court.housecarl],["Придворный маг",court.mage],...court.thanes.map(name=>["Тан",name])].filter(x=>x[1]);
-    shell(court.palace,'<p class="subtle">'+esc(local.hold)+' · '+esc(province?WAR_SIDES[province.control].name:court.politics)+'</p>'+provincePanel(province,local.id,esc,btn)+'<div class="court-roster">'+members.map(([role,name])=>'<div class="row"><span>'+esc(role)+'</span><b>'+esc(name)+'</b></div>').join("")+'</div><h3>Аудиенция у ярла</h3><p>«'+esc(court.line)+'»</p><div class="row"><span>Репутация для титула</span><b>'+score+' / '+thaneThreshold+'</b></div><div class="dlg-actions">'+(thane?'<p>Ты — тан этого владения.</p>':score>=thaneThreshold?btn("Получить титул тана","thane-claim","btn"):btn("Помочь жителям","contract-board"))+btn("Спросить о делах поселения","development:"+local.id)+btn("Вернуться в город","city")+'</div>',"Двор ярла · 4Э 201");
+    shell(court.palace,'<p class="subtle">'+esc(local.hold)+' · '+esc(province?WAR_SIDES[province.control].name:court.politics)+'</p>'+provincePanel(province,local.id,esc,btn)+(court.changed?'<p class="subtle">Прежний ярл: '+esc(court.formerJarl)+'. Новый состав двора уточняется; жители на карте сохраняют исходные личности.</p>':"")+'<div class="court-roster">'+members.map(([role,name])=>'<div class="row"><span>'+esc(role)+'</span><b>'+esc(name)+'</b></div>').join("")+'</div><h3>Аудиенция у ярла</h3><p>«'+esc(court.line)+'»</p><div class="row"><span>Репутация для титула</span><b>'+score+' / '+thaneThreshold+'</b></div><div class="dlg-actions">'+(thane?'<p>Ты — тан этого владения.</p>':score>=thaneThreshold?btn("Получить титул тана","thane-claim","btn"):btn("Помочь жителям","contract-board"))+btn("Спросить о делах поселения","development:"+local.id)+btn("Вернуться в город","city")+'</div>',"Двор ярла · 4Э 201");
   } else if(key==="crafting"){
     if(!hero)return show("register");
     shell("Ремесленная мастерская",btn("Специализированные станции","craft-directory","btn")+recipes.map(recipe=>'<div class="row"><b>'+esc(recipe.name)+'</b><small>'+Object.entries(recipe.requires).map(([id,n])=>esc(goods.find(g=>g.id===id).name)+' '+(hero.inventory[id]||0)+'/'+n).join(' · ')+'</small></div><div class="dlg-actions">'+btn("Изготовить","craft-"+recipe.id)+'</div>').join("")+'<p class="subtle">Изготовлено предметов: '+(hero.crafted||0)+'</p>',"Ремесло");
