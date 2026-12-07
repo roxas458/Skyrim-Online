@@ -16,7 +16,9 @@ export const recipes=Object.freeze([
  ["forge","rubyRing",30,{goldIngot:1,ruby:1}],["forge","sapphireRing",35,{silverIngot:1,sapphire:1}],
  ["alchemy","healthMinor",15,{blueFlower:1,herb:1}],["alchemy","magickaMinor",15,{purpleFlower:1,moraTapinella:1}],
  ["alchemy","staminaMinor",15,{redFlower:1,tundraCotton:1}],["alchemy","healthGreater",35,{blueFlower:2,swampPod:1}],
- ["alchemy","magickaGreater",35,{purpleFlower:2,scalyPholiota:1}],["alchemy","staminaGreater",35,{redFlower:2,dragonsTongue:1}]
+ ["alchemy","magickaGreater",35,{purpleFlower:2,scalyPholiota:1}],["alchemy","staminaGreater",35,{redFlower:2,dragonsTongue:1}],
+ ["forge","amethystRing",20,{silverIngot:1,amethyst:1}],["forge","garnetRing",20,{silverIngot:1,garnet:1}],["forge","diamondRing",50,{goldIngot:1,diamond:1}],["forge","silverNecklace",15,{silverIngot:2}],["forge","goldNecklace",20,{goldIngot:2}],["forge","rubyNecklace",35,{goldIngot:1,ruby:1}],["forge","sapphireNecklace",40,{silverIngot:1,sapphire:1}],["forge","emeraldNecklace",45,{goldIngot:1,emerald:1}],
+ ["alchemy","vigorMinor",20,{blueFlower:1,tundraCotton:1}],["alchemy","vigorGreater",45,{swampPod:2,redFlower:2}],["alchemy","focusMinor",20,{purpleFlower:1,thistle:1}],["alchemy","focusGreater",45,{glowMushroom:2,scalyPholiota:2}],["alchemy","renewalMinor",20,{blueFlower:1,purpleFlower:1}],["alchemy","renewalGreater",45,{nirnroot:1,glowMushroom:2}],["alchemy","harmonyPotion",35,{nirnroot:1,snowberryBlossom:2}],["alchemy","harmonyGreater",60,{crimsonNirnroot:1,nirnroot:2,glowMushroom:2}]
 ].map(([station,item,required,requires])=>Object.freeze({id:item,station,item,required,requires:Object.freeze(requires)})));
 export const enchantments=Object.freeze([
  {id:"clarity",name:"Ясность",stat:"magicka",bonus:.10,required:15,gem:"pettySoulGem"},
