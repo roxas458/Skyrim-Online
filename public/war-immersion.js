@@ -3,6 +3,10 @@ import {warSide,holdControl,provinceHold,WAR_SIDES} from "./civil-war.js";
 import {campaignRecord} from "./war-campaign.js";
 import {atGuildDesk} from "./guilds.js";
 import {city} from "./world.js";
+import {commanderResidents} from "./data/npcs/commanders.js";
+import {npcById} from "./npcs.js";
+import {npcMotion} from "./npc-movement.js";
+import {interactionState} from "./proximity.js";
 const officer=(id,side,name,title,values,service,peace)=>Object.freeze({id,side,name,title,values,service,peace});
 export const commanders=Object.freeze([
  officer("tullius","legion","Генерал Туллий","Командующий легионом","Империя объединяет земли, которые слишком долго спорили друг с другом. Я хочу, чтобы у людей снова появилось общее будущее.","Служба означает ответственность перед жителями. Начни с присяги и изучи хронику владений.","Теперь важнее восстановить доверие, чем вести прежние споры."),
@@ -13,14 +17,16 @@ export const commanders=Object.freeze([
 export const commanderById=id=>commanders.find(c=>c.id===id)||null;
 export const commandersFor=side=>commanders.filter(c=>c.side===side);
 export const audienceTopics=Object.freeze({values:"За что выступает ваша сторона?",service:"Что означает служба?",campaign:"Что дальше в моей кампании?",peace:"Что ждёт Скайрим после войны?"});
-export function audienceReason(hero,id,topic,now){
+export function audienceReason(hero,id,topic,now,source="desk"){
  const c=commanderById(id);
  if(!c||!Object.hasOwn(audienceTopics,topic))return "Тема или собеседник не найдены.";
- if(!hero||hero.journey||hero.combat?.status==="active"||hero.justice?.sentence||!atGuildDesk(hero,c.side,now))return "Подойди к столу в штаб-квартире собеседника.";
+ if(!hero||hero.journey||hero.combat?.status==="active"||hero.justice?.sentence)return "Разговор сейчас недоступен.";
+ if(source==="npc"){const npc=npcById(commanderResidents[id].npcId);if(!npc||!interactionState(hero,npc,now,npcMotion(npc,now)).canTalk)return "Подойди к собеседнику, когда он доступен.";return null;}
+ if(source!=="desk"||!atGuildDesk(hero,c.side,now))return "Подойди к столу в штаб-квартире собеседника.";
  return null;
 }
-export function audienceReply(hero,state,id,topic,now){
- const reason=audienceReason(hero,id,topic,now);if(reason)return null;
+export function audienceReply(hero,state,id,topic,now,source="desk"){
+ const reason=audienceReason(hero,id,topic,now,source);if(reason)return null;
  const c=commanderById(id),r=campaignRecord(hero);
  let line=c[topic];
  if(topic==="campaign"){
@@ -29,7 +35,7 @@ export function audienceReply(hero,state,id,topic,now){
   else if(r.next)line="Твоё звание: "+r.rank+". Следующая глава — «"+r.next.title+"». Место: "+city(r.next.hold).name+".";
   else line=c.peace;
  }
- return {id:c.id,name:c.name,title:c.title,side:c.side,topic,line};
+ return {id:c.id,name:c.name,title:c.title,side:c.side,topic,line,source,npcId:commanderResidents[id].npcId};
 }
 export function factionPresence(state,place){
  const hold=provinceHold(place),h=state?.holds?.[hold];if(!h)return null;

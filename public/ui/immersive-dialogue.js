@@ -7,7 +7,7 @@ import {availableCount} from "../settlements.js";
 import {residentPortrait} from "./population-view.js";
 import {provinceDialogue} from "../provinces.js";
 import {provinceHold} from "../civil-war.js";
-import {factionPresence} from "../war-immersion.js";
+import {factionPresence,audienceTopics,commanderById} from "../war-immersion.js";
 import {city} from "../world.js";
 import {counselLabels} from "../dialogue-context.js";
 const choice=(label,action,esc,locked=null)=>'<button type="button" class="conversation-option"'+(locked?' disabled aria-disabled="true"':' data-do="'+esc(action)+'"')+'><i aria-hidden="true">◇</i><span>'+esc(label)+(locked?'<small>'+esc(locked)+'</small>':"")+'</span></button>';
@@ -27,6 +27,7 @@ export function conversationMarkup(hero,npc,motion,now,esc,mode="main",war=null)
   for(const q of storyQuests.filter(q=>q.main&&storyUnlocked(hero,q))){const r=storyRecord(hero,q);if((r?storyStage(q,r):q.first)?.npc===id)add("Основная история · "+q.title,"story-info:"+q.id);}
   for(const q of sideDialogueStories(hero,id))add("Местная история · "+q.title,"story-info:"+q.id);
   if(npc.role==="inn"||npc.travel||npc.migration){const q=sideRumor(hero,motion.place,now);if(q&&!sideDialogueStories(hero,id).some(s=>s.id===q.id))add("Слышал что-нибудь интересное? · "+q.title,"story-info:"+q.id);}
+  if(npc.commander){const officer=commanderById(npc.commander);if(officer){if(v.state.node==="root")line=officer.values;for(const [topic,label] of Object.entries(audienceTopics))add(label,"war-npc-audience:"+npc.commander+":"+topic);}}
   for(const o of v.choices)add(o.label,"npc-dialogue:"+id+":"+o.id,o.locked);
   if(v.news)add("Узнать о событии: "+v.news.title,"events:"+v.news.place);
   if(v.rumour){add("Место на карте: "+v.rumour.title,"locate:"+v.rumour.origin);if(v.rumour.end>now)add("Текущие новости","events:"+v.rumour.origin);}

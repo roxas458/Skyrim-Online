@@ -7,10 +7,12 @@ import {travellerProfiles} from "./data/npcs/travellers.js";
 import {professions,generatedPopulation} from "./data/npcs/population.js";
 import {storyCharacters} from "./data/story-characters.js";
 import {canonicalIdentity} from "./data/npcs/canonical.js";
+import {commanderResidents} from "./data/npcs/commanders.js";
 import {generatedIdentity} from "./data/tamriel-names.js";
 // All dialogue and daily schedules are original adaptations; capital names reuse existing lore.
 export const roles={
  ...professions,
+ commander:{name:"Командование",work:"Приём в штабе",bio:"Представитель командования фракции.",start:9,end:18,topic:"Владениям нужны спокойствие и доверие жителей."},
  jarl:{name:"Ярл",work:"Приём посетителей",bio:"Управляет владением и принимает обращения жителей.",start:9,end:17,topic:"Владению нужны спокойные дороги и надёжные поставки."},
  steward:{name:"Управляющий",work:"Дела владения",bio:"Ведёт хозяйственные дела двора и следит за поставками.",start:8,end:18,topic:"Каждый контракт важен для благополучия владения."},
  guard:{name:"Хускарл",work:"Дежурство",bio:"Служит при дворе и следит за порядком.",start:7,end:19,topic:"Держись известных дорог и учитывай погоду."},
@@ -44,6 +46,11 @@ for(const travel of travellerProfiles)add(travel.place,"traveller",travel.name,"
 const places=[...cities.map(c=>c.id),...Object.keys(villageResidents)];
 for(const [i,place] of places.entries())residents.push(...generatedPopulation(place,i,i<cities.length));
 residents.push(...localResidents,...storyCharacters);
+for(const [id,c] of Object.entries(commanderResidents)){
+ const old=residents.find(n=>n.id===c.npcId);
+ if(old){Object.assign(old,{commander:id,warSide:c.side});continue;}
+ residents.push({id:c.npcId,place:c.place,name:c.name,role:"commander",workplace:c.workplace,race:c.race,sex:c.sex,canonical:true,commander:id,warSide:c.side,bio:c.title+" · Имперский легион."});
+}
 places.push(...inhabitedLocations.map(p=>p.id));
 // Reserve known names first, then assign unique race-aware original identities.
 const usedNames=new Set();

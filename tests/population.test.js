@@ -9,7 +9,7 @@ import {settlementSummary} from "../public/economy.js";
 import {createHero,act} from "../src/game.js";
 test("396 stable generated residents and 36 seasonal workers preserve the original roster",()=>{
  const added=npcs.filter(n=>n.generated),migrants=added.filter(n=>n.migration);
- assert.equal(added.length,396);assert.equal(npcs.length,505);assert.equal(migrants.length,36);assert.equal(npcs.filter(n=>n.travel).length,18);
+ assert.equal(added.length,396);assert.equal(npcs.length,507);assert.equal(migrants.length,36);assert.equal(npcs.filter(n=>n.travel).length,18);
  assert.equal(new Set(npcs.map(n=>n.id)).size,npcs.length);assert.equal(new Set(added.map(n=>n.name)).size,added.length);
  for(const n of added){assert.ok(location(n.place));assert.ok(roles[n.role]);assert.ok(dialogueView(createHero("Путник",0),n).line);assert.ok(npcTask(n));}
  for(const role of Object.keys(professions))assert.ok(professionDialogue[role]);

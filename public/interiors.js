@@ -58,6 +58,11 @@ function roomCandidates(b,preferred){
 export function roomNPC(npc,motion,now,working){
  if(now<INTERIOR_EPOCH||motion.travelling||motion.moving||!motion.available||!motion.place)return null;
  const place=motion.place;let kind=null;
+ if(working&&npc.role==="commander"){
+  const b=buildingById("guild-"+npc.warSide);if(!b||b.place!==place)return null;
+  const preferred=npc.commander==="tullius"?{x:30,y:25}:{x:70,y:25};
+  const p=validInteriorPoint(b,preferred)?preferred:entryPoint();return {building:b.id,position:{...p},name:b.name};
+ }
  if(npc.localResident&&working&&["worker","baker","tailor","carpenter","scribe","smith","inn"].includes(npc.role))kind="hall";
  else if(working&&["jarl","steward","guard","mage","thane"].includes(npc.role))kind="court";
  else if(working&&npc.role==="merchant")kind=city(place)?"shop":"hall";
