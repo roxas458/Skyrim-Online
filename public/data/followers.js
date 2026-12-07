@@ -1,0 +1,9 @@
+// Original personal expedition companions. They do not occupy existing population slots.
+export const followers=Object.freeze([
+ {id:"eir",name:"Эйр Вереск",home:"whiterun",role:"Путеводитель",capacity:20,interests:"Дороги, северные предания",bio:"Собирает путевые заметки и мечтает увидеть Белую реку.",quest:{title:"Тропы Белой реки",text:"Посети Ривервуд вместе с Эйр и поделись впечатлениями.",kind:"visit",target:"riverwood",count:1,gold:24,xp:12}},
+ {id:"lira",name:"Лира Снег",home:"winterhold",role:"Исследовательница",capacity:14,interests:"Магия, древние тексты",bio:"Изучает старинные рукописи и ищет новые свидетельства прошлого.",quest:{title:"Свет старых книг",text:"Прочитай «Школы магии» и обсуди книгу с Лирой.",kind:"book",target:"bookMagic",count:10,gold:26,xp:16}},
+ {id:"torin",name:"Торин Медный",home:"markarth",role:"Ремесленник",capacity:24,interests:"Ремесло, история мастеров",bio:"Путешествует в поисках историй о работе северных мастеров.",quest:{title:"Запас мастера",text:"Передай две единицы льняной ткани для дорожного снаряжения.",kind:"supply",target:"linen",count:2,gold:28,xp:14}},
+ {id:"mara",name:"Мара Лист",home:"riften",role:"Летописец",capacity:18,interests:"Семейные истории, природа",bio:"Записывает предания небольших поселений Рифта.",quest:{title:"Голоса соседей",text:"Посети Камень Шора вместе с Марой и запиши путевую заметку.",kind:"visit",target:"shorsstone",count:1,gold:24,xp:12}},
+ {id:"orven",name:"Орвен Иней",home:"solitude",role:"Картограф",capacity:16,interests:"Карты, древние сооружения",bio:"Изучает необычные сооружения и собирает записи о путешествиях.",quest:{title:"Знаки древних залов",text:"Открой печать первого уровня Ветреного пика и обсуди её с Орвеном прямо в зале.",kind:"dungeon",target:"bleakfalls",count:1,gold:32,xp:20}}
+].map(x=>Object.freeze({...x,quest:Object.freeze(x.quest)})));
+export const followerById=id=>followers.find(x=>x.id===id);
