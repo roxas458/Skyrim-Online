@@ -13,7 +13,7 @@ const specials={"sanuarach-mine":"silverIngot","fenns-gulch-mine":"silverIngot",
 export const LOCAL_LIMIT=6;
 export function localMarketItems(place){
  const p=localProfile(place);if(!p?.localMarket)return [];
- return [...new Set([...(lists[p.place.type]||[]),...(specials[place]?[specials[place]]:[])])].map(id=>goods.find(g=>g.id===id)).filter(Boolean);
+ return [...new Set([...(lists[p.place.type]||[]),...(specials[place]?[specials[place]]:[]),...(p.place.resource?[p.place.resource]:[])])].map(id=>goods.find(g=>g.id===id)).filter(Boolean);
 }
 export function localMarketAccess(hero,place,now){
  const b=interiorRoom(hero),counter=b&&objectsFor(b).find(o=>o.action==="site-market");
