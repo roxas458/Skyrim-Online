@@ -14,5 +14,5 @@ print("DATA KEYS",list(data), "ROWS",len(data["rows"]))
 for row in data["rows"]:
  if len(row)<6:continue
  id,name,kind,x,y,hold=row[:6]
- if kind not in ("house","inn","guild-hall","skill-book","treasure-chest","treasure-map","word-wall","stone-of-barenziah","dragon-priest-mask","smelter","blacksmith","alchemist","general-store","jeweler","trainer","follower","marriage","fence","carriage","shrine","cemetery"):
+ if re.search(r"old.hroldan|nightgate|dawnstar.*sanctuary|nchuand|meeko|abandoned.shack|windstad|heljarchen|pinewatch|lakeview|nightingale|sheelung|dawnstar.*lighthouse",id,re.I):
   print("COORD",json.dumps([id,name,kind,x,y,hold],ensure_ascii=False,separators=(",",":")))
