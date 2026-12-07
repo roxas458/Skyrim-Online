@@ -22,17 +22,23 @@ export function openDB(path) {
       throw e;
     }
   }
+  const batches=new WeakMap();
   return {
+    batch:async statements=>{
+      native.exec("BEGIN IMMEDIATE");
+      try{const results=statements.map(s=>({meta:batches.get(s)()}));native.exec("COMMIT");return results;}
+      catch(e){native.exec("ROLLBACK");throw e;}
+    },
     close: () => native.close(),
     prepare(sql) {
       const stmt = native.prepare(sql);
       return {
         bind(...args) {
-          return {
+          const bound={
             first: async () => stmt.get(...args) || null,
             all: async () => ({ results: stmt.all(...args) }),
             run: async () => ({ meta: stmt.run(...args) }),
-          };
+          };batches.set(bound,()=>stmt.run(...args));return bound;
         },
       };
     },

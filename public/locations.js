@@ -1,3 +1,5 @@
+import {expansionRows} from "./data/map-expansion.js";
+import {atlasPoint} from "./data/atlas-coordinates.js";
 // Lore locations; approximate normalized map anchors, not surveyed worldspace coordinates.
 export const siteTypes={
  village:{name:"Поселение",symbol:"⌂",action:"Помочь жителям",resource:"herb"},
@@ -6,9 +8,18 @@ export const siteTypes={
  ruin:{name:"Руины",symbol:"◇",action:"Исследовать памятник"},
  cave:{name:"Пещера",symbol:"◈",action:"Изучить вход"},
  landmark:{name:"Достопримечательность",symbol:"✦",action:"Изучить местность"},
+ farm:{name:"Ферма",symbol:"❧",action:"Собрать урожай",resource:"wheat"},
+ mill:{name:"Мельница и мастерская",symbol:"⚙",action:"Получить материалы",resource:"linen"},
+ shrine:{name:"Святилище и камень",symbol:"✧",action:"Осмотреть памятник"},
+ camp:{name:"Лагерь и привал",symbol:"△",action:"Осмотреть местность"},
+ tower:{name:"Башня",symbol:"♜",action:"Исследовать окрестности"},
+ stronghold:{name:"Крепость-поселение",symbol:"⌂",action:"Осмотреть окрестности"},
+ pass:{name:"Перевал",symbol:"⌃",action:"Осмотреть местность"},
+ grove:{name:"Роща",symbol:"♧",action:"Собрать растения",resource:"herb"},
+ dock:{name:"Пристань",symbol:"⚓",action:"Осмотреть окрестности"},
  stone:{name:"Камни-хранители",symbol:"✧",action:"Выбрать благословение"}
 };
-export const sites=[
+const legacySites=[
  ["riverwood","Ривервуд","whiterun",54,64,"village","Деревня на Белой реке с лесопилкой и трактиром."],
  ["rorikstead","Рорикстед","whiterun",32,53,"village","Фермерское поселение на западной окраине тундры."],
  ["ivarstead","Айварстед","riften",70,70,"village","Поселение у подножия Глотки Мира."],
@@ -45,6 +56,10 @@ export const sites=[
  ["shadowgreen","Пещера Зелёная Тень","solitude",34,21,"cave","Пещера среди северных скал Хаафингара."],
  ["guardian","Камни-хранители","falkreath",48,70,"stone","Три древних камня: Воина, Мага и Вора."]
 ].map(([id,name,hold,x,y,type,desc,resource])=>({id:id.replaceAll(" ",""),name,hold,x,y,type,desc,resource:resource||siteTypes[type].resource||null}));
-export const site=id=>sites.find(p=>p.id===id);
+const descriptions={farm:"Хозяйство на землях владения. Здесь можно пополнить запас урожая.",mill:"Местная мастерская и пункт получения дорожных материалов.",shrine:"Историческое место для осмотра и записи в путевой дневник.",camp:"Небольшой участок для отдыха и исследования окрестностей.",tower:"Старинная башня и прилегающий участок для исследования.",stronghold:"Поселение за укреплёнными стенами; пока доступен внешний участок.",pass:"Горная тропа для исследования.",grove:"Природный участок, где можно собирать растения.",dock:"Прибрежное место для осмотра.",village:"Поселение; пока доступна внешняя территория.",mine:"Рудник с доступным игровым ресурсом.",fort:"Укрепление; пока доступен внешний участок.",ruin:"Древние сооружения; пока доступен внешний участок.",cave:"Вход в пещеру; пока доступен внешний участок.",landmark:"Место для исследования и записи в путевой дневник."};
+export const sites=[...legacySites,...expansionRows.map(([id,name,hold,x,y,type,origin])=>({id,name,hold,x,y,type,origin,expanded:true,desc:descriptions[type],resource:siteTypes[type].resource||null}))].map(p=>({...p,...atlasPoint(p.id,p.x,p.y)}));
+const sitesById=new Map(sites.map(p=>[p.id,p]));
+export const site=id=>sitesById.get(id);
+export const canSurveySite=p=>!!p&&!p.resource&&p.type!=="stone"&&Object.hasOwn(siteTypes,p.type);
 export const guardianNames={warrior:"Камень Воина",mage:"Камень Мага",thief:"Камень Вора"};
 export const siteCooldown=60000;

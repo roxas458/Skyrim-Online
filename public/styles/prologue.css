@@ -1,0 +1,21 @@
+/* Prologue uses a scrollable, self-contained fullscreen layout, including short viewports. */
+#modal.conversation-modal #dialog-content>.prologue-scene{
+ display:grid;grid-template-columns:minmax(0,42fr) minmax(0,58fr);grid-template-rows:auto auto auto;
+ align-content:safe center;align-items:start;gap:clamp(12px,2.4vh,24px);
+ padding:clamp(16px,5vw,76px);overflow:auto;overscroll-behavior:contain;
+}
+.prologue-scene .conversation-scene{position:fixed;inset:0;pointer-events:none}
+.prologue-scene .conversation-character{grid-column:1;grid-row:1;text-align:left;align-items:flex-start;align-self:start;padding:0;gap:10px;justify-self:start}
+.prologue-scene .conversation-character h2{font:clamp(23px,3.8vw,48px)/1.15 Georgia,serif;letter-spacing:.5px;color:#e5dfd0;overflow-wrap:normal}
+.prologue-scene .conversation-character p{color:#c8c0af;font-size:15px;margin:0}
+.prologue-mark{font:clamp(36px,6vh,72px)/1 Georgia,serif;color:#b8aa91;text-shadow:0 0 25px #d4c19733}
+.prologue-scene .conversation-subtitle{grid-column:1/-1;grid-row:2;text-align:left;justify-self:stretch;width:100%;max-width:1000px;margin:0 auto;max-height:none;overflow:visible;line-height:1.55;font-size:clamp(16px,1.8vw,23px)}
+.prologue-scene .conversation-menu{grid-column:2;grid-row:1;max-height:none;min-width:0;align-self:start;overflow:visible}
+.prologue-scene .conversation-options{overflow:visible;flex:none;padding:4px 0}
+#modal.conversation-modal .prologue-scene .conversation-option{width:100%;min-width:0;justify-content:flex-start;white-space:normal;overflow-wrap:break-word;min-height:44px}
+.prologue-scene .conversation-option span{min-width:0;flex:1}
+.prologue-kit{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px;font-size:13px;color:#e3ddcf;padding:10px;background:#0d141bbd;overflow-wrap:anywhere}
+.prologue-kit small{grid-column:1/-1;color:#c5b596;letter-spacing:1px;font-size:10px}
+.prologue-scene .conversation-footer{grid-column:1/-1;grid-row:3;flex-wrap:wrap}
+@media(max-width:700px){#modal.conversation-modal #dialog-content>.prologue-scene{grid-template-columns:minmax(0,1fr);grid-template-rows:auto auto auto auto;align-content:start;padding:16px;gap:12px}.prologue-scene .conversation-character{grid-column:1;grid-row:1;display:block}.prologue-scene .conversation-character small{display:block}.prologue-scene .conversation-character h2{margin:8px 0}.prologue-mark{display:none}.prologue-scene .conversation-character p{margin:4px 0}.prologue-scene .conversation-subtitle{grid-column:1;grid-row:2;padding:10px 12px}.prologue-scene .conversation-menu{grid-column:1;grid-row:3;padding-left:8px}.prologue-scene .conversation-footer{grid-column:1;grid-row:4;justify-content:space-between}.prologue-scene .conversation-footer>span{display:inline}}
+@media(max-height:500px){#modal.conversation-modal #dialog-content>.prologue-scene{align-content:start;padding:16px}.prologue-mark{display:none}}

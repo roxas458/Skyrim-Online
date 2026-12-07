@@ -1,4 +1,6 @@
 import {sites,site} from "./locations.js";
+import {atlasPoint} from "./data/atlas-coordinates.js";
+import {routeSample,journeyFraction} from "./route-geometry.js";
 export const cities = [
   {
     id: "whiterun",
@@ -153,8 +155,9 @@ export const cities = [
     line: "Вырезал новую шестерню для мельницы Маркарта. Поможешь закончить ремонт?",
     rumor: "В кедровой роще впервые за десять зим заметили белого оленя.",
   },
-];
-export const city = (id) => cities.find((c) => c.id === id);
+].map(p=>({...p,...atlasPoint(p.id,p.x,p.y)}));
+const citiesById=new Map(cities.map(c=>[c.id,c]));
+export const city = id=>citiesById.get(id);
 export const races = [
   ["Норд", "Северный шаг", "Скорость ходьбы на 20% выше."],
   ["Имперец", "Звон монет", "Ещё 5 септимов за доставку."],
@@ -267,6 +270,7 @@ export function reputationTitle(score) {
 
 /* Capital anchors are visually estimated on the terrain, not surveyed. */
 export const mapSource = "https://skyrimmap.com/downloads/skyrim-map-3584.jpg";
+export const mapSourceHD = "https://skyrimmap.com/downloads/skyrim-map-full.jpg";
 export const mapAspect = 7168 / 5888;
 export function validPoint(p) {
   return !!p && Number.isFinite(p.x) && Number.isFinite(p.y) &&
@@ -282,11 +286,13 @@ export function worldPosition(h, now) {
   if (!j) return origin;
   const from=validPoint(j.from)?j.from:origin, to=validPoint(j.target)?j.target:location(j.to);
   if (!to) return origin;
-  const f=Math.max(0,Math.min(1,(now-j.start)/Math.max(1,j.end-j.start)));
+  const f=journeyFraction(j,now);
+  if(Array.isArray(j.path)&&j.path.length>=2&&j.path.every(validPoint))return routeSample(j.path,f).position;
   return {x:from.x+(to.x-from.x)*f,y:from.y+(to.y-from.y)*f};
 }
-export function nearbyCity(p) {return cities.find(c=>distance(c,p)<=0.75)||null;}
-export const WALK_SPEED=0.10;
+function nearestAnchor(point){if(!point||!Number.isFinite(point.x)||!Number.isFinite(point.y))return null;let best=null,min=.75;for(const p of [...cities,...sites]){const d=distance(p,point);if(d<=min&&(!best||d<min)){min=d;best=p;}}return best;}
+export function nearbyCity(p){const at=nearestAnchor(p);return at&&citiesById.has(at.id)?at:null;}
+export const WALK_SPEED=0.05;
 export const SPRINT_MULTIPLIER=1.5;
 export function walkingSeconds(from,to,race) {
  return Math.max(1,Math.ceil(distance(from,to)/(WALK_SPEED*([0,3,9].includes(race)?1.2:1))));
@@ -304,11 +310,8 @@ export function tradeQuote(g,place,now,hero) {
 }
 
 export const location=id=>city(id)||site(id);
-export function nearbySite(point){
- if(nearbyCity(point))return null;
- return sites.filter(p=>distance(p,point)<=0.75).sort((a,b)=>distance(a,point)-distance(b,point))[0]||null;
-}
-export const nearbyLocation=p=>nearbyCity(p)||nearbySite(p);
+export function nearbySite(point){const at=nearestAnchor(point);return at&&!citiesById.has(at.id)?at:null;}
+export const nearbyLocation=nearestAnchor;
 export function currentLocation(hero){
  return hero&&!hero.journey?nearbyLocation(basePosition(hero)):null;
 }
