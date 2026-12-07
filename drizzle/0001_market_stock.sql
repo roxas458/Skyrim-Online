@@ -1,0 +1,5 @@
+CREATE TABLE IF NOT EXISTS market_stock (
+ place TEXT NOT NULL, shop TEXT NOT NULL, item TEXT NOT NULL,
+ day INTEGER NOT NULL, delta INTEGER NOT NULL DEFAULT 0,
+ PRIMARY KEY (place, shop, item)
+);
