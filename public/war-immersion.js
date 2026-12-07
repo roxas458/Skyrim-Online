@@ -7,6 +7,7 @@ import {commanderResidents} from "./data/npcs/commanders.js";
 import {npcById} from "./npcs.js";
 import {npcMotion} from "./npc-movement.js";
 import {interactionState} from "./proximity.js";
+import {dragonbornRumour} from "./dragonborn-lore.js";
 const officer=(id,side,name,title,values,service,peace)=>Object.freeze({id,side,name,title,values,service,peace});
 export const commanders=Object.freeze([
  officer("tullius","legion","Генерал Туллий","Командующий легионом","Империя объединяет земли, которые слишком долго спорили друг с другом. Я хочу, чтобы у людей снова появилось общее будущее.","Служба означает ответственность перед жителями. Начни с присяги и изучи хронику владений.","Теперь важнее восстановить доверие, чем вести прежние споры."),
@@ -16,7 +17,7 @@ export const commanders=Object.freeze([
 ]);
 export const commanderById=id=>commanders.find(c=>c.id===id)||null;
 export const commandersFor=side=>commanders.filter(c=>c.side===side);
-export const audienceTopics=Object.freeze({values:"За что выступает ваша сторона?",service:"Что означает служба?",campaign:"Что дальше в моей кампании?",peace:"Что ждёт Скайрим после войны?"});
+export const audienceTopics=Object.freeze({values:"За что выступает ваша сторона?",service:"Что означает служба?",campaign:"Что дальше в моей кампании?",peace:"Что ждёт Скайрим после войны?",dragonborn:"Что известно о Драконорождённом?"});
 export function audienceReason(hero,id,topic,now,source="desk"){
  const c=commanderById(id);
  if(!c||!Object.hasOwn(audienceTopics,topic))return "Тема или собеседник не найдены.";
@@ -29,6 +30,7 @@ export function audienceReply(hero,state,id,topic,now,source="desk"){
  const reason=audienceReason(hero,id,topic,now,source);if(reason)return null;
  const c=commanderById(id),r=campaignRecord(hero);
  let line=c[topic];
+ if(topic==="dragonborn")line=dragonbornRumour(npcById(commanderResidents[id].npcId),commanderResidents[id].place,now);
  if(topic==="campaign"){
   if(state.phase==="reconstruction")line=c.peace;
   else if(r.side!==c.side)line=r.side==="neutral"?"Если хочешь присоединиться, сначала поговори с представителем здесь, в штабе.":"Ты уже служишь другой стороне. Твою принадлежность я менять не стану.";

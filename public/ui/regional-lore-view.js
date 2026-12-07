@@ -1,5 +1,6 @@
 import {regionalLore,regionalById,cultureLore} from "../data/regional-lore.js";
 import {worldCanon,dragonbornBookId,helgenNoteId} from "../data/world-canon.js";
+import {legendJournal} from "./dragonborn-reports-view.js";
 import {readingProgress,loreById,canRead} from "../books.js";
 import {storyQuests,storyRecord} from "../story-quests.js";
 import {npcById} from "../npcs.js";
@@ -7,7 +8,7 @@ import {city,location} from "../world.js";
 const holdFor=n=>city(n?.place)?n.place:location(n?.place)?.hold;
 export function loreAtlas(h,now,esc,btn){
  const completed=regionalLore.filter(p=>readingProgress(h,p.book)===loreById(p.book).pages.length).length;
- return '<section class="regional-lore"><header><small>ХРОНИКИ ТАМРИЭЛЯ</small><h3>История и культура</h3><p>Авторские записи для браузерной RPG. Региональные хроники прочитаны: '+completed+' / '+regionalLore.length+'</p></header>'+canonMarkup(h,now,esc,btn)+'<div class="regional-lore-grid">'+regionalLore.map(p=>'<article><small>ВЛАДЕНИЕ</small><h4>'+esc(p.name)+'</h4><p>'+esc(p.theme)+'</p><small>'+readingProgress(h,p.book)+' / '+loreById(p.book).pages.length+' стр.</small>'+btn("Хроника","lore-region:"+p.id)+'</article>').join("")+'</div><h3>Народы Тамриэля</h3><p class="subtle">Историко-культурные заметки не меняют способности героя и не описывают характер каждого представителя народа.</p><div class="regional-lore-grid">'+cultureLore.map(p=>'<article><h4>'+esc(p.name)+'</h4><small>'+esc(p.region)+'</small><p>'+esc(p.description)+'</p></article>').join("")+'</div>'+btn("Библиотека","lore-library")+'</section>';
+ return '<section class="regional-lore"><header><small>ХРОНИКИ ТАМРИЭЛЯ</small><h3>История и культура</h3><p>Авторские записи для браузерной RPG. Региональные хроники прочитаны: '+completed+' / '+regionalLore.length+'</p></header>'+canonMarkup(h,now,esc,btn)+legendJournal(h,esc)+'<div class="regional-lore-grid">'+regionalLore.map(p=>'<article><small>ВЛАДЕНИЕ</small><h4>'+esc(p.name)+'</h4><p>'+esc(p.theme)+'</p><small>'+readingProgress(h,p.book)+' / '+loreById(p.book).pages.length+' стр.</small>'+btn("Хроника","lore-region:"+p.id)+'</article>').join("")+'</div><h3>Народы Тамриэля</h3><p class="subtle">Историко-культурные заметки не меняют способности героя и не описывают характер каждого представителя народа.</p><div class="regional-lore-grid">'+cultureLore.map(p=>'<article><h4>'+esc(p.name)+'</h4><small>'+esc(p.region)+'</small><p>'+esc(p.description)+'</p></article>').join("")+'</div>'+btn("Библиотека","lore-library")+'</section>';
 }
 export function regionLoreMarkup(h,id,now,esc,btn){
  const p=regionalById(id);if(!p)return "";

@@ -34,6 +34,6 @@ test("Dragonborn topic uses ordinary server-validated NPC conversation and persi
  h.position={...m.position};h.place=m.place;h.interior=m.interior?{building:m.interior.building,position:{...m.interior.position}}:null;
  act(h,{type:"npc-dialogue",npc:n.id,choice:"dragonborn"},t);
  assert.equal(memoryFor(h,n.id).dialogue.node,"dragonborn");
- assert.equal(dialogueView(h,n,t).line,dragonbornRumour(n,m.place));
+ assert.equal(dialogueView(h,n,t).line,dragonbornRumour(n,m.place,t));
  assert.throws(()=>act(h,{type:"npc-dialogue",npc:"riften-inn",choice:"dragonborn"},t));
 });

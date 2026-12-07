@@ -57,7 +57,7 @@ export function dialogueView(hero,npc,now=Date.now()){
   case "friend":{const friend=friendFor(npc.id);line=friend?"Мой давний друг — "+friend.name+". Иногда встречаемся после работы.":"В поселении много знакомых лиц.";break;}
   case "news":{const place=npcMotion(npc,now).place;news=place?eventAt(place,now):null;line=news?news.news:"Пока всё спокойно. У каждого свои повседневные заботы.";break;}
   case "rumours":{const place=npcMotion(npc,now).place;rumour=place?rumoursAt(place,now)[0]||null:null;line=rumour?rumourText(rumour,now):"Пока не слышал свежих вестей от прибывших путников. Спроси позже, когда придут новые обозы.";break;}
-  case "dragonborn":line=dragonbornRumour(npc,npcMotion(npc,now).place)||"Мне неизвестны подробности.";break;
+  case "dragonborn":line=dragonbornRumour(npc,npcMotion(npc,now).place,now)||"Мне неизвестны подробности.";break;
   case "recognition":line=m.task==="done"?"Конечно. Помню, как ты помог с припасами, "+hero.name+".":m.task==="active"?"Помню нашу договорённость о припасах. Рад видеть тебя снова.":m.trust>=5?"Мы уже хорошо знакомы, "+hero.name+". "+p.patient:"Да, мы уже встречались. "+p.patient;break;
   case "interests":line=lifeProfile(npc).interests.map(id=>interests[id].line).join(" ");break;
   case "plans":line="У меня есть одна цель: "+lifeProfile(npc).goal.toLowerCase()+". Надеюсь, однажды получится.";break;
