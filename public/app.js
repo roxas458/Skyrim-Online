@@ -208,7 +208,7 @@ const enemyMap=createEnemyMap({layer:$("#enemy-layer"),data:()=>state.enemyPopul
 const roadEncounterMap=createRoadEncounterMap({layer:$("#road-encounter-layer"),hero:h,now,shared:()=>state.roadEncounters||[],visible:()=>!titleOpen&&page==="atlas"});
 const npcMap=createNpcMap({layer:$("#npc-layer"),terrain:$("#terrain"),now,enabled:()=>preferences.npcMarkers,speaker:encounterHud.speaker});
 const caravanMap=createCaravanMap({layer:$("#caravan-layer"),now,enabled:()=>preferences.caravanMarkers});
-const interiorView=createInteriorView({root:$("#interior-world"),pins:$("#building-layer"),terrain:$("#terrain"),hero:h,visitors:()=>state.visitors,enemyData:()=>state.enemyPopulation,partyIds:()=>state.coop?.party?.members.map(m=>m.id)||[],now,esc,visible:()=>!titleOpen&&page==="atlas",selected:()=>selected,walk:point=>run(()=>action("interior-walk",{point})),speaker:encounterHud.speaker});
+const interiorView=createInteriorView({root:$("#interior-world"),pins:$("#building-layer"),terrain:$("#terrain"),hero:h,visitors:()=>state.visitors,enemyData:()=>state.enemyPopulation,warState:()=>state.civilWar,partyIds:()=>state.coop?.party?.members.map(m=>m.id)||[],now,esc,visible:()=>!titleOpen&&page==="atlas",selected:()=>selected,walk:point=>run(()=>action("interior-walk",{point})),speaker:encounterHud.speaker});
 const {renderMap,directoryBody}=createMapView({$,h,now,getSelected:()=>selected,getState:()=>state,esc,btn,note,atCity,syncLocationPanel,tick,onPins:()=>syncAtlasDetail()});
 function syncLocationPanel(){
  $("#location").hidden=!locationOpen;

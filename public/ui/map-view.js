@@ -1,5 +1,8 @@
 import {localProfile} from "../location-development.js";
 import {holdControl} from "../civil-war.js";
+import {actingCourt} from "../war-campaign.js";
+import {warPlace} from "../war-presence.js";
+import {presencePanel} from "./war-presence-view.js";
 import {warHoldMarkup} from "./civil-war-view.js";
 import {buildingsAt} from "../interiors.js";
 import {atlasMatches} from "../atlas-detail.js";
@@ -44,7 +47,7 @@ function renderMap() {
         "</button>"
       );
     })
-    .join("") + sitePins(hero);
+    .join("") + sitePins(hero,state.civilWar);
   if(pinsMarkup!==previousPins){$("#pins").innerHTML=pinsMarkup;previousPins=pinsMarkup;onPins();}
   const panel=$("#location"),oldScroll=selected===previousSelection?panel.scrollTop:0,oldFocus=panel.contains(document.activeElement)?document.activeElement?.dataset.do:null;
   const current = atCity(hero)?.id === c.id,
@@ -71,7 +74,7 @@ function renderMap() {
     esc(c.desc) +
     '</p><div class="metalrule"></div><div class="datarow"><span>Владение</span><b>' +
     esc(c.hold.replace("Владение ", "")) +
-    '</b></div><div class="datarow"><span>Ярл</span><b>' + esc(courts[c.id].jarl) + '</b></div><div class="datarow"><span>' +
+    '</b></div><div class="datarow"><span>Ярл</span><b>' + esc(actingCourt(state.civilWar,c.id).jarl) + '</b></div><div class="datarow"><span>' +
     (hero && !current ? "Время пути" : "Житель города") +
     "</span><b>" +
     (hero && !current
@@ -88,6 +91,7 @@ function renderMap() {
     "</button></div>";
   if(psite){renderSitePanel(psite,hero);if(localProfile(psite.id))$("#location .locbody").insertAdjacentHTML("beforeend",'<div class="dlg-actions">'+btn("Сведения о месте","site-info:"+psite.id)+(buildingsAt(psite.id).length?btn("Помещения","buildings:"+psite.id):"")+'</div>');}
   if(state.civilWar?.holds?.[c.id])$("#location .locbody").insertAdjacentHTML("beforeend",warHoldMarkup(state.civilWar,c.id,esc,btn));
+  if(warPlace(state.civilWar,selected))$("#location .locbody").insertAdjacentHTML("beforeend",presencePanel(state.civilWar,selected,esc,btn));
   const population=npcsAt(selected).length;
   if(population)$("#location .locbody").insertAdjacentHTML("beforeend",'<div class="dlg-actions">'+btn("Жители на карте · "+population,"npc-focus:"+selected,"outline","profile")+btn("Жизнь поселения","settlement:"+selected)+btn("Здания","buildings:"+selected)+(city(selected)?btn("История владения","lore-region:"+selected):"")+"</div>");
   $("#location").insertAdjacentHTML("afterbegin",'<button class="panel-close" data-do="close-location" aria-label="Закрыть сведения">×</button>');
@@ -109,13 +113,13 @@ function renderMap() {
     note("У походного костра", "Путешественники и разговоры", "chat", "chat");
   tick();
 }
-function sitePins(hero){
+function sitePins(hero,war){
  const selected=getSelected();
  const filter=$("#site-filter").value,hold=$("#hold-filter").value;
  const matches=new Set(atlasMatches("",filter,hold,hero?.discovered||[],hero?.visited||[]).map(p=>p.id));
  return sites.filter(p=>p.id===selected||matches.has(p.id)).map(p=>{
- const known=(hero?.discovered||[]).includes(p.id);
- return '<button class="site-pin '+p.type+(known?' known':'')+(selected===p.id?' active':'')+'" style="left:'+p.x+'%;top:'+p.y+'%" data-city="'+p.id+'" aria-label="'+esc(p.name)+'" title="'+esc(p.name)+'"><i aria-hidden="true">'+siteTypes[p.type].symbol+'</i><span>'+esc(p.name)+'</span></button>';
+ const known=(hero?.discovered||[]).includes(p.id),presence=warPlace(war,p.id);
+ return '<button class="site-pin '+p.type+(presence?' war-site war-'+presence.side:'')+(known?' known':'')+(selected===p.id?' active':'')+'" style="left:'+p.x+'%;top:'+p.y+'%" data-city="'+p.id+'" aria-label="'+esc(p.name)+'" title="'+esc(p.name)+'"><i aria-hidden="true">'+siteTypes[p.type].symbol+'</i><span>'+esc(p.name)+'</span></button>';
  }).join("");
 }
 function renderSitePanel(p,hero){
