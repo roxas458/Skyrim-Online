@@ -561,3 +561,9 @@ Tab и экранная кнопка открывают четырёхнапра
 - 36 вручную описанных оригинальных взрослых NPC в девяти хозяйствах второй волны атласа. 579 NPC всего, 468 генерируемых/авторских слотов, 117 домохозяйств. По восемь жителей в каждом из этих хозяйств.
 - Имена в традициях нордов, имперцев, бретонцев, данмеров, орков и аргониан, индивидуальные биографии, профессии, цели и просьбы. Имена не объявляются каноническими. Старые ID, имена и поручения сохранены.
 - Новые персональные поручения используют существующие серверные проверки близости, знакомства, наличия предметов и одноразовой награды. Обновлены проверки атласа и демографии, которые устарели после 0.43.4.
+
+## 0.43.6 — Dynamic NPC Conversations
+- Independent NPC exchanges derived from the shared world clock, actual settlement, room and proximity. Four alternating turns, six real seconds per turn, at most four simultaneous disjoint pairs per settlement in a 30-second slot. No new server timers, no observer-dependent pair selection.
+- Original lines about professions, personal biographies, interests, goals, cultural traditions of all ten playable races, family/friends, weather, local history, current events and delivered rumours. Personality influences responses. NPCs do not pretend to know events not yet delivered.
+- Existing subtitles, optional local TTS and speaker markers follow the current world-clock turn. Late arrivals hear the current turn; departure or room changes cancel listening. Heard lines are recorded once per session in a bounded log. Greetings and solo remarks remain separate. Existing NPC IDs and save formats remain unchanged.
+- This is deterministic dialogue scheduling, not AI-generated text, voiced recordings or NPC path changes; NPCs converse when naturally in proximity.

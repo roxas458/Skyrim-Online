@@ -1,7 +1,7 @@
 name: Validate game
 on:
   push:
-    branches: ['validation/0.43.4-location-development', 'validation/0.43.5-location-population']
+    branches: ['validation/0.43.4-location-development', 'validation/0.43.5-location-population', 'validation/0.43.6-dynamic-conversations']
   pull_request:
     branches: [main]
   workflow_dispatch:
