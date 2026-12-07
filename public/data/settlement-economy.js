@@ -1,0 +1,20 @@
+export const economyProfiles={
+ whiterun:["Земледелие и торговля","food","materials"],
+ solitude:["Порт и торговые склады","materials","ingredients"],
+ markarth:["Горное дело и ремесло","materials","food"],
+ morthal:["Травничество","ingredients","food"],
+ dawnstar:["Рудники и кузницы","materials","food"],
+ winterhold:["Магические исследования","potions","food"],
+ windhelm:["Ремесло и торговля","equipment","food"],
+ riften:["Рыболовство и торговля","food","materials"],
+ falkreath:["Лесное хозяйство","materials","potions"],
+ riverwood:["Лесопилка","materials","food"],
+ rorikstead:["Фермерские хозяйства","food","materials"],
+ ivarstead:["Земледелие и путники","food","ingredients"],
+ dragonbridge:["Лесное хозяйство","materials","food"],
+ karthwasten:["Добыча руды","materials","food"],
+ shorsstone:["Шахтёрское поселение","materials","food"],
+ darkwater:["Рудники у реки","materials","food"],
+ kynesgrove:["Лесное хозяйство","ingredients","materials"],
+ stonehills:["Добыча руды","materials","food"]
+};
