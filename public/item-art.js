@@ -40,6 +40,8 @@ export function itemArt(id){
    ring:'<ellipse cx="175" cy="177" rx="67" ry="48" stroke="COLOR" stroke-width="19" fill="none"/><path d="m151 117 24-28 25 28-25 24Z" fill="COLOR" stroke="#e0e1d4" stroke-width="3"/>',
    gem:'<path d="m175 78 78 53-19 99-59 40-59-40-19-99Z" fill="COLOR" stroke="#4c5158" stroke-width="3"/><path d="m175 78 0 192M97 131 175 166 253 131" stroke="#e6e9e9" stroke-opacity=".65" fill="none" stroke-width="3"/>',
    potion:'<path d="M151 62H199V116Q258 158 251 222Q245 264 175 264Q105 264 99 222Q92 158 151 116Z" fill="url(#glass)" stroke="#b1b9be" stroke-width="4"/><path d="M110 183Q175 166 240 183L237 222Q230 251 175 251Q120 251 113 222Z" fill="COLOR"/><rect x="144" y="48" width="62" height="38" rx="5" fill="#967b57"/>',
+   vessel:'<path d="M105 88H245L231 185Q225 221 175 221Q125 221 119 185Z" fill="COLOR" stroke="#514b43" stroke-width="4"/><path d="M175 221V252M122 260H228" stroke="COLOR" stroke-width="15" stroke-linecap="round"/>',
+   quill:'<path d="M111 267Q154 141 251 58Q252 129 199 180L160 193Z" fill="COLOR" stroke="#6b6258" stroke-width="3"/><path d="M111 267L234 81" stroke="#685b4a" stroke-width="4"/>',
    produce:'<ellipse cx="175" cy="180" rx="75" ry="66" fill="COLOR" stroke="#555d40" stroke-width="4"/><path d="M175 124Q145 72 117 99Q144 139 175 124Q199 75 235 97Q211 136 175 124Z" fill="#708855"/>',
    food:'<ellipse cx="175" cy="218" rx="109" ry="37" fill="#6a6255" stroke="#b0a694" stroke-width="4"/><ellipse cx="175" cy="191" rx="79" ry="40" fill="COLOR" stroke="#65503d" stroke-width="3"/><path d="M116 185Q174 160 228 184" fill="none" stroke="#dfc5a1" stroke-width="5" stroke-opacity=".7"/>'
   };
