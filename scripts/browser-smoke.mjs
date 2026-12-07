@@ -133,7 +133,8 @@ try{
   await trade.locator('[data-do="trade-category:sell:all"]').tap();
   assert.ok(await trade.locator(".trade-count").isVisible());assert.match(await trade.locator(".trade-count").textContent(),/Продать/);
  }
- await touch.locator('#modal.trade-modal [data-do="close"]').tap();
+ await touch.locator('#modal.trade-modal .trade-footer [data-do="close"]').tap();
+ assert.equal(await touch.locator("#modal").isVisible(),false);
  assert.deepEqual(mobileErrors,[]);
  await mobile.close();
  console.log("Mobile browser smoke passed: touch onboarding, map controls, all primary sections, pane navigation and 3 viewport sizes.");
