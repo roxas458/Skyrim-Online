@@ -7,6 +7,7 @@ import {availableCount} from "../settlements.js";
 import {residentPortrait} from "./population-view.js";
 import {provinceDialogue} from "../provinces.js";
 import {provinceHold} from "../civil-war.js";
+import {factionPresence} from "../war-immersion.js";
 import {city} from "../world.js";
 import {counselLabels} from "../dialogue-context.js";
 const choice=(label,action,esc,locked=null)=>'<button type="button" class="conversation-option"'+(locked?' disabled aria-disabled="true"':' data-do="'+esc(action)+'"')+'><i aria-hidden="true">◇</i><span>'+esc(label)+(locked?'<small>'+esc(locked)+'</small>':"")+'</span></button>';
@@ -19,7 +20,7 @@ export function conversationMarkup(hero,npc,motion,now,esc,mode="main",war=null)
   for(const [topic,label] of Object.entries(topics))add(label,"npc-talk:"+id+":"+topic);
   add("Вернуться к основным темам","npc:"+id);
  }else if(mode==="province"){
-  line=provinceDialogue(war,npc,motion)||"Пока у меня нет свежих вестей.";
+  line=provinceDialogue(war,npc,motion,hero)||"Пока у меня нет свежих вестей.";
   add("Местные дела","civil-war-local:"+motion.place);add("Вернуться к темам разговора","npc:"+id);
  }else{
   if(v.state.node==="root")line=campaignReply(hero,npc)||sideRecollection(hero,id)?.line||line;
@@ -40,8 +41,9 @@ export function conversationMarkup(hero,npc,motion,now,esc,mode="main",war=null)
   add("Другие вопросы","npc-quick-view:"+id);
   add("Поручения и сведения о жителе","npc-details:"+id);
  }
+ const faction=npc.role==="guard"&&!motion.travelling?factionPresence(war,motion.place):null;
  const notice=v.state.node==="counsel"?"Порог красноречия: "+v.context.threshold:v.state.node==="counsel-result"&&v.state.counsel[v.state.subject]?"Совет записан в журнал: "+counselLabels[v.state.subject]:"";
- return '<section class="immersive-conversation" data-conversation="'+esc(id)+'" aria-label="Разговор с '+esc(npc.name)+'">'+(scene?'<div class="conversation-scene" style="--conversation-scene:url(/art/'+esc(scene)+'.webp)" aria-hidden="true"></div>':"")+'<div class="conversation-character"><div class="conversation-portrait">'+residentPortrait(npc,esc,true)+'</div><small>'+esc(roles[npc.role].name)+'</small><h2>'+esc(npc.name)+'</h2></div><div class="conversation-menu"><div class="conversation-menu-label">ТЕМЫ РАЗГОВОРА</div><div class="conversation-options" role="group" aria-label="Варианты ответа">'+choices.join("")+'</div>'+(notice?'<p class="conversation-hint">'+esc(notice)+'</p>':"")+'</div><div class="conversation-subtitle" role="status" aria-live="polite"><span>'+esc(npc.name)+':</span> '+esc(line)+'</div><footer class="conversation-footer"><span>↑ ↓ · Выбрать　 Enter · Ответить</span><button type="button" data-do="close"><kbd>Tab / Esc</kbd> Выйти</button></footer></section>';
+ return '<section class="immersive-conversation" data-conversation="'+esc(id)+'" aria-label="Разговор с '+esc(npc.name)+'">'+(scene?'<div class="conversation-scene" style="--conversation-scene:url(/art/'+esc(scene)+'.webp)" aria-hidden="true"></div>':"")+'<div class="conversation-character"><div class="conversation-portrait">'+residentPortrait(npc,esc,true)+'</div><small>'+esc(roles[npc.role].name+(faction?" · "+faction.label:""))+'</small><h2>'+esc(npc.name)+'</h2></div><div class="conversation-menu"><div class="conversation-menu-label">ТЕМЫ РАЗГОВОРА</div><div class="conversation-options" role="group" aria-label="Варианты ответа">'+choices.join("")+'</div>'+(notice?'<p class="conversation-hint">'+esc(notice)+'</p>':"")+'</div><div class="conversation-subtitle" role="status" aria-live="polite"><span>'+esc(npc.name)+':</span> '+esc(line)+'</div><footer class="conversation-footer"><span>↑ ↓ · Выбрать　 Enter · Ответить</span><button type="button" data-do="close"><kbd>Tab / Esc</kbd> Выйти</button></footer></section>';
 }
 export function conversationMove(items,current,key){
  if(!items.length)return -1;

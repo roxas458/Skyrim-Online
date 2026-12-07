@@ -2,6 +2,7 @@ import {city,location} from "./world.js";
 import {provinceHold,holdControl,WAR_SIDES} from "./civil-war.js";
 import {communityPlaces} from "./community-economy.js";
 import {actingCourt} from "./war-campaign.js";
+import {civicVoice} from "./war-immersion.js";
 const clamp=(n,min,max)=>Math.max(min,Math.min(max,n));
 // Original fictional administrative contacts, independent of persistent resident IDs.
 const names={
@@ -19,12 +20,13 @@ export function provinceCondition(state,place){
  return {hold,control,stability:h.stability,status,title,text,changed,jarl:actingCourt(state,hold)?.jarl,prosperityDelta,treasuryDelta,contacts:[{id:hold+":legion",name:contact[0],side:"legion"},{id:hold+":stormcloaks",name:contact[1],side:"stormcloaks"}]};
 }
 export function provinceSettlements(hold){return communityPlaces.filter(id=>provinceHold(id)===hold).map(id=>({id,name:location(id).name}));}
-export function provinceDialogue(state,npc,motion){
+export function provinceDialogue(state,npc,motion,hero){
  if(!npc||motion?.travelling)return null;
  const p=provinceCondition(state,motion?.place||npc.place);if(!p)return null;
  const role=npc.role,official=["jarl","steward","guard","thane"].includes(role),trade=["merchant","inn","farmer","miner","worker","smith","baker","tailor","carpenter"].includes(role);
  if(p.status==="hardship")return official?"В казне сейчас мало средств. Община принимает помощь для хозяйств.":trade?"Запасов хватает не на всё. Будем благодарны за продукты и материалы.":"Сейчас людям важнее помощь соседей, чем спор о власти.";
  if(p.status==="recovery")return trade?"Работа постепенно возвращается в привычное русло. Материалы для ремонта пригодятся.":"Кампания завершилась, теперь надо заняться восстановлением.";
+ if(hero){const voice=civicVoice(state,npc,motion,hero);if(voice&&p.status!=="transition")return voice;}
  if(p.status==="transition")return official?"Записи о принадлежности владения изменились. Мы продолжаем принимать обращения жителей.":"О переменах много говорят у очага. Надеюсь, местные дела не будут забыты.";
  if(p.control==="neutral")return "Пока наше владение сохраняет нейтралитет. Я больше всего надеюсь на спокойную жизнь.";
  return official?"Сейчас владение находится под влиянием стороны «"+WAR_SIDES[p.control].name+"». Местные дела остаются нашей обязанностью.":trade?"Хозяйство работает. Вести кампании можно узнать у местных представителей.":"У нас обсуждают новости других владений, но повседневные дела продолжаются.";

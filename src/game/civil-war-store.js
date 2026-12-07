@@ -1,5 +1,6 @@
 import {readCivilWar} from "./civil-war-state.js";
 import {campaignReason,completeCampaignChapter} from "../../public/war-campaign.js";
+import {audienceReason,audienceReply} from "../../public/war-immersion.js";
 export {readCivilWar} from "./civil-war-state.js";
 import {warSide,warRecord,warMissionReason,WAR_MISSIONS,applyWarInfluence,warTotals} from "../../public/civil-war.js";
 import {advanceHeroClock} from "./hero-clock.js";
@@ -13,6 +14,7 @@ export async function civilWarSnapshot(db,now){
 }
 export async function civilWarAction(db,row,a,now){
  if(a.type==="chapter")return chapterAction(db,row,a,now);
+ if(a.type==="audience"){const h=JSON.parse(row.state);advanceHeroClock(h,now);const reason=audienceReason(h,a.officer,a.topic,now);check(!reason,reason,409);const {state}=await readCivilWar(db,now);return audienceReply(h,state,a.officer,a.topic,now);}
  check(a.type==="mission"&&typeof a.hold==="string"&&typeof a.mission==="string"&&Object.hasOwn(WAR_MISSIONS,a.mission),"Неизвестное поручение.",409);
  const {revision,state}=await readCivilWar(db,now),h=JSON.parse(row.state),place=a.place===undefined?a.hold:a.place;
  check(typeof place==="string","Поселение не найдено.",409);
