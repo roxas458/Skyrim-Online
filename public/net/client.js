@@ -1,3 +1,4 @@
+import {SNAPSHOT_PROTOCOL,createSnapshotDecoder,validSnapshot} from "./snapshot-protocol.js";
 export async function request(path, data) {
   let res;
   const signal=AbortSignal.timeout(data?45000:65000);
@@ -56,17 +57,18 @@ function connect() {
     socket.onmessage = null;
     socket.close();
   }
+  const decoder=createSnapshotDecoder();
   const ws = new WebSocket(
     (window.location.protocol === "https:" ? "wss:" : "ws:") +
       "//" +
       window.location.host +
-      "/api/live",
+      "/api/live?snapshot="+SNAPSHOT_PROTOCOL,
   );
   socket = ws;lastPacket=Date.now();
   ws.onmessage = (e) => {
     if (socket === ws) {
       try {
-        const next=JSON.parse(e.data);if(!Number.isFinite(next?.now)||!Array.isArray(next.visitors)||!Array.isArray(next.chat))return;
+        const next=decoder.decode(JSON.parse(e.data));if(!validSnapshot(next))throw Error("Invalid world snapshot");
         apply(next);lastPacket=Date.now();failures=0;
       } catch(e) {console.warn("World snapshot could not be applied",e.message);ws.close();}
     }
@@ -74,12 +76,12 @@ function connect() {
   ws.onclose = () => {
     if(socket!==ws)return;
     onOffline();
-    failures++;retry=setTimeout(()=>{if(socket===ws)connect();},Math.min(30000,2000*2**Math.min(4,failures)));
+    failures++;const delay=Math.min(30000,1000*2**Math.min(5,failures));retry=setTimeout(()=>{if(socket===ws)connect();},Math.round(delay*(.8+Math.random()*.2)));
   };
 }
 setInterval(() => {
   if(socket?.readyState===WebSocket.CONNECTING&&Date.now()-lastPacket>20000)socket.close();
-  else if (socket?.readyState === WebSocket.OPEN){if(Date.now()-lastPacket>20000)socket.close();else socket.send("sync");}
+  else if (socket?.readyState === WebSocket.OPEN){const age=Date.now()-lastPacket;if(age>20000)socket.close();else if(age>8000)socket.send("sync");}
 }, 12000);
 setInterval(() => {
   if ((!socket || socket.readyState !== WebSocket.OPEN)&&!refreshing){
@@ -88,5 +90,8 @@ setInterval(() => {
   }
 }, 5000);
 
+ function resume(){if(socket?.readyState===WebSocket.OPEN){socket.send("sync");}else if(socket?.readyState!==WebSocket.CONNECTING)connect();}
+ window.addEventListener("online",resume);
+ document.addEventListener("visibilitychange",()=>{if(!document.hidden)resume();});
  return {connect};
 }

@@ -67,3 +67,25 @@ test("Render HTTPS origin works behind local HTTP transport",{timeout:45000},asy
   const rejected=await fetch(base+"/api/register",{method:"POST",headers:{"content-type":"application/json",origin:"https://other.example"},body,signal:AbortSignal.timeout(10000)});assert.equal(rejected.status,403);
  }finally{await stop(server);await rm(dir,{recursive:true,force:true});}
 });
+
+test("negotiated live updates reconstruct two-player snapshots and remain isolated after logout",{timeout:45000},async()=>{
+ const {createSnapshotDecoder}=await import("../public/net/snapshot-protocol.js");
+ const dir=await mkdtemp(join(tmpdir(),"skyrim-delta-")),db=join(dir,"world.sqlite");let server,ws;
+ try{
+  server=await start(db);const base=server.base;
+  const a=(await call(base,"register","",{name:"Дельта",race:0,password:"delta-test-password-a"})).cookie;
+  const b=(await call(base,"register","",{name:"Путник",race:1,password:"delta-test-password-b"})).cookie;
+  const decoder=createSnapshotDecoder(),packets=[],snapshots=[];let failure;
+  ws=new WebSocket(base.replace("http:","ws:")+"/api/live?snapshot=delta1",{headers:{cookie:a,origin:base}});
+  ws.on("message",raw=>{try{const p=JSON.parse(raw.toString());packets.push(p);snapshots.push(decoder.decode(p));}catch(e){failure=e;}});
+  ws.on("error",e=>{failure=e;});
+  const wait=async fn=>{const end=Date.now()+10000;while(!fn()){if(failure)throw failure;if(Date.now()>end)throw Error("Live delta timeout");await new Promise(r=>setTimeout(r,25));}};
+  await wait(()=>snapshots.length>0);assert.equal(packets[0].kind,"full");assert.equal(snapshots[0].hero.name,"Дельта");assert.ok(snapshots[0].visitors.some(v=>v.name==="Путник"));
+  await wait(()=>packets.some(p=>p.kind==="delta"));
+  await call(base,"coop",a,{type:"party-create"});
+  await wait(()=>snapshots.at(-1)?.coop?.party);assert.equal(snapshots.at(-1).hero.name,"Дельта");
+  assert.equal((await socketSnapshot(base,b)).hero.name,"Путник");
+  await call(base,"logout",a,{});
+  await wait(()=>snapshots.at(-1)?.hero===null);assert.equal(packets.at(-1).kind,"full");assert.equal(snapshots.at(-1).coop,null);
+ }finally{ws?.terminate();await stop(server);await rm(dir,{recursive:true,force:true});}
+});

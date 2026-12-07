@@ -7,6 +7,7 @@ import { WebSocketServer, WebSocket } from "ws";
 import { openDB } from "./sqlite.js";
 import { api, snapshot } from "./api.js";
 import {advanceWorld} from "./game/world-simulation.js";
+import {SNAPSHOT_PROTOCOL,createSnapshotEncoder} from "../public/net/snapshot-protocol.js";
 const root = fileURLToPath(new URL("../", import.meta.url));
 const dbFile = process.env.GAME_DB || join(root, "data", "world.sqlite");
 mkdirSync(dirname(dbFile), { recursive: true });
@@ -35,7 +36,9 @@ async function notify(socket) {
   if (socket.readyState !== WebSocket.OPEN || socket.busy || socket.bufferedAmount>262144) return;
   socket.busy = true;
   try {
-    socket.send(JSON.stringify(await snapshot(socket.request, db)));
+    const world=await snapshot(socket.request, db);
+    if(socket.readyState!==WebSocket.OPEN||socket.bufferedAmount>262144)return;
+    socket.send(socket.encoder?socket.encoder.encode(world):JSON.stringify(world),error=>{if(error&&socket.readyState===WebSocket.OPEN)socket.close(1011);});
   } catch (e) {
     if(e.status!==409){console.error("World snapshot:",e.message);if(socket.readyState===WebSocket.OPEN)socket.close(1011);}
   } finally {
@@ -106,11 +109,15 @@ server.on("upgrade", (r, s, head) => {
   }
   socketServer.handleUpgrade(r, s, head, (ws) => {
     ws.request = asRequest(r);
+    ws.encoder=u.searchParams.get("snapshot")===SNAPSHOT_PROTOCOL?createSnapshotEncoder():null;
+    ws.lastSync=0;
     ws.alive=true;
     ws.on("pong",()=>{ws.alive=true;});
     ws.on("error", () => {});
     ws.on("message", (message) => {
-      if (message.toString() !== "sync") ws.close(1008);
+      if (message.toString() !== "sync"){ws.close(1008);return;}
+      // Coalesce explicit refreshes; periodic updates and action broadcasts remain authoritative.
+      const now=Date.now();if(now-ws.lastSync>=1000){ws.lastSync=now;notify(ws);}
     });
     notify(ws);
   });
