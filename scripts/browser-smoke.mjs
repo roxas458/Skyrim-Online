@@ -112,6 +112,27 @@ try{
   await openPage("skills");assert.ok(await touch.locator(".skill-studio").isVisible());
   await nav.locator('[data-game-group="world"]').tap();await touch.locator("#game-group-world").waitFor();await touch.locator("#game-group-world [data-game-close]").tap();
  }
+ // Actual application dispatch, using the existing city menu action from a temporary test trigger.
+ await openPage("atlas");
+ await touch.evaluate(()=>{const b=document.createElement("button");b.dataset.do="city";document.body.append(b);b.click();b.remove();});
+ await touch.locator('#modal [data-do="market"]').waitFor();await touch.locator('#modal [data-do="market"]').tap();
+ for(const [width,height] of [[390,844],[844,390],[320,568],[1280,720]]){
+  await touch.setViewportSize({width,height});
+  const trade=touch.locator("#modal.trade-modal .tes-trade");await trade.waitFor();
+  const r=await touch.locator("#modal").boundingBox();assert.ok(r.width>=width-2&&r.height>=height-2,"trade fullscreen");
+  const overflow=await trade.evaluate(el=>el.scrollWidth>el.clientWidth+1);assert.equal(overflow,false,"trade overflow "+width+"x"+height);
+  if(await trade.locator('[data-do="trade-pane:list"]').isVisible())await trade.locator('[data-do="trade-pane:list"]').tap();
+  await trade.locator('[data-do="trade-category:buy:all"]').tap();
+  await trade.locator("#market-search").fill("хлеб");
+  await trade.locator('[data-do="trade-select:bread"]').tap();
+  assert.ok(await trade.locator(".trade-preview").isVisible());assert.match(await trade.locator(".tes-description h2").textContent(),/хлеб/i);
+  await trade.locator("#trade-quantity").selectOption("2");
+  assert.equal(await trade.locator("#trade-quantity").inputValue(),"2");
+  if(await trade.locator('[data-do="trade-pane:list"]').isVisible())await trade.locator('[data-do="trade-pane:list"]').tap();
+  await trade.locator('[data-do="trade-category:sell:all"]').tap();
+  assert.ok(await trade.locator(".trade-count").isVisible());assert.match(await trade.locator(".trade-count").textContent(),/Продать/);
+ }
+ await touch.locator('#modal.trade-modal [data-do="close"]').tap();
  assert.deepEqual(mobileErrors,[]);
  await mobile.close();
  console.log("Mobile browser smoke passed: touch onboarding, map controls, all primary sections, pane navigation and 3 viewport sizes.");

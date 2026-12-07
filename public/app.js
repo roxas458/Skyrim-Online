@@ -75,7 +75,7 @@ import {request,createConnection,createSnapshotGate} from "./net/client.js";
 import {mobileLayout,defaultMobilePanes,mobilePaneFor,mountMobilePane,updateMobilePane} from "./ui/mobile-ui.js";
 import {createMapController} from "./ui/map-controller.js";
 import {renderDialog} from "./ui/dialogs.js";
-import {marketItems as renderMarketItems} from "./ui/market-view.js";
+import {marketItems as renderMarketItems,defaultTradeView,tradeSelection,tradeCategories} from "./ui/market-view.js";
 import {inventoryView as renderInventory} from "./ui/inventory-view.js";
 import {filterItems,inventorySorts} from "./ui/list-tools.js";
 import {enhanceWindow,enhanceAtlas,enhanceMarket,updateCommunityFilter,captureWindow,restoreWindow,clearWindowTools} from "./ui/window-tools.js";
@@ -285,9 +285,24 @@ function renderHeader() {
     else b.removeAttribute("aria-current");
   });
 }
-let activeShop="market",marketCategory="all",marketSearch="",marketQuantity=1;
-function marketItems(hero,merchant,place){return renderMarketItems(hero,merchant,place,{marketSearch,marketCategory,now,esc,btn,market:state.market});}
-function updateMarketResults(reset=false){const hero=h(),local=atCity(hero),root=$("#market-results"),modal=$("#modal");if(local&&root){const previous=reset?null:captureWindow(modal,modal.dataset.uiWindow);root.innerHTML=marketItems(hero,shops(local.id).find(x=>x.id===activeShop)||shops(local.id)[0],local.id);enhanceMarket(root,modal.dataset.uiWindow||"market",reset);restoreWindow(modal,previous);}}
+let activeShop="market",marketCategory="all",marketSearch="",marketQuantity=1,tradeView=defaultTradeView();
+function marketItems(hero,merchant,place,options){
+ activeShop=merchant.id;
+ const s=tradeSelection(hero,merchant,place,now(),state.market,tradeView);
+ tradeView={...tradeView,page:s.page,selected:s.selected?.g.id||null};
+ return renderMarketItems(hero,merchant,place,{now,esc,btn,market:state.market,view:tradeView,options});
+}
+function updateMarketResults(reset=false){
+ const hero=h(),local=atCity(hero),root=$("#market-results"),modal=$("#modal");if(!hero||!local||!root)return;
+ const room=interiorRoom(hero),options=shops(local.id).filter(s=>!room||room.kind==="shop"&&s.id==="local"||room.kind==="inn"&&s.id==="inn"),merchant=options.find(s=>s.id===activeShop)||options[0];if(!merchant)return close();
+ const previous=captureWindow(modal,modal.dataset.uiWindow),list=root.querySelector(".trade-list"),cats=root.querySelector(".trade-categories"),preview=root.querySelector(".trade-preview"),top=list?.scrollTop||0,catTop=cats?.scrollTop||0,catLeft=cats?.scrollLeft||0,detailTop=preview?.scrollTop||0;
+ root.innerHTML=marketItems(hero,merchant,local.id,options);
+ restoreWindow(modal,previous);
+ const next=root.querySelector(".trade-list"),nav=root.querySelector(".trade-categories"),detail=root.querySelector(".trade-preview");
+ if(next)next.scrollTop=reset?0:top;if(nav){nav.scrollTop=catTop;nav.scrollLeft=catLeft;}if(detail)detail.scrollTop=reset?0:detailTop;
+}
+function resetTrade(){tradeView=defaultTradeView();marketQuantity=1;marketCategory="all";marketSearch="";}
+
 
 const attrNames={health:"Здоровье",magicka:"Магия",stamina:"Выносливость"};
 let inventoryCategory="all",inventorySelected=null,inventoryQuery="",inventorySort="name";
@@ -393,7 +408,7 @@ function go(next) {
 }
 function shell(title, body, kicker = "Скайрим Онлайн") {
   const modal=$("#modal"),content=$("#dialog-content"),windowKey=dialog+"|"+title,previous=captureWindow(modal,windowKey);
-  modal.classList.remove("creator-modal","conversation-modal");
+  modal.classList.remove("creator-modal","conversation-modal","trade-modal");
   modal.setAttribute("aria-label",title);
   content.innerHTML =
     '<div class="kicker">' +
@@ -408,7 +423,8 @@ function shell(title, body, kicker = "Скайрим Онлайн") {
   // Detect the rendered class token, not an exact HTML string: prologue adds a second class.
   const immersive=!!content.querySelector(":scope > .immersive-conversation");
   modal.classList.toggle("conversation-modal",immersive);
-  enhanceWindow(modal,content,windowKey,!immersive&&!["register","appearance"].includes(dialog)&&!content.querySelector(".lore-reader,.craft-studio"));
+  const trading=!!content.querySelector(".tes-trade");modal.classList.toggle("trade-modal",trading);
+  enhanceWindow(modal,content,windowKey,!trading&&!immersive&&!["register","appearance"].includes(dialog)&&!content.querySelector(".lore-reader,.craft-studio"));
   if (!modal.open) modal.showModal();
   if(previous&&!immersive)restoreWindow(modal,previous);else modal.scrollTop=0;
   if(immersive){const first=modal.querySelector(".conversation-option:not(:disabled)");first?.focus({preventScroll:true});}
@@ -544,7 +560,7 @@ function apply(next,token=snapshotGate.token()) {
     prev?.journey &&
     !next.hero?.journey &&
     next.hero && (!prev.journey.to || currentLocation(next.hero)?.id === prev.journey.to);
-  if(prev?.name!==next.hero?.name){mobilePanes=defaultMobilePanes();clearWindowTools();inventoryQuery="";inventorySort="name";inventorySelected=null;journalState=defaultJournalState();magicUI=defaultMagicState();selectedSkill="restoration";selectedPerk=null;if(!next.hero)setCross(false);}
+  if(prev?.name!==next.hero?.name){mobilePanes=defaultMobilePanes();resetTrade();clearWindowTools();inventoryQuery="";inventorySort="name";inventorySelected=null;journalState=defaultJournalState();magicUI=defaultMagicState();selectedSkill="restoration";selectedPerk=null;if(!next.hero)setCross(false);}
   const roadChanged=JSON.stringify(state.roadEncounters)!==JSON.stringify(next.roadEncounters);
   const coopChanged=JSON.stringify(state.coop)!==JSON.stringify(next.coop);
   const warChanged=state.civilWar?.revision!==next.civilWar?.revision;
@@ -688,8 +704,8 @@ async function dispatch(key) {
    if(o.action==="sit"||o.action==="inspect"){await action("interior-use",{object:o.id});notify(o.action==="sit"?"Герой сел":"Осмотрено: "+o.name);return;}
    if(o.action==="rest-inn"||o.action==="rest-home"){await action("rest",{home:o.action==="rest-home"});notify("Силы восстановлены");return;}
    if(o.action==="development")return dispatch("development:"+b.place);
-   if(o.action==="inn"){activeShop="inn";marketCategory="all";marketSearch="";return show("market");}
-   if(o.action==="shop-local"){activeShop="local";marketCategory="all";marketSearch="";return show("market");}
+   if(o.action==="inn"){activeShop="inn";resetTrade();return show("market");}
+   if(o.action==="shop-local"){activeShop="local";resetTrade();return show("market");}
    return show(o.action);
   }
   if(key==="cross-toggle"){setCross(!crossOpen);return;}
@@ -782,7 +798,7 @@ async function dispatch(key) {
   if(key.startsWith("discard:")){const id=key.slice(8);if(!canDiscard(hero,id))return notify("Сначала сними предмет.",true);shell("Бросить предмет?", "<p>"+esc(itemName(id))+" × 1. Предмет будет удалён из сумки.</p><div class=\"dlg-actions\">"+btn("Бросить","discard-confirm:"+id,"btn")+btn("Отмена","close")+"</div>","Инвентарь");return;}
   if(key.startsWith("discard-confirm:")){await action("discard",{item:key.slice(16)});close();redrawInventory();return;}
   if(key==="site-work"||key==="site-survey"||key.startsWith("guardian:")){const p=site(currentLocation(hero)?.id);if(!p)return notify("Сначала доберись до места.",true);await action(key==="site-work"?"site-work":key==="site-survey"?"survey":"guardian",{site:p.id,guardian:key.split(":")[1]});show("world-site");notify("Действие выполнено");return;}
-  if(key.startsWith("shop-")){if(!atCity(hero))return notify("Сначала доберись до города.",true);const room=interiorRoom(hero),shop=key.slice(5);if(room&&!(room.kind==="shop"&&shop==="local"||room.kind==="inn"&&shop==="inn"))return notify("Здесь другой торговец.",true);activeShop=shop;marketCategory="all";marketSearch="";return show("market");}
+  if(key.startsWith("shop-")){if(!atCity(hero))return notify("Сначала доберись до города.",true);const room=interiorRoom(hero),shop=key.slice(5);if(room&&!(room.kind==="shop"&&shop==="local"||room.kind==="inn"&&shop==="inn"))return notify("Здесь другой торговец.",true);activeShop=shop;resetTrade();return show("market");}
   if(key==="rest-inn"||key==="rest-home"){await action("rest",{home:key==="rest-home"});show(key==="rest-home"?"housing":"inn");notify("Силы восстановлены");return;}
   if(key==="house-buy"){await action("house-buy");show("housing");notify("Дом приобретён");return;}
   if(key.startsWith("train-")){await action("train",{skill:key.slice(6)});show("trainers");return;}
@@ -837,10 +853,14 @@ async function dispatch(key) {
     );
     return;
   }
+  if(key.startsWith("trade-category:")){const [,mode,category]=key.split(":");if(["buy","sell"].includes(mode)&&Object.hasOwn(tradeCategories,category)){tradeView={...tradeView,mode,category,query:"",page:0,selected:null,quantity:1,pane:"list"};updateMarketResults(true);}return;}
+  if(key.startsWith("trade-select:")){tradeView={...tradeView,selected:key.slice(13),quantity:1,pane:"detail"};updateMarketResults();return;}
+  if(key.startsWith("trade-page:")){tradeView={...tradeView,page:Number(key.slice(11)),selected:null,quantity:1,pane:"list"};updateMarketResults(true);return;}
+  if(key.startsWith("trade-pane:")){tradeView={...tradeView,pane:key.endsWith(":detail")?"detail":"list"};updateMarketResults();return;}
   if (key.startsWith("buy-") || key.startsWith("sell-")) {
     const [type, item] = key.split("-");
     await action(type, { item, shop:activeShop, quantity:Number($("#trade-quantity")?.value||1) });
-    show("market");
+    updateMarketResults();
     return;
   }
   if (key === "logout") {
@@ -897,6 +917,13 @@ document.addEventListener("keydown",crossKey,true);
  });
 document.addEventListener("keydown",e=>{if(page!=="skills"||crossOpen||titleOpen||$("#modal").open||e.target.closest?.("input,textarea,select")||!["ArrowLeft","ArrowRight"].includes(e.key))return;e.preventDefault();run(()=>dispatch(e.key==="ArrowLeft"?"skill-prev":"skill-next"));});
 document.addEventListener("keydown",inventoryKey);
+document.addEventListener("keydown",e=>{
+ if(dialog!=="market"||!$("#modal").open||waiting||e.ctrlKey||e.altKey||e.metaKey||e.target.closest?.("input,textarea,select")||e.repeat)return;
+ const root=$("#market-results");if(!root)return;
+ if(e.key==="ArrowDown"||e.key==="ArrowUp"){const rows=[...root.querySelectorAll(".trade-list .tes-item")];if(!rows.length)return;e.preventDefault();const i=rows.findIndex(b=>b.classList.contains("selected")),next=rows[Math.max(0,Math.min(rows.length-1,i+(e.key==="ArrowDown"?1:-1)))];tradeView={...tradeView,selected:next.dataset.do.slice(13),quantity:1};updateMarketResults();const b=root.querySelector(".trade-list .tes-item.selected");b?.focus({preventScroll:true});b?.scrollIntoView({block:"nearest"});}
+ else if(["e","у"].includes(e.key.toLowerCase())){const b=root.querySelector(".trade-action:not(:disabled)");if(b){e.preventDefault();b.click();}}
+ else if(e.key==="Escape"){e.preventDefault();close();}
+});
 document.addEventListener("keydown",journalKey);
 document.addEventListener("keydown",e=>{
  if(!titleOpen||$("#modal").open||e.altKey||e.ctrlKey||e.metaKey||e.target.closest?.("input,textarea,select"))return;
@@ -956,7 +983,8 @@ document.addEventListener("change", (e) => {
   if(creatorChange(e.target,$("#modal"),esc))return;
   if(e.target.name==="race")updateRace(Number(e.target.value));
   if(e.target.id==="market-category"){marketCategory=e.target.value;updateMarketResults(true);}if(e.target.id==="inventory-sort"){inventorySort=inventorySorts.some(([id])=>id===e.target.value)?e.target.value:"name";other();}if(e.target.id==="journal-status-filter"){journalState.status=e.target.value;journalState.selected=null;other();}
-  if(e.target.id==="trade-quantity")marketQuantity=Number(e.target.value);
+  if(e.target.id==="trade-quantity"){tradeView={...tradeView,quantity:Number(e.target.value)};updateMarketResults();}
+  if(e.target.id==="trade-sort"){tradeView={...tradeView,sort:e.target.value,page:0,selected:null,quantity:1};updateMarketResults(true);}
 });
 bindConversationKeys($("#modal"),close);
 $("#modal").addEventListener("close", () => {if(!$("#modal").open){dialog="";$("#modal").classList.remove("creator-modal","conversation-modal","ui-comfort-window");delete $("#modal").dataset.uiWindow;}});
@@ -975,7 +1003,7 @@ $("#site-filter").onchange=()=>renderMap();
 $("#hold-filter").onchange=()=>renderMap();
 function updateAtlasResults(){const root=$("#directory-results");if(root){root.innerHTML=directoryBody($("#directory-search").value);enhanceAtlas(root,$("#modal").dataset.uiWindow||"atlas",true);}}
 document.addEventListener("change",e=>{if(["directory-hold","directory-type"].includes(e.target.id))updateAtlasResults();});
-document.addEventListener("input",e=>{if(e.target.id==="market-search"){marketSearch=e.target.value;updateMarketResults(true);}if(e.target.id==="directory-search")updateAtlasResults();if(e.target.id==="community-search")updateCommunityFilter(e.target.value);if(e.target.id==="inventory-search"){inventoryQuery=e.target.value;inventorySelected=null;mobilePanes.inventory="list";other();const list=$(".tes-item-list");if(list)list.scrollTop=0;}if(e.target.id==="journal-search"){journalState.query=e.target.value;journalState.selected=null;mobilePanes.journal="list";other();const list=$(".journal-list");if(list)list.scrollTop=0;}if(e.target.name==="brightness"&&$("#brightness-value"))$("#brightness-value").textContent=e.target.value+"%";});
+document.addEventListener("input",e=>{if(e.target.id==="market-search"){tradeView={...tradeView,query:e.target.value,page:0,selected:null,quantity:1,pane:"list"};updateMarketResults(true);}if(e.target.id==="directory-search")updateAtlasResults();if(e.target.id==="community-search")updateCommunityFilter(e.target.value);if(e.target.id==="inventory-search"){inventoryQuery=e.target.value;inventorySelected=null;mobilePanes.inventory="list";other();const list=$(".tes-item-list");if(list)list.scrollTop=0;}if(e.target.id==="journal-search"){journalState.query=e.target.value;journalState.selected=null;mobilePanes.journal="list";other();const list=$(".journal-list");if(list)list.scrollTop=0;}if(e.target.name==="brightness"&&$("#brightness-value"))$("#brightness-value").textContent=e.target.value+"%";});
 $("#show-holds").onchange=e=>persistPreferences({...preferences,holdBorders:e.target.checked});
 $("#show-names").onchange = (e) => persistPreferences({...preferences,labels:e.target.checked});
 $("#toggle-location").onclick=()=>{if(!$("#layer-menu").hidden)setLayers(false);if(!locationOpen&&currentLocation(h()))selected=currentLocation(h()).id;locationOpen=!locationOpen;renderMap();};

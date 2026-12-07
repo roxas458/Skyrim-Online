@@ -195,8 +195,7 @@ export function renderDialog(key,ctx) {
     if(!hero)return show("register");
     const room=interiorRoom(hero),options=shops(local.id).filter(s=>!room||room.kind==="shop"&&s.id==="local"||room.kind==="inn"&&s.id==="inn"),merchant=options.find(x=>x.id===activeShop)||options[0];
     if(!merchant)return notify("В этом здании нет торговой стойки.",true);
-    const categories={all:"Все товары",weapons:"Оружие",equipment:"Одежда и броня",potions:"Зелья",food:"Пища",ingredients:"Ингредиенты",materials:"Материалы",books:"Книги",misc:"Прочее"};
-    shell(merchant.name,'<div class="shop-tabs">'+options.map(x=>btn(x.name,"shop-"+x.id,x.id===merchant.id?"btn":"outline")).join("")+'</div><div class="market-overview"><div><small>ТОРГОВЕЦ</small><b>'+esc(merchant.seller)+'</b><span>'+esc(local.name)+'</span></div><div class="market-wallet"><small>КОШЕЛЁК</small><b>'+hero.gold+'</b><span>септимов</span></div></div><div class="market-filters"><label>Поиск<input id="market-search" type="search" value="'+esc(marketSearch)+'" placeholder="Название предмета"></label><label>Категория<select id="market-category">'+Object.entries(categories).map(([id,name])=>'<option value="'+id+'" '+(marketCategory===id?"selected":"")+'>'+name+'</option>').join("")+'</select></label><label>Количество<select id="trade-quantity">'+[1,2,5,10,20].map(n=>'<option '+(marketQuantity===n?"selected":"")+'>'+n+'</option>').join("")+'</select></label></div><div id="market-results">'+marketItems(hero,merchant,local.id)+'</div><p class="subtle">Цена за единицу. Надетые предметы защищены от продажи.</p>',"Торговля");
+    shell(merchant.name,'<div id="market-results">'+marketItems(hero,merchant,local.id,options)+'</div>',"Торговля");
   } else if (key === "factions") {
     shell(
       "Вступить во фракцию",
