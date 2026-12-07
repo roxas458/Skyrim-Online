@@ -18,10 +18,10 @@ function atCounter(h,now=t){
  const target=objectApproach(room,counter,entryPoint());assert.ok(interiorPath(room,entryPoint(),target));
  h.interior.position=target;
 }
-test("every second-wave location has a profile; 113 rooms, 36 residents and 9 stalls",()=>{
+test("every second-wave location has a profile; 113 rooms, 72 residents and 9 stalls",()=>{
  assert.equal(newAtlasPoints.length,142);
  assert.equal(localRooms.filter(p=>p.place.atlasWave===2).length,113);
- assert.equal(localResidents.filter(n=>localProfile(n.place).place.atlasWave===2).length,36);
+ assert.equal(localResidents.filter(n=>localProfile(n.place).place.atlasWave===2).length,72);
  const shops=newAtlasPoints.filter(p=>localProfile(p.id).localMarket);
  assert.equal(shops.length,9);
  for(const p of newAtlasPoints){const q=localProfile(p.id);assert.ok(q.story);assert.equal(p.exteriorOnly,!q.room);if(q.localMarket){assert.equal(npcsAt(p.id).filter(n=>n.role==="merchant").length,1);assert.ok(localMarketItems(p.id).length>=5);}else assert.equal(npcsAt(p.id).length,0);}

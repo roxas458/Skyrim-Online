@@ -23,7 +23,7 @@ export function temperamentFor(npc){
 }
 const profiles=new Map(npcs.map(n=>{
  const first=hash(n.id+":hobby")%ids.length,second=(first+1+hash(n.id+":second")%(ids.length-1))%ids.length;
- return [n.id,Object.freeze({personality:temperamentFor(n).name,interests:Object.freeze([ids[first],ids[second]]),goal:["Собрать собственную летопись","Улучшить мастерство","Увидеть соседнее владение","Помочь своему поселению"][hash(n.id+":goal")%4]})];
+ return [n.id,Object.freeze({personality:temperamentFor(n).name,interests:Object.freeze([ids[first],ids[second]]),goal:n.goal||["Собрать собственную летопись","Улучшить мастерство","Увидеть соседнее владение","Помочь своему поселению"][hash(n.id+":goal")%4]})];
 }));
 export const lifeProfile=npc=>profiles.get(npc?.id)||null;
 export function leisureActivity(npc,now){

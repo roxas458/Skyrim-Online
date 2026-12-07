@@ -8,9 +8,9 @@ import {createHero,act} from "../src/game.js";
 import {familyPanel,householdDialog} from "../public/ui/household-view.js";
 import {dailyWarehouse,seedWarehouse} from "../public/warehouse.js";
 const H=60000;
-test("all 432 generated adults belong to 108 stable four-member households; reciprocal kin and friends",()=>{
- assert.equal(households.length,108);assert.equal(new Set(households.flatMap(h=>h.members.map(n=>n.id))).size,432);
- assert.equal(npcs.length,543);
+test("all 468 generated adults belong to 117 stable four-member households; reciprocal kin and friends",()=>{
+ assert.equal(households.length,117);assert.equal(new Set(households.flatMap(h=>h.members.map(n=>n.id))).size,468);
+ assert.equal(npcs.length,579);
  for(const h of households){assert.equal(h.members.length,4);for(const n of h.members){assert.equal(householdFor(n.id),h);assert.equal(n.place,h.place);assert.deepEqual(npcAnchors(n).home,npcAnchors(h.members[0]).home);assert.equal(relationsFor(n).filter(r=>r.kind!=="Друг").length,3);const f=friendFor(n.id);if(f){assert.equal(friendFor(f.id),n);assert.notEqual(householdFor(f.id),h);}}}
  assert.equal(householdFor("whiterun-jarl"),null);
 });

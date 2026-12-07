@@ -8,7 +8,7 @@ for(const place of places){
  const homes=[];
  for(let i=0;i<residents.length;i+=4){
   const members=Object.freeze(residents.slice(i,i+4));
-  const household=Object.freeze({id:place+"-home-"+(i/4+1),place,name:names[i/4],members});
+  const household=Object.freeze({id:place+"-home-"+(i/4+1),place,name:i>=4&&members.every(n=>n.task)?(members[0].race===9?"Речной очаг":members[0].name.split(" ").slice(1).join(" ")||names[i/4]):names[i/4],members});
   homes.push(household);byId.set(household.id,household);
   for(const n of members)byMember.set(n.id,household);
  }

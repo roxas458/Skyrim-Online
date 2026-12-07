@@ -11,7 +11,7 @@ const all=[...cities,...sites],old=id=>{const r=legacyCoordinates.find(r=>r[0]==
 test("178 source records use unpadded world projection; all 206 original IDs remain",()=>{
  assert.equal(sourceCoordinates.length,178);assert.equal(approximateCoordinates.length,28);assert.equal(all.length,348);
  assert.equal(approximateCoordinates.filter(r=>r[3]==="unverified").length,3);assert.equal(approximateCoordinates.filter(r=>r[3]==="fan").length,25);
- assert.deepEqual(new Set(all.filter(p=>!p.exteriorOnly).map(p=>p.id)),new Set(legacyCoordinates.map(r=>r[0])));
+ assert.deepEqual(new Set(all.filter(p=>p.atlasWave!==2).map(p=>p.id)),new Set(legacyCoordinates.map(r=>r[0])));
  assert.deepEqual(atlasProject(atlasBounds.minX,atlasBounds.maxY),{x:0,y:0});assert.deepEqual(atlasProject(atlasBounds.maxX,atlasBounds.minY),{x:100,y:100});
  for(const [id,source,x,y] of sourceCoordinates){const p=location(id);assert.equal(p.coordinateSource,source);assert.deepEqual({x:p.x,y:p.y},atlasProject(x,y));assert.ok(validPoint(p));}
  const river=location("riverwood");assert.ok(Math.abs(river.x-55.6703883)<1e-6&&Math.abs(river.y-67.2437923)<1e-6);

@@ -8,6 +8,7 @@ import {professions,generatedPopulation} from "./data/npcs/population.js";
 import {storyCharacters} from "./data/story-characters.js";
 import {canonicalIdentity} from "./data/npcs/canonical.js";
 import {commanderResidents} from "./data/npcs/commanders.js";
+import {atlasResidentProfiles} from "./data/npcs/atlas-residents.js";
 import {generatedIdentity} from "./data/tamriel-names.js";
 // All dialogue and daily schedules are original adaptations; capital names reuse existing lore.
 export const roles={
@@ -57,9 +58,12 @@ const usedNames=new Set();
 for(const n of residents){const c=canonicalIdentity(n);if(c)Object.assign(n,c);if(n.canonical||(!n.generated&&!n.travel))usedNames.add(n.name);}
 for(const n of residents){
  if(n.canonical||n.storyCharacter)continue;
+ if(atlasResidentProfiles[n.id])continue;
  if(n.generated||n.travel)Object.assign(n,generatedIdentity(n,location(n.place)?.hold||n.place,usedNames,location(n.place)?.type==="stronghold"));
  else if(n.legacy){n.race=0;n.sex=["whiterun","morthal","dawnstar","winterhold","riften"].includes(n.place)?1:0;}
 }
+// Assign authored identities after old residents so existing generated names stay stable.
+for(const n of residents){const p=atlasResidentProfiles[n.id];if(!p)continue;if(usedNames.has(p.name))throw Error("Duplicate authored NPC name: "+p.name);usedNames.add(p.name);Object.assign(n,p);}
 export const npcs=Object.freeze(residents);
 const byId=new Map(npcs.map(n=>[n.id,n])),byPlace=new Map(places.map(p=>[p,Object.freeze(npcs.filter(n=>n.place===p))]));
 export const npcById=id=>byId.get(id);
@@ -78,14 +82,16 @@ export const memoryFor=(hero,id)=>hero?.npcMemory?.[id]||{meetings:0,trust:0,las
 export const trustName=n=>n>=10?"Друг":n>=5?"Союзник":n>=1?"Знакомый":"Незнакомец";
 export const topics={greeting:"Поздороваться",life:"Расскажи о себе",rumor:"Что нового?",work:"Чем помочь?"};
 export function npcTask(npc){
- const id=roles[npc.role].item;if(!id)return null;
- const item=goods.find(g=>g.id===id);
+ const custom=atlasResidentProfiles[npc.id]?.task;
+ const id=custom?.item||roles[npc.role].item;if(!id)return null;
+ const item=goods.find(g=>g.id===id);if(!item)return null;
+ if(custom)return {id:npc.id,item:id,name:item.name,quantity:custom.quantity,gold:custom.quantity*item.base+12,xp:10,title:custom.title};
  return {id:npc.id,item:id,name:item.name,quantity:2,gold:2*item.base+12,xp:10,title:npc.localResident?localProfile(npc.place).industry+" · "+npc.name:"Припасы для "+npc.name};
 }
 export function npcReply(npc,memory,topic){
  const r=roles[npc.role];
  if(topic==="life")return npc.bio||r.bio;
  if(topic==="rumor")return npc.rumor||npc.topic||r.topic;
- if(topic==="work")return memory.task==="done"?"Спасибо за помощь. Я её не забыл.":memory.task==="active"?"Я всё ещё жду обещанные припасы.":npcTask(npc)?"Мне пригодятся небольшие запасы. Если есть время, помоги с поставкой.":"Пока особых просьб нет. Поговори с другими жителями.";
+ if(topic==="work")return memory.task==="done"?"Спасибо за помощь. Я её не забыл.":memory.task==="active"?"Я всё ещё жду обещанные припасы.":npcTask(npc)?(atlasResidentProfiles[npc.id]?.task.request||"Мне пригодятся небольшие запасы. Если есть время, помоги с поставкой."):"Пока особых просьб нет. Поговори с другими жителями.";
  return memory.trust>=10?"Рад снова тебя видеть, друг.":memory.meetings>1?"С возвращением, путник. Помню нашу беседу.":"Добро пожаловать. Чем могу помочь?";
 }

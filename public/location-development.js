@@ -1,4 +1,5 @@
 import {sites} from "./locations.js";
+import {atlasResidentProfiles,atlasExtraRoles} from "./data/npcs/atlas-residents.js";
 // Data only: original local stories and residents, not canonical interiors or character lists.
 const profiles={
  farm:{industry:"Земледелие",roles:["farmer","farmer","baker","carpenter"],room:"Фермерский дом",record:"Хозяйственная книга",story:"Хозяева записывают урожай, припасы и помощь соседей. На полях каждый сезон оставляет свой след.",books:["bookHerbs","bookTrade"]},
@@ -38,7 +39,7 @@ const stories={
 function profileFor(p){
  const base={...profiles[p.id==="castle-volkihar"?"fort":p.type]};
  if(p.atlasWave===2){
-  if(marketPlaces.has(p.id)){base.roles=[...base.roles.slice(0,3),"merchant"];base.localMarket=true;}
+  if(marketPlaces.has(p.id)){base.roles=[...base.roles.slice(0,3),"merchant",...atlasExtraRoles(p.id)];base.localMarket=true;}
   else delete base.roles;
   if(stories[p.id])base.story=stories[p.id];
   if(p.exteriorOnly){delete base.room;delete base.record;delete base.books;}
@@ -49,6 +50,6 @@ export const developedLocations=Object.freeze(sites.filter(p=>p.expanded).map(pr
 const byId=new Map(developedLocations.map(p=>[p.id,p]));
 export const localProfile=id=>byId.get(id)||null;
 export const inhabitedLocations=developedLocations.filter(p=>p.roles);
-export const localResidents=inhabitedLocations.flatMap((p,i)=>p.roles.map((role,j)=>({id:p.id+"-local-"+(j+1),place:p.id,role,name:first[(i*3+j)%first.length]+" "+surnames[(i+j*2)%surnames.length]+" из "+p.place.name,generated:true,localResident:true,sex:(i+j)%2,workplace:p.industry,bio:"Живёт в окрестностях места «"+p.place.name+"». Занимается местным хозяйством.",topic:p.story})));
+export const localResidents=inhabitedLocations.flatMap((p,i)=>p.roles.map((role,j)=>({id:p.id+"-local-"+(j+1),place:p.id,role,name:first[(i*3+j)%first.length]+" "+surnames[(i+j*2)%surnames.length]+" из "+p.place.name,generated:true,localResident:true,sex:(i+j)%2,workplace:p.industry,bio:"Живёт в окрестностях места «"+p.place.name+"». Занимается местным хозяйством.",topic:p.story,...(atlasResidentProfiles[p.id+"-local-"+(j+1)]||{})})));
 export const localRooms=developedLocations.filter(p=>p.room);
 export function localRecordText(p){return p.place.name+" — "+p.story;}

@@ -19,7 +19,7 @@ test("142 appended sites have unique source-backed coordinates, all holds and va
   assert.ok(all.every(q=>q.id===id||distance(p,q)>=.8-1e-10));
   assert.ok(localProfile(id));assert.equal(p.exteriorOnly,!localProfile(id).room);assert.ok(p.resource?goods.some(g=>g.id===p.resource):canSurveySite(p));
  }
- assert.equal(localRooms.length,233);assert.equal(npcs.length,543);
+ assert.equal(localRooms.length,233);assert.equal(npcs.length,579);
 });
 test("new sites use existing authoritative travel, one-time survey and resource cooldown",()=>{
  const h=createHero("Путник",0);h.gold=100;let now=t;

@@ -44,7 +44,7 @@ export function dialogueView(hero,npc,now=Date.now()){
    if(friendFor(npc.id))add("friend","Кого ты знаешь в поселении?","friend");
    if(npcTask(npc))add("task","Обсудим твою просьбу","task");
    break;
-  case "profession":line=individualDialogue[npc.id]?.line||role[1];add("advice",role[2],"advice");break;
+  case "profession":line=individualDialogue[npc.id]?.line||(npc.task?npc.bio:role[1]);add("advice",role[2],"advice");break;
   case "advice":line=role[3];break;
   case "local":line=((npc.travel||npc.migration)?"У моего родного поселения много историй. ":"У нашего поселения много историй. ")+(story?"Особенно часто вспоминают место под названием «"+story[0]+"».":"Спроси местных о дороге.");if(story)add("story","Расскажи подробнее","story");break;
   case "story":line=story?.[2]||p.patient;break;
