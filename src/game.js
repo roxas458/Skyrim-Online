@@ -1,6 +1,7 @@
 // Stable server entry point. Domain systems return the hero if handled, null otherwise.
 import {basePosition,nearbyCity,nearbySite,level} from "../public/world.js";
 import {advanceHeroClock} from "./game/hero-clock.js";
+import {migrateAtlas} from "./game/atlas-migration.js";
 import {GameError,check} from "./game/core.js";
 import {arrive,travelAction} from "./game/travel.js";
 import {settleJustice,justiceAction} from "./game/justice.js";
@@ -64,6 +65,7 @@ export function act(h,action,now,context={}){
  throw new GameError("Неизвестное действие.");
 }
 export function publicHero(h, now) {
+  migrateAtlas(h,now);
   arrive(h, now);
   settleInterior(h,now);
   return {

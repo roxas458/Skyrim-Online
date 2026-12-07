@@ -7,7 +7,9 @@ const junctions=[
  ["eastcross","Перекрёсток Белой реки",70,47],["riftcross","Рифтский перекрёсток",81,73],
  ["southcross","Южный перекрёсток",43,72],["rivercross","Переправа через Белую реку",59,57]
 ];
-export const roadJunctions=junctions.map(([id,name,x,y])=>({id,name,x,y}));
+// Schematic connector nodes are recalibrated from corrected atlas landmarks; not surveyed road splines.
+const junctionAnchors={westcross:["markarth","rorikstead",.65],marshcross:["dragonbridge","morthal",.6],tundracross:["labyrinthian","whiterun",.55],northcross:["fortdunstad","saarthal",.4],eastcross:["valtheim","fortamol",.55],riftcross:["ivarstead","riften",.58],southcross:["falkreath","guardian",.55],rivercross:["honningbrew","valtheim",.2]};
+export const roadJunctions=junctions.map(([id,name,x,y])=>{const [a,b,t]=junctionAnchors[id],p=location(a),q=location(b);return {id,name,x:p.x+(q.x-p.x)*t,y:p.y+(q.y-p.y)*t};});
 const chains=[
  ["markarth","westcross","rorikstead","fortgreymoor","whiterun"],
  ["markarth","karthwasten","dragonbridge","solitude"],

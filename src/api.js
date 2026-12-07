@@ -1,4 +1,5 @@
 import {advanceHeroClock} from "./game/hero-clock.js";
+import {migrateAtlas} from "./game/atlas-migration.js";
 import {releaseManifest} from "../public/release.js";
 import {validPrologue,initializePrologue} from "../public/prologue.js";
 import {civilWarSnapshot,civilWarAction} from "./game/civil-war-store.js";
@@ -88,12 +89,17 @@ async function account(req, db, now) {
     /(?:^|;\s*)skyrim_session=([a-f0-9]{64})(?=;|$)/,
   )?.[1];
   if (!key) return null;
-  return q(
-    db,
-    "SELECT u.id,u.state,u.version,u.seen FROM users u JOIN sessions s ON u.id=s.user WHERE s.key=? AND s.expires>?",
-    await digest(key),
-    now,
-  ).first();
+  const hash=await digest(key);
+  for(let attempt=0;attempt<4;attempt++){
+    const row=await q(db,"SELECT u.id,u.state,u.version,u.seen FROM users u JOIN sessions s ON u.id=s.user WHERE s.key=? AND s.expires>?",hash,now).first();
+    if(!row)return null;
+    const hero=JSON.parse(row.state);
+    if(!migrateAtlas(hero,now))return row;
+    const state=JSON.stringify(hero);
+    const saved=await q(db,"UPDATE users SET state=?,version=version+1 WHERE id=? AND version=?",state,row.id,row.version).run();
+    if(saved.meta.changes)return {...row,state,version:Number(row.version)+1};
+  }
+  check(false,"Мир обновляется. Повтори запрос.",409);
 }
 export async function snapshot(req, db, touch = true, attempt = 0) {
   const now = Date.now(),

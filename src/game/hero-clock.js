@@ -3,8 +3,10 @@ import {survivalEnabled,survivalAt} from "../../public/survival.js";
 import {arrive} from "./travel.js";
 import {settleInterior} from "./interiors.js";
 import {settleJustice} from "./justice.js";
+import {migrateAtlas} from "./atlas-migration.js";
 // Compute timed effects against the original journey, then settle completed movement.
 export function advanceHeroClock(h,now,{persistVitals=true}={}){
+ migrateAtlas(h,now);
  h.skills={...createSkills(h.race),...h.skills};
  h.vitals||=initialVitals(h.race,now);
  const vitals=vitalsAt(h,now),survival=survivalEnabled(h)?survivalAt(h,now):null;

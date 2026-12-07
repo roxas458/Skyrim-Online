@@ -1,4 +1,5 @@
 import {city, races, pointOf} from "../../public/world.js";
+import {ATLAS_REVISION} from "../../public/data/atlas-coordinates.js";
 
 import {createSkills, initialVitals} from "../../public/character.js";
 import {check} from "./core.js";
@@ -16,6 +17,7 @@ export function createHero(name, race, appearance) {
     name: name.trim(),
     race,
     appearance:normalizeAppearance(appearance,race),
+    atlasRevision: ATLAS_REVISION,
     place: "whiterun",
     position: pointOf(city("whiterun")),
     journey: null,
