@@ -62,6 +62,7 @@ export function roomNPC(npc,motion,now,working){
  else if(working&&["jarl","steward","guard","mage","thane"].includes(npc.role))kind="court";
  else if(working&&npc.role==="merchant")kind=city(place)?"shop":"hall";
  else if(working&&npc.role==="inn")kind=city(place)?"inn":"hall";
+ else if(!working&&motion.routine?.venue==="public")kind=city(place)?"inn":"hall";
  else if(motion.guest&&!npc.migration||(!working&&Math.floor(now/60000)%24>=19&&Math.floor(now/60000)%24<22))kind=city(place)?"inn":"hall";
  else if(working&&!city(place)&&["worker","baker","tailor","carpenter","scribe"].includes(npc.role))kind="hall";
  const b=buildingById(place+"-"+kind);if(!b)return null;

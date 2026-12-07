@@ -8,6 +8,7 @@ import {economyProfiles} from "./data/settlement-economy.js";
 import {deliveryStock} from "./caravans.js";
 import {householdPresence} from "./households.js";
 import {eventAt} from "./world-events.js";
+import {dailyLifeSummary} from "./npc-life.js";
 export const economyDay=now=>Math.floor(now/1440000);
 export const categories={food:"Пища",ingredients:"Ингредиенты",materials:"Материалы",equipment:"Броня и одежда",weapons:"Оружие",potions:"Зелья",books:"Книги",misc:"Прочее"};
 const hash=s=>[...s].reduce((n,c)=>(Math.imul(n,31)+c.charCodeAt(0))>>>0,0);
@@ -47,5 +48,5 @@ export function settlementSummary(place,now){
  const homes=householdPresence(place,residents.map(x=>x.npc));
  const social=residents.filter(x=>x.motion.social&&!x.motion.moving).length;
  const working=residents.filter(({npc,motion})=>motion.available&&!motion.moving&&motion.activity===roles[npc.role].work).length;
- return {name:p.name,industry:profile[0],production:categories[profile[1]],demand:categories[profile[2]],day:economyDay(now),hour:climate(now).hour,total:residents.length,homeTotal,guests,away,migrants,professions,households:homes.length,occupiedHomes:homes.filter(h=>h.present>0).length,social,working,moving:residents.filter(x=>x.motion.moving).length,resting:residents.filter(x=>!x.motion.available&&!x.motion.moving).length,shops:shops(place).map(s=>({...s,...shopHours(s,now)}))};
+ return {name:p.name,industry:profile[0],production:categories[profile[1]],demand:categories[profile[2]],day:economyDay(now),hour:climate(now).hour,total:residents.length,homeTotal,guests,away,migrants,professions,households:homes.length,occupiedHomes:homes.filter(h=>h.present>0).length,dailyLife:dailyLifeSummary(residents),social,working,moving:residents.filter(x=>x.motion.moving).length,resting:residents.filter(x=>!x.motion.available&&!x.motion.moving).length,shops:shops(place).map(s=>({...s,...shopHours(s,now)}))};
 }

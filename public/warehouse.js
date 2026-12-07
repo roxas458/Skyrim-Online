@@ -1,7 +1,8 @@
 import {goods,city} from "./world.js";
 import {advanceCommunity} from "./community-economy.js";
 import {shops,shopAllows} from "./settlements.js";
-import {npcsPresent} from "./npc-movement.js";
+import {npcsPresent,npcMotion} from "./npc-movement.js";
+import {LIVING_WORLD_EPOCH} from "./npc-life.js";
 import {householdDemand} from "./households.js";
 import {economyProfiles} from "./data/settlement-economy.js";
 import {productionChains} from "./data/production.js";
@@ -29,10 +30,17 @@ export function warehouseDeltas(place,warehouse,day){
 }
 export function dailyWarehouse(place,warehouse,day){
  const now=day*CARAVAN_DAY,prevEnd=now-1,profile=economyProfiles[place],present=npcsPresent(place,prevEnd),population=present.length,season=seasonalEconomy(place,prevEnd),event=eventEconomy(place,prevEnd);
+ // Count each local resident once per completed day; stock consumption stays bounded and persisted by existing warehouse revisions.
+ const dining=new Set();
+ if(now- CARAVAN_DAY>=LIVING_WORLD_EPOCH)for(const hour of [11,17]){
+  const t=now-CARAVAN_DAY+hour*60000+59000;
+  for(const n of npcsPresent(place,t)){const m=npcMotion(n,t);if(!m.moving&&m.interior&&m.routine?.id==="meal")dining.add(n.id);}
+ }
+ const publicMeals=Math.min(3,Math.ceil(dining.size/4));
  const development=developmentState(place,warehouse.development);
  const counts={...warehouse.counts},flow={produced:0,consumed:0,delivered:0,processed:0,shortages:0,householdConsumed:0};
  if(!city(place)){
-  const community=advanceCommunity(place,development.community,day,population,development),entry=community.history.at(-1);
+  const community=advanceCommunity(place,development.community,day,population,development,publicMeals),entry=community.history.at(-1);
   if(entry?.day===day){flow.produced=entry.foodProduced+entry.materialsProduced;flow.consumed=entry.foodUsed+entry.materialUsed;flow.shortages=entry.shortage;}
   const next=advanceDevelopment(place,development,population,flow);next.community=community;
   return {counts,flow,development:next};
@@ -45,7 +53,7 @@ export function dailyWarehouse(place,warehouse,day){
   // Daily purchases by the simulated residents. Deterministic, bounded and stock-limited.
   const roll=hash(place+":"+key+":"+day)%8;
   const extra=householdDemand(place,present,shop.id,item.id);
-  const demand=extra+(shop.id==="market"?(event.demand[item.category]||0):0)+(shop.id==="market"&&item.category==="food"?season.extraFoodDemand:0)+(item.category==="food"?Math.max(1,Math.ceil(population/10)):item.category==="ingredients"||item.category==="materials"?Math.max(1,Math.ceil(population/20)):0)+(profile?.[2]===item.category?1:0)+(roll<Math.min(4,Math.ceil(population/3))?1:0);
+  const demand=extra+(shop.id==="inn"&&item.id==="bread"?publicMeals:0)+(shop.id==="market"?(event.demand[item.category]||0):0)+(shop.id==="market"&&item.category==="food"?season.extraFoodDemand:0)+(item.category==="food"?Math.max(1,Math.ceil(population/10)):item.category==="ingredients"||item.category==="materials"?Math.max(1,Math.ceil(population/20)):0)+(profile?.[2]===item.category?1:0)+(roll<Math.min(4,Math.ceil(population/3))?1:0);
   const consumed=Math.min(count,demand);count-=consumed;flow.consumed+=consumed;flow.householdConsumed+=Math.min(extra,Math.max(0,consumed-(demand-extra)));
   if(consumed<demand)flow.shortages++;
   // Raw local production and small background supplier lots; processed market goods use real inputs below.

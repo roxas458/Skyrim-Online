@@ -14,11 +14,11 @@ const bounded=(n,min,max,fallback)=>Number.isFinite(n)?Math.max(min,Math.min(max
 export function communityState(raw){
  return {food:bounded(raw?.food,0,500,40),materials:bounded(raw?.materials,0,500,25),wellbeing:bounded(raw?.wellbeing,0,100,50),lastDay:Number.isSafeInteger(raw?.lastDay)?raw.lastDay:null,history:Array.isArray(raw?.history)?raw.history.filter(x=>x&&Number.isSafeInteger(x.day)).slice(-7):[]};
 }
-export function advanceCommunity(place,raw,day,population,development){
+export function advanceCommunity(place,raw,day,population,development,publicMeals=0){
  const state=communityState(raw);
  if(!communityProfile(place)||city(place)||state.lastDay!==null&&state.lastDay>=day)return state;
  const t=day*WORLD_DAY-1,profile=communityProfile(place),season=seasonalEconomy(place,t),event=eventEconomy(place,t);
- const residents=Math.max(0,Math.floor(population)),foodDemand=Math.ceil(residents*.7)+season.extraFoodDemand+(event.demand.food||0);
+ const residents=Math.max(0,Math.floor(population)),foodDemand=Math.ceil(residents*.7)+season.extraFoodDemand+(event.demand.food||0)+bounded(publicMeals,0,3,0);
  const materialDemand=Math.ceil(residents*.25)+(event.demand.materials||0);
  const improved=development.projects?.workshop>=12,stores=development.projects?.stores>=15;
  const foodProduced=Math.round((2+residents*(profile[1]==="food"?.95:.48))*season.food*(event.supply.food??1)*(improved&&profile[1]==="food"?1.15:1));

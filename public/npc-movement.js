@@ -4,6 +4,7 @@ import {npcs,npcSchedule,npcsAt,roles} from "./npcs.js";
 import {travellerMotion,travellerPlan} from "./npc-travel.js";
 import {householdFor,socialEvent} from "./households.js";
 import {eventAt} from "./world-events.js";
+import {npcRoutine,LIVING_WORLD_EPOCH} from "./npc-life.js";
 import {roomNPC,buildingById} from "./interiors.js";
 export const NPC_WALK_SPEED=0.025;
 export const NPC_DETAIL_ZOOM=4;
@@ -38,7 +39,8 @@ function localSocial(npc,t){
 function destination(npc,t){
  const s=npcSchedule(npc,t),a=npcAnchors(npc);
  if(!s.available)return a.home;
- const inside=roomNPC(npc,{place:npc.place,available:s.available},t,s.activity===roles[npc.role].work);
+ const routine=npcRoutine(npc,t,localSocial(npc,t));
+ const inside=roomNPC(npc,{place:npc.place,available:s.available,routine},t,s.activity===roles[npc.role].work);
  if(inside)return buildingById(inside.building).door;
  if(s.activity===roles[npc.role].work)return a.work;
  const event=localSocial(npc,t);if(event)return socialPoint(npc,event);
@@ -51,12 +53,12 @@ function outdoorMotion(npc,now){
  const from=destination(npc,hour-1),to=destination(npc,hour);
  const duration=Math.ceil(distance(from,to)/NPC_WALK_SPEED*1000);
  const progress=duration?Math.max(0,Math.min(1,(now-hour)/duration)):1;
- const moving=progress<1,event=localSocial(npc,now);
+ const moving=progress<1,event=localSocial(npc,now),routine=npcRoutine(npc,now,event);
  return {
   position:moving?{x:from.x+(to.x-from.x)*progress,y:from.y+(to.y-from.y)*progress}:{...to},
   moving,visible:s.available||moving,available:s.available,place:npc.place,home:npc.place,guest:false,travelling:false,
   activity:moving?(s.available?"Идёт · "+(event?.label||s.location):"Возвращается домой"):(event?.label||s.activity),
-  location:event?event.kind==="family"?"Семейный двор":event.kind==="celebration"?"Площадь":"Место встречи":s.location,...(event?{social:event.kind}:{}),until:s.until,destination:{...to},remainingMs:moving?Math.max(0,hour+duration-now):0
+  location:event?event.kind==="family"?"Семейный двор":event.kind==="celebration"?"Площадь":"Место встречи":s.location,...(event?{social:event.kind}:{}),...(event&&now>=LIVING_WORLD_EPOCH?{socialAnchor:event.anchor}:{}),...(routine?{routine}:{}),until:s.until,destination:{...to},remainingMs:moving?Math.max(0,hour+duration-now):0
  };
 }
 export function npcMotion(npc,now){const m=outdoorMotion(npc,now),inside=roomNPC(npc,m,now,m.activity===roles[npc.role].work);return inside?{...m,interior:inside,location:inside.name}:m;}

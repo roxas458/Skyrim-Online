@@ -66,3 +66,50 @@ export function acquaintanceSummary(hero,npc){
  const m=memoryFor(hero,npc.id),history=Array.isArray(m.history)?m.history:[];
  return {meetings:m.meetings||0,trust:m.trust||0,history,helped:m.task==="done",lastDay:m.lastDay};
 }
+
+ // Start at a full world-day boundary; old historical simulations stay reproducible.
+export const LIVING_WORLD_EPOCH=Date.UTC(2026,11,7);
+export const dailyActivities=Object.freeze({
+ lore:{label:"Читает летописи",venue:"public"},nature:{label:"Гуляет на свежем воздухе",venue:"outdoor"},
+ music:{label:"Слушает музыку у очага",venue:"public"},craft:{label:"Практикуется в ремесле",venue:"outdoor"},
+ maps:{label:"Изучает карты и дороги",venue:"public"},garden:{label:"Ухаживает за растениями",venue:"outdoor"},
+ stories:{label:"Слушает рассказы путников",venue:"public"},art:{label:"Зарисовывает окрестности",venue:"outdoor"},
+ errands:{label:"Занимается хозяйственными делами",venue:"outdoor"},meal:{label:"Обедает в общественном заведении",venue:"public"},
+ shelter:{label:"Греется у очага",venue:"public"},supplies:{label:"Готовит припасы",venue:"outdoor"},
+ repair:{label:"Помогает местным мастерам",venue:"outdoor"},herbs:{label:"Собирает растения",venue:"outdoor"}
+});
+export function npcRoutine(npc,now,social=null){
+ if(now<LIVING_WORLD_EPOCH||npc.travel||npc.migration||social)return null;
+ const schedule=npcSchedule(npc,now);if(!schedule.available||schedule.activity===roles[npc.role].work)return null;
+ const hour=Math.floor(now/60000)%24,day=worldDay(now),profile=lifeProfile(npc);if(!profile)return null;
+ const roll=hash(npc.id+":"+day+":"+hour),weather=regionalClimate(now,npc.place),event=eventAt(npc.place,now);
+ let id=profile.interests[(roll>>>3)%profile.interests.length];
+ if(hour>=10&&hour<22){
+  if(event?.type==="shortage"&&roll%3===0)id="supplies";
+  else if(event?.type==="repairs"&&roll%3===0)id="repair";
+  else if(event?.type==="herbal"&&roll%3===0)id="herbs";
+  else if((hour===11||hour===17)&&roll%2===0)id="meal";
+  else if(roll%5===0)id="errands";
+  if(dailyActivities[id].venue==="outdoor"&&["Дождь","Лёгкий снег","Северный ветер"].includes(weather.weather))id="shelter";
+ }else if(dailyActivities[id].venue==="public")id="errands";
+ return {id,...dailyActivities[id],until:(Math.floor(now/60000)+1)*60000};
+}
+// Summaries are generated from the same authoritative clock and actual motion records.
+export function dailyLifeSummary(residents){
+ const activities=new Map(),groups=new Map(),examples=[];
+ for(const {npc,motion} of residents){
+  if(motion.moving||motion.travelling||!motion.available)continue;
+  if(motion.routine){
+   const {id,label}=motion.routine;const row=activities.get(id)||{id,label,count:0};
+   row.count++;activities.set(id,row);
+   if(examples.length<3)examples.push({id:npc.id,name:npc.name,activity:label,location:motion.location});
+  }
+  if(motion.social&&motion.socialAnchor){
+   const key=motion.social+":"+motion.socialAnchor+":"+(motion.interior?.building||"outdoor");
+   groups.set(key,(groups.get(key)||0)+1);
+  }
+ }
+ return {activities:[...activities.values()].sort((a,b)=>b.count-a.count||a.id.localeCompare(b.id)),examples,
+ gatherings:[...groups.values()].filter(n=>n>1).length,
+ indoor:residents.filter(x=>x.motion.interior&&!x.motion.moving).length};
+}
