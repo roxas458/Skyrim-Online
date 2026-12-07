@@ -31,9 +31,10 @@ export function commerceAction(h,action,now,c,context={}){
     const stock=stockState(c.id,shop,item,now,delta);
     check(t==="buy"?stock.count>=quantity:stock.count+quantity<=stock.capacity,t==="buy"?"На складе недостаточно товара.":"Склад торговца переполнен.",409);
     const quote=economyQuote(item,c.id,shop,now,h,delta),count=h.inventory[item.id]||0;
+    if(action.expectedPrice!==undefined)check(Number.isSafeInteger(action.expectedPrice)&&action.expectedPrice===quote[t],"Цена изменилась. Проверь новую стоимость и повтори сделку.",409);
     if(t==="sell"&&market?.development)check(market.development.merchantCash[shop.id]>=quote.sell*quantity,"У торговца недостаточно септимов.",409);
     if(t==="buy"){check(h.gold>=quote.buy*quantity,"Недостаточно септимов.");h.gold-=quote.buy*quantity;h.inventory[item.id]=count+quantity;}
-    else{check(availableCount(h,item.id)>=quantity,"В сумке недостаточно свободного товара.");h.gold+=quote.sell*quantity;h.inventory[item.id]=count-quantity;}
+    else{check(availableCount(h,item.id)>=quantity,"В сумке недостаточно свободного товара.");h.gold+=quote.sell*quantity;h.inventory[item.id]=count-quantity;if(h.inventory[item.id]===0)h.favorites=(h.favorites||[]).filter(id=>id!==item.id);}
     context.trade={place:c.id,shop:shop.id,item:item.id,day,revision:market?.revision,delta,nextDelta:delta+(t==="buy"?-quantity:quantity),cashDelta:t==="buy"?quote.buy*quantity:-quote.sell*quantity,tax:t==="buy"?Math.floor(quote.buy*quantity*.02):0};
     addStat(h,t==="buy"?"bought":"sold",quantity);
     improveSkill(h,"speech");

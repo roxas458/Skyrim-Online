@@ -35,3 +35,27 @@ test("new TES trade markup retains shops, services, art, keyboard and both mobil
  for(const marker of ['tes-inventory tes-trade','data-trade-pane="detail"','trade-category:buy:all','trade-category:sell:all','trade-select:bread','shop-local','shop-inn','market-search','trade-sort','trade-quantity','tes-model','item-art','trade-services','Септимы торговца','trade-pane:list','data-do="close"'])assert.ok(html.includes(marker),marker);
  assert.ok(!html.includes("market-entry"));
 });
+
+test("selling the final selected stack resets the quantity for the replacement item",()=>{
+ const hero=h();hero.inventory.bread=5;hero.inventory.cheese=5;
+ const view={mode:"sell",category:"food",selected:"bread",quantity:5};
+ assert.equal(tradeSelection(hero,shop,"whiterun",t,null,view).quantity,5);
+ hero.inventory.bread=0;const next=tradeSelection(hero,shop,"whiterun",t,null,view);
+ assert.equal(next.selected.g.id,"cheese");assert.equal(next.quantity,1);
+});
+test("server refuses outdated displayed prices without inventory or gold changes",()=>{
+ const hero=h();hero.gold=10000;
+ const selected=tradeSelection(hero,shop,"whiterun",t,null,{mode:"buy",query:"хлеб"}).selected;
+ assert.ok(selected);
+ const before=hero.gold;assert.throws(()=>act(hero,{type:"buy",shop:"market",item:selected.g.id,quantity:1,expectedPrice:selected.price+1},t),/Цена изменилась/);
+ assert.equal(hero.gold,before);assert.equal(hero.inventory[selected.g.id]||0,0);
+ act(hero,{type:"buy",shop:"market",item:selected.g.id,quantity:1,expectedPrice:selected.price},t);
+ assert.equal(hero.gold,before-selected.price);assert.equal(hero.inventory[selected.g.id],1);
+ hero.favorites=[selected.g.id];const current=tradeSelection(hero,shop,"whiterun",t,null,{mode:"sell",selected:selected.g.id}).selected;
+ act(hero,{type:"sell",shop:"market",item:selected.g.id,quantity:1,expectedPrice:current.price},t);assert.equal(hero.inventory[selected.g.id],0);assert.deepEqual(hero.favorites,[]);
+});
+test("previous-day merchant balance is not treated as the current balance",()=>{
+ const hero=h();hero.inventory.bread=1;
+ const market={place:"whiterun",day:economyDay(t)-1,deltas:{},development:developmentState("whiterun")};market.development.merchantCash.market=0;
+ const s=tradeSelection(hero,shop,"whiterun",t,market,{mode:"sell",query:"хлеб"});assert.equal(s.cash,undefined);
+});

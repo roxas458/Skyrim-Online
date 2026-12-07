@@ -53,7 +53,7 @@ export function personalAction(h,action,now){
     check((food>0&&h.survival.hunger>0)||Object.keys(effect).some(k=>h.vitals[k]<h.vitals["max"+k[0].toUpperCase()+k.slice(1)]),"Характеристики уже полные.",409);
     if(food)h.survival.hunger=Math.max(0,h.survival.hunger-food);
     for(const [k,n] of Object.entries(effect))h.vitals[k]=Math.min(h.vitals["max"+k[0].toUpperCase()+k.slice(1)],h.vitals[k]+Math.round(n*(1+(goods.find(g=>g.id===action.item)?.category==="potions"?perkBonus(h,"potion","alchemy"):0))));
-    h.inventory[action.item]--;return h;
+    h.inventory[action.item]--;if(h.inventory[action.item]===0)h.favorites=(h.favorites||[]).filter(id=>id!==action.item);return h;
   }
  return null;
 }

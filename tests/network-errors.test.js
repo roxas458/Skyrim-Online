@@ -7,3 +7,9 @@ test("API failures with null JSON are reported as server errors and requests hav
  globalThis.fetch=async()=>{throw new TypeError("fetch failed");};await assert.rejects(request("world"),/Нет связи/);
  }finally{globalThis.fetch=original;}
 });
+
+test("a successful HTTP status with a null payload is not mistaken for a successful action",async()=>{
+ const original=globalThis.fetch;
+ try{globalThis.fetch=async()=>new Response("null",{status:200});await assert.rejects(request("action",{type:"test"}),/некорректный ответ/);}
+ finally{globalThis.fetch=original;}
+});

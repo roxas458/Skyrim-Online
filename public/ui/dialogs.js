@@ -13,7 +13,7 @@ import {localProfile} from "../location-development.js";
 import {interiorRoom,buildingsAt} from "../interiors.js";
 import {shopHours} from "../economy.js";
 import {hoursText} from "./settlement-view.js";
-import {sites,site,siteTypes,guardianNames,siteCooldown} from "../locations.js";
+import {sites,site,siteTypes,guardianNames,siteCooldown,canSurveySite} from "../locations.js";
 import {courts,recipes,thaneThreshold} from "../lore.js";
 import {skillName,skillValue} from "../character.js";
 import {inns,homes,trainers,availableTraining,trainingPrice,availableCount,shops,itemName} from "../settlements.js";
@@ -59,12 +59,13 @@ export function renderDialog(key,ctx) {
     let body='<p>'+esc(p.desc)+'</p>';
     if(p.type==="stone")body+='<h3>Благословение</h3><p>Один активный камень. Каждые пять повышений навыков выбранной группы дают одно дополнительное повышение в браузерной версии.</p><div class="dlg-actions">'+Object.entries(guardianNames).map(([id,name])=>btn(name+(hero.guardian===id?" · активен":""),"guardian:"+id,hero.guardian===id?"btn":"outline")).join("")+'</div>';
     else if(p.resource){const elapsed=now()-(hero.siteWork?.[p.id]??-Infinity);body+='<div class="row"><span>Ресурс</span><b>'+esc(itemName(p.resource))+'</b></div><p>Расход 10 выносливости · повторный сбор через 60 сек.</p><div class="dlg-actions">'+(elapsed>=siteCooldown?btn(siteTypes[p.type].action,"site-work","btn"):"<p>Ресурс восстанавливается. Открой окно позже.</p>")+'</div>';}
-    else body+='<p>Можно исследовать внешний участок локации.</p><div class="dlg-actions">'+((hero.surveyed||[]).includes(p.id)?"<p>Место уже исследовано.</p>":btn(siteTypes[p.type].action,"site-survey","btn"))+'</div>';
+    else if(canSurveySite(p))body+='<p>Можно исследовать внешний участок локации.</p><div class="dlg-actions">'+((hero.surveyed||[]).includes(p.id)?"<p>Место уже исследовано.</p>":btn(siteTypes[p.type].action,"site-survey","btn"))+'</div>';
+    else body+="<p>Дополнительное исследование здесь недоступно.</p>";
     body+=btn("Противники поблизости","enemy-site:"+p.id);
     if(dungeonById(p.id))body+='<div class="dlg-actions">'+btn("Войти в подземелье","dungeon-enter:"+p.id,"btn")+btn("Подробнее","dungeon-info:"+p.id)+'</div>';
     if(localProfile(p.id))body+='<div class="dlg-actions">'+btn("Сведения о месте","site-info:"+p.id)+(buildingsAt(p.id).length?btn("Войти в помещение","buildings:"+p.id,"btn"):"")+'</div>';
     if(npcsAt(p.id).length)body+='<div class="dlg-actions">'+btn("Войти в здания","buildings:"+p.id)+btn("Жители поселения","npc-list","btn")+btn("Жизнь поселения","settlement:"+p.id)+"</div>";
-    shell(p.name,body,siteTypes[p.type].name);
+    shell(p.name,body,siteTypes[p.type]?.name||"Локация");
   } else if (key === "city") {
     shell(
       local.name,
@@ -193,9 +194,10 @@ export function renderDialog(key,ctx) {
     );
   } else if (key === "market") {
     if(!hero)return show("register");
-    const room=interiorRoom(hero),options=shops(local.id).filter(s=>!room||room.kind==="shop"&&s.id==="local"||room.kind==="inn"&&s.id==="inn"),merchant=options.find(x=>x.id===activeShop)||options[0];
+    const here=atCity(hero);if(!here)return notify("Сначала доберись до города.",true);
+    const room=interiorRoom(hero),options=shops(here.id).filter(s=>!room||room.kind==="shop"&&s.id==="local"||room.kind==="inn"&&s.id==="inn"),merchant=options.find(x=>x.id===activeShop)||options[0];
     if(!merchant)return notify("В этом здании нет торговой стойки.",true);
-    shell(merchant.name,'<div id="market-results">'+marketItems(hero,merchant,local.id,options)+'</div>',"Торговля");
+    shell(merchant.name,'<div id="market-results">'+marketItems(hero,merchant,here.id,options)+'</div>',"Торговля");
   } else if (key === "factions") {
     shell(
       "Вступить во фракцию",

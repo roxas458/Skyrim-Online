@@ -1,5 +1,5 @@
 import {stations,stationById,recipes,enchantments,enchantmentById,craftPlan,planStatus,atStation,gearState,upgradeNames} from "../crafting.js";
-import {goods,currentLocation} from "../world.js";
+import {goods,currentLocation,city} from "../world.js";
 import {equipment,availableCount} from "../settlements.js";
 import {skillValue,skillName} from "../character.js";
 import {interiorRoom,objectsFor} from "../interiors.js";
@@ -7,7 +7,7 @@ import {itemArt} from "../item-art.js";
 import {enhancedValue,reservedGear} from "../data/crafting.js";
 export function craftingDirectory(h,now,esc,btn){
  const b=interiorRoom(h),location=currentLocation(h);
- return '<div class="craft-directory"><p>Ремесленные станции находятся внутри магазинов девяти столиц. Подойди к нужному предмету в помещении.</p>'+stations.map(s=>'<article><i aria-hidden="true">'+s.symbol+'</i><div><b>'+esc(s.name)+'</b><small>'+esc(s.description)+'</small></div>'+(b?.kind==="shop"?btn(atStation(h,s.id,now)?"Открыть":"Подойти","interior-object:"+objectsFor(b).find(o=>o.action==="crafting:"+s.id).id):"")+'</article>').join("")+(!b&&location&&location.id===h.place?btn("Найти магазин","building:"+location.id+"-shop","btn"):"")+(b?btn("Вернуться в помещение","interior-return"):"")+'</div>';
+ return '<div class="craft-directory"><p>Ремесленные станции находятся внутри магазинов девяти столиц. Подойди к нужному предмету в помещении.</p>'+stations.map(s=>'<article><i aria-hidden="true">'+s.symbol+'</i><div><b>'+esc(s.name)+'</b><small>'+esc(s.description)+'</small></div>'+(b?.kind==="shop"?btn(atStation(h,s.id,now)?"Открыть":"Подойти","interior-object:"+objectsFor(b).find(o=>o.action==="crafting:"+s.id).id):"")+'</article>').join("")+(!b&&location&&city(location.id)?btn("Найти магазин","building:"+location.id+"-shop","btn"):"")+(b?btn("Вернуться в помещение","interior-return"):"")+'</div>';
 }
 export const CRAFT_PAGE_SIZE=12;
 export const craftFilters=Object.freeze({all:"Все",ready:"Доступные",weapons:"Оружие",equipment:"Экипировка",materials:"Материалы",potions:"Зелья",misc:"Прочее"});
@@ -30,7 +30,7 @@ export function craftingMarkup(h,station,now,esc,btn,selection=null,view={}){
  const page=Math.max(0,Math.min(pages-1,Number.isSafeInteger(view.page)?view.page:0));
  const visible=filtered.slice(page*CRAFT_PAGE_SIZE,(page+1)*CRAFT_PAGE_SIZE);
  const selected=visible.find(p=>key(p)===selection)||visible[0];
- const quantity=selected?.operation==="create"&&[1,2,5,10].includes(view.quantity)?view.quantity:1;
+ const quantity=selected?.operation==="create"&&(!selection||key(selected)===selection)&&[1,2,5,10].includes(view.quantity)?view.quantity:1;
  const chosen=selected&&craftPlan(h,station,selected.item,selected.enchantment,quantity),status=planStatus(h,chosen,now);
  const filterBar='<div class="craft-filter"><div class="craft-filter-row">'+Object.entries(craftFilters).filter(([id])=>id==="all"||id==="ready"||counts[id]).map(([id,label])=>btn(label+" · "+(counts[id]||0),"craft-filter:"+station+":"+id+":0",id===filter?"btn":"outline")).join("")+'</div><small>Показано '+visible.length+' из '+filtered.length+'</small></div>';
  const pager='<div class="craft-pagination">'+(page>0?btn("‹","craft-filter:"+station+":"+filter+":"+(page-1)):"<span></span>")+'<span>Страница '+(page+1)+' / '+pages+'</span>'+(page+1<pages?btn("›","craft-filter:"+station+":"+filter+":"+(page+1)):"<span></span>")+'</div>';

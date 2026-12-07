@@ -13,6 +13,7 @@ export async function request(path, data) {
   );}catch(e){throw Error(signal.aborted?(data?"Сервер не ответил вовремя. Проверь результат действия перед повтором.":"Сервер не ответил вовремя."):"Нет связи с сервером. Проверь подключение.");}
   let body;try{body=await res.json();}catch{const e=Error("Сервер вернул некорректный ответ.");e.status=res.status;throw e;}
   if (!res.ok) {const e=Error(body?.error || "Ошибка сервера.");e.status=res.status;throw e;}
+  if(!body||typeof body!=="object"||Array.isArray(body)){const e=Error("Сервер вернул некорректный ответ.");e.status=res.status;throw e;}
   return body;
 }
 
@@ -65,9 +66,9 @@ function connect() {
   ws.onmessage = (e) => {
     if (socket === ws) {
       try {
-        const next=JSON.parse(e.data);if(!Number.isFinite(next?.now))return;
-        lastPacket=Date.now();failures=0;apply(next);
-      } catch {}
+        const next=JSON.parse(e.data);if(!Number.isFinite(next?.now)||!Array.isArray(next.visitors)||!Array.isArray(next.chat))return;
+        apply(next);lastPacket=Date.now();failures=0;
+      } catch(e) {console.warn("World snapshot could not be applied",e.message);ws.close();}
     }
   };
   ws.onclose = () => {
@@ -77,7 +78,8 @@ function connect() {
   };
 }
 setInterval(() => {
-  if (socket?.readyState === WebSocket.OPEN){if(Date.now()-lastPacket>20000)socket.close();else socket.send("sync");}
+  if(socket?.readyState===WebSocket.CONNECTING&&Date.now()-lastPacket>20000)socket.close();
+  else if (socket?.readyState === WebSocket.OPEN){if(Date.now()-lastPacket>20000)socket.close();else socket.send("sync");}
 }, 12000);
 setInterval(() => {
   if ((!socket || socket.readyState !== WebSocket.OPEN)&&!refreshing){

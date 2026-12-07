@@ -289,11 +289,11 @@ let activeShop="market",marketCategory="all",marketSearch="",marketQuantity=1,tr
 function marketItems(hero,merchant,place,options){
  activeShop=merchant.id;
  const s=tradeSelection(hero,merchant,place,now(),state.market,tradeView);
- tradeView={...tradeView,page:s.page,selected:s.selected?.g.id||null};
+ tradeView={...tradeView,page:s.page,selected:s.selected?.g.id||null,quantity:s.quantity};
  return renderMarketItems(hero,merchant,place,{now,esc,btn,market:state.market,view:tradeView,options,selection:s});
 }
 function updateMarketResults(reset=false){
- const hero=h(),local=atCity(hero),root=$("#market-results"),modal=$("#modal");if(!hero||!local||!root)return;
+ const hero=h(),local=atCity(hero),root=$("#market-results"),modal=$("#modal");if(!root)return;if(!hero||!local){close();return;}
  const room=interiorRoom(hero),options=shops(local.id).filter(s=>!room||room.kind==="shop"&&s.id==="local"||room.kind==="inn"&&s.id==="inn"),merchant=options.find(s=>s.id===activeShop)||options[0];if(!merchant)return close();
  const previous=captureWindow(modal,modal.dataset.uiWindow),list=root.querySelector(".trade-list"),cats=root.querySelector(".trade-categories"),preview=root.querySelector(".trade-preview"),top=list?.scrollTop||0,catTop=cats?.scrollTop||0,catLeft=cats?.scrollLeft||0,detailTop=preview?.scrollTop||0;
  root.innerHTML=marketItems(hero,merchant,local.id,options);
@@ -600,7 +600,7 @@ async function refresh() {
 }
 async function action(type, extra = {}) {
   await request("action", { type, ...extra });
-  await refresh();
+  try{await refresh();}catch(e){const error=Error("Действие выполнено сервером, но обновить данные не удалось. Не повторяй его до восстановления связи.");error.status=e.status;throw error;}
 }
 async function dispatch(key) {
  if(key==="prologue-start"){newPrologue=initialPrologue();return show("prologue");}
@@ -669,7 +669,7 @@ async function dispatch(key) {
  if(key.startsWith("craft-filter:")){const [,station,filter,page]=key.split(":");craftView={station,filter,page:Number(page),selection:null,quantity:1};return show("crafting:"+station);}
  if(key.startsWith("craft-select:")){const [,station,item,option]=key.split(":");craftView={...craftView,station,selection:item+":"+option,quantity:1};return show("crafting:"+station);}
  if(key.startsWith("craft-batch:")){const [,station,item,option,quantity]=key.split(":");craftView={...craftView,station,selection:item+":"+option,quantity:Number(quantity)};return show("crafting:"+station);}
- if(key.startsWith("craft-execute:")){const [,station,item,option,quantity]=key.split(":");await action("craft-station",{station,item,option:option==="none"?null:option,quantity:quantity===undefined?1:Number(quantity)});notify("Ремесленное действие завершено");return show("crafting:"+station);}
+ if(key.startsWith("craft-execute:")){const [,station,item,option,quantity]=key.split(":");await action("craft-station",{station,item,option:option==="none"?null:option,quantity:quantity===undefined?1:Number(quantity)});craftView={...craftView,quantity:1};show("crafting:"+station);notify("Ремесленное действие завершено");return;}
  if(key.startsWith("craft-remove:")){await action("craft-reset",{item:key.slice(13)});notify("Улучшения сняты");return show("crafting:enchanting");}
   if(key==="wildlife"||key==="dragons")return show(key);
   if(key.startsWith("dragon-observe:")){await action("dragon-observe",{id:key.slice("dragon-observe:".length)});notify("Наблюдение записано");return show("dragons");}
@@ -859,8 +859,10 @@ async function dispatch(key) {
   if(key.startsWith("trade-pane:")){tradeView={...tradeView,pane:key.endsWith(":detail")?"detail":"list"};updateMarketResults();return;}
   if (key.startsWith("buy-") || key.startsWith("sell-")) {
     const [type, item] = key.split("-");
-    await action(type, { item, shop:activeShop, quantity:Number($("#trade-quantity")?.value||1) });
-    updateMarketResults();
+    const control=$("#market-results .trade-action");
+    if(dialog!=="market"||!control||control.disabled||control.dataset.do!==key)return;
+    await action(type, { item, shop:activeShop, quantity:Number($("#trade-quantity")?.value||1),expectedPrice:Number(control.dataset.unitPrice) });
+    if(dialog==="market")updateMarketResults();
     return;
   }
   if (key === "logout") {
@@ -877,6 +879,7 @@ async function run(fn) {
   if (waiting) return;
   waiting = true;
   try {
+    if($("#form-error"))$("#form-error").textContent="";
     await fn();
   } catch (e) {
     if(e.status===409)await refresh().catch(()=>{});
@@ -987,7 +990,7 @@ document.addEventListener("change", (e) => {
   if(e.target.id==="trade-sort"){tradeView={...tradeView,sort:e.target.value,page:0,selected:null,quantity:1};updateMarketResults(true);}
 });
 bindConversationKeys($("#modal"),close);
-$("#modal").addEventListener("close", () => {if(!$("#modal").open){dialog="";$("#modal").classList.remove("creator-modal","conversation-modal","ui-comfort-window");delete $("#modal").dataset.uiWindow;}});
+$("#modal").addEventListener("close", () => {if(!$("#modal").open){dialog="";$("#modal").classList.remove("creator-modal","conversation-modal","trade-modal","ui-comfort-window");delete $("#modal").dataset.uiWindow;}});
 $("#modal").addEventListener("click", (e) => {
   if (e.target === $("#modal")) close();
 });

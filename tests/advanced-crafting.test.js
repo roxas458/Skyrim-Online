@@ -39,3 +39,10 @@ test("paged category view and batch preview remain usable",()=>{
  assert.ok(materials.includes("craft-batch:forge:"));assert.ok(materials.includes("результат"));
  const empty=craftingMarkup(h,"forge",t,String,btn,null,{filter:"potions",page:999});assert.ok(empty.includes("Нет рецептов в этой категории."));
 });
+
+test("a vanished recipe selection cannot transfer a batch quantity to another recipe",()=>{
+ const h=createHero("Путник",0);near(h,"forge");
+ const html=craftingMarkup(h,"forge",t,String,btn,"removed-item:none",{filter:"materials",page:0,quantity:10});
+ assert.match(html,/результат (1|3) ед\./);
+ assert.doesNotMatch(html,/результат (10|30) ед\./);
+});

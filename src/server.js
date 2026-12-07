@@ -37,7 +37,7 @@ async function notify(socket) {
   try {
     socket.send(JSON.stringify(await snapshot(socket.request, db)));
   } catch (e) {
-    if(e.status!==409)socket.close(1011);
+    if(e.status!==409){console.error("World snapshot:",e.message);if(socket.readyState===WebSocket.OPEN)socket.close(1011);}
   } finally {
     socket.busy = false;
   }
