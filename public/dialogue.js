@@ -7,11 +7,11 @@ import {npcReply,memoryFor,npcTask} from "./npcs.js";
 import {professionDialogue} from "./data/npcs/population.js";
 import {householdFor,friendFor} from "./households.js";
 import {eventAt} from "./world-events.js";
-import {npcMotion} from "./npc-movement.js";
+import {npcMotion,npcSocialConnections} from "./npc-movement.js";
 import {rumoursAt,rumourText} from "./rumours.js";
 import {dragonbornRumour} from "./dragonborn-lore.js";
 import {dragonResidentLine} from "./dragons.js";
-export const DIALOGUE_NODES=Object.freeze(["root","profession","advice","local","story","values","helpful","independent","trust","reputation","speech","task","family","friend","news","rumours","recognition","interests","plans","affiliations","guild-detail","consequences","story-detail","standing","counsel","counsel-result","dragonborn"]);
+export const DIALOGUE_NODES=Object.freeze(["root","profession","advice","local","story","values","helpful","independent","trust","reputation","speech","task","family","friend","news","rumours","recognition","interests","plans","affiliations","guild-detail","consequences","story-detail","standing","counsel","counsel-result","dragonborn","acquaintances"]);
 export const personalityFor=temperamentFor;
 export function dialogueState(hero,npc){
  const old=memoryFor(hero,npc.id).dialogue||{};
@@ -42,6 +42,7 @@ export function dialogueView(hero,npc,now=Date.now()){
    if(m.meetings>0)add("recognition","Помнишь нашу прошлую встречу?","recognition");
    if(householdFor(npc.id))add("family","Расскажи о семье","family");
    if(friendFor(npc.id))add("friend","Кого ты знаешь в поселении?","friend");
+   add("acquaintances","С кем доводилось общаться в последнее время?","acquaintances");
    if(npcTask(npc))add("task","Обсудим твою просьбу","task");
    break;
   case "profession":line=individualDialogue[npc.id]?.line||(npc.task?npc.bio:role[1]);add("advice",role[2],"advice");break;
@@ -56,6 +57,7 @@ export function dialogueView(hero,npc,now=Date.now()){
   case "speech":line="Ты умеешь внимательно слушать. "+role[3];break;
   case "family":{const home=householdFor(npc.id);line=home?"Мой дом — «"+home.name+"». Вместе со мной там живут "+home.members.filter(n=>n.id!==npc.id).map(n=>n.name).join(", ")+". Мы стараемся помогать друг другу.":"Я привык жить самостоятельно.";break;}
   case "friend":{const friend=friendFor(npc.id);line=friend?"Мой давний друг — "+friend.name+". Иногда встречаемся после работы.":"В поселении много знакомых лиц.";break;}
+  case "acquaintances":{const contacts=npcSocialConnections(npc,now);line=contacts.length?"В последнее время общаюсь с такими жителями: "+contacts.slice(0,4).map(r=>r.npc.name).join(", ")+".": "Пока новых знакомств немного. Надеюсь, найдётся время поговорить с соседями.";break;}
   case "news":{const place=npcMotion(npc,now).place;news=place?eventAt(place,now):null;line=dragonResidentLine(npc,place,now)||(news?news.news:"Пока всё спокойно. У каждого свои повседневные заботы.");break;}
   case "rumours":{const place=npcMotion(npc,now).place;rumour=place?rumoursAt(place,now)[0]||null:null;line=rumour?rumourText(rumour,now):"Пока не слышал свежих вестей от прибывших путников. Спроси позже, когда придут новые обозы.";break;}
   case "dragonborn":line=dragonbornRumour(npc,npcMotion(npc,now).place,now)||"Мне неизвестны подробности.";break;

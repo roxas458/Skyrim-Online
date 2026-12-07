@@ -5,6 +5,7 @@ import {travellerMotion,travellerPlan} from "./npc-travel.js";
 import {householdFor,socialEvent} from "./households.js";
 import {eventAt} from "./world-events.js";
 import {npcRoutine,LIVING_WORLD_EPOCH} from "./npc-life.js";
+import {socialMotion,socialPlans,socialConnections} from "./social-ai.js";
 import {roomNPC,buildingById} from "./interiors.js";
 export const NPC_WALK_SPEED=0.025;
 export const NPC_DETAIL_ZOOM=4;
@@ -68,7 +69,10 @@ function outdoorMotion(npc,now){
   location:event?event.kind==="family"?"Семейный двор":event.kind==="celebration"?"Площадь":"Место встречи":s.location,...(event?{social:event.kind}:{}),...(event&&now>=LIVING_WORLD_EPOCH?{socialAnchor:event.anchor}:{}),...(routine?{routine}:{}),until:s.until,destination:{...to},remainingMs:moving?Math.max(0,hour+duration-now):0
  };
 }
-export function npcMotion(npc,now){const m=outdoorMotion(npc,now),inside=roomNPC(npc,m,now,m.activity===roles[npc.role].work);return inside?{...m,interior:inside,location:inside.name}:m;}
+export function baseNpcMotion(npc,now){const m=outdoorMotion(npc,now),inside=roomNPC(npc,m,now,m.activity===roles[npc.role].work);return inside?{...m,interior:inside,location:inside.name}:m;}
+export function npcMotion(npc,now){return socialMotion(npc,baseNpcMotion(npc,now),now,baseNpcMotion);}
+export function npcSocialPlans(place,now){return socialPlans(place,now,baseNpcMotion);}
+export function npcSocialConnections(npc,now){return socialConnections(npc,now,baseNpcMotion);}
 // Exact-time index: all settlement reads for one simulation tick share the same positions.
 let presenceTime=null,presenceIndex=new Map();
 export function npcsPresent(place,now){

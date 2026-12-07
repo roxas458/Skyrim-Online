@@ -1,4 +1,4 @@
-export const GAME_VERSION="0.43.6";
+export const GAME_VERSION="0.43.7";
 export const GAME_STAGE="RPG Alpha II";
 export const DEFAULT_SETTINGS=Object.freeze({fog:true,labels:true,holdBorders:true,routes:false,npcMarkers:true,caravanMarkers:true,subtitles:true,npcVoices:false,interactionRadius:true,brightness:100});
 export function normalizeSettings(raw={}){

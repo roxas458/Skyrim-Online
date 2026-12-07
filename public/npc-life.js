@@ -38,7 +38,7 @@ export function npcMood(npc,now,motion,progress=[]){
  if(completed)return {name:"Воодушевлён",reason:"Общее событие завершено"};
  if(event?.type==="shortage")return {name:"Озабочен",reason:event.title};
  if(["fair","festival","harvest"].includes(event?.type))return {name:"Радостен",reason:event.title};
- if(motion?.social)return {name:"Доволен",reason:"Встреча с близкими"};
+ if(motion?.social)return {name:"Доволен",reason:motion.social==="acquaintance"?"Разговор со знакомым":"Встреча с близкими"};
  if(weather.weather==="Северный ветер"||weather.weather==="Дождь")return {name:"Задумчив",reason:weather.weather};
  return {name:["Спокоен","Доволен","Сосредоточен"][hash(npc.id+":"+worldDay(now))%3],reason:"Повседневные дела"};
 }
