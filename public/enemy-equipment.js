@@ -6,7 +6,7 @@ const hash=s=>{let h=2166136261;for(const c of s)h=Math.imul(h^c.charCodeAt(0),1
 const pick=(xs,key)=>xs[hash(key)%xs.length];
 const natural=Object.freeze({
  dwemer:["iron","ingot","dwarvenIngot","dwemerScrap","dwemerCup"],spriggan:["herb","lavender","blueFlower"],
- troll:["hide","herb"],frosttroll:["hide","salt"],spider:["herb","salt","chitinPlate"],giant:["hide","cheese","mammothTusk"],wolf:["hide","wolfPelt"],skeleton:["iron","linen"],bear:["hide","bearPelt"],sabercat:["hide","leather"],icewraith:["salt","lichen"]
+ troll:["hide","herb"],frosttroll:["hide","salt"],spider:["herb","salt","chitinPlate"],giant:["hide","cheese","mammothTusk"],wolf:["hide","wolfPelt"],skeleton:["iron","linen"],bear:["hide","bearPelt"],sabercat:["hide","wolfPelt"],icewraith:["salt","lichen"]
 });
 const magic=new Set(["mage","necromancer","vampire"]);
 export const equipmentTypes=Object.freeze(["bandit","outlaw","mage","necromancer","draugr","falmer","vampire","forsworn",...Object.keys(natural)]);
@@ -20,7 +20,7 @@ export function enemyEquipment(member){
  const carry=(item,n=1)=>{if(items.has(item))possessions[item]=(possessions[item]||0)+n;};
  let style="natural",label="Природные материалы";
  if(natural[type]){
-  carry(pick(natural[type],key+":material"));
+  const pool=natural[type].filter(id=>items.has(id));carry(pick(pool.length?pool:["hide"],key+":material"));
  }else if(magic.has(type)){
   style="magic";label="Магическое облачение";
   add("body",type==="necromancer"&&tier<2?"blackRobes":["noviceRobes","mageRobes","adeptRobes","masterRobes"][tier]);

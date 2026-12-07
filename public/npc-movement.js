@@ -5,6 +5,7 @@ import {travellerMotion,travellerPlan} from "./npc-travel.js";
 import {householdFor,socialEvent} from "./households.js";
 import {eventAt} from "./world-events.js";
 import {npcRoutine,LIVING_WORLD_EPOCH} from "./npc-life.js";
+import {fieldMotion,fieldPlan,isFieldResident} from "./field-travel.js";
 import {socialMotion,socialPlans,socialConnections} from "./social-ai.js";
 import {roomNPC,buildingById} from "./interiors.js";
 export const NPC_WALK_SPEED=0.025;
@@ -70,20 +71,21 @@ function outdoorMotion(npc,now){
  };
 }
 export function baseNpcMotion(npc,now){const m=outdoorMotion(npc,now),inside=roomNPC(npc,m,now,m.activity===roles[npc.role].work);return inside?{...m,interior:inside,location:inside.name}:m;}
-export function npcMotion(npc,now){return socialMotion(npc,baseNpcMotion(npc,now),now,baseNpcMotion);}
+export function npcMotion(npc,now){const base=baseNpcMotion(npc,now),field=fieldMotion(npc,base,now,baseNpcMotion);return field===base?socialMotion(npc,base,now,baseNpcMotion):field;}
+export function npcFieldPlan(npc,now){return fieldPlan(npc,now,baseNpcMotion);}
 export function npcSocialPlans(place,now){return socialPlans(place,now,baseNpcMotion);}
 export function npcSocialConnections(npc,now){return socialConnections(npc,now,baseNpcMotion);}
 // Exact-time index: all settlement reads for one simulation tick share the same positions.
 let presenceTime=null,presenceIndex=new Map();
 export function npcsPresent(place,now){
- if(presenceTime!==now){const index=new Map();for(const n of npcs){const p=n.travel||n.migration?npcMotion(n,now).place:n.place;if(!index.has(p))index.set(p,[]);index.get(p).push(n);}presenceTime=now;presenceIndex=index;}
+ if(presenceTime!==now){const index=new Map();for(const n of npcs){const p=n.travel||n.migration||isFieldResident(n)?npcMotion(n,now).place:n.place;if(!index.has(p))index.set(p,[]);index.get(p).push(n);}presenceTime=now;presenceIndex=index;}
  return [...(presenceIndex.get(place)||[])];
 }
 export function npcMapEntries(now,zoom,inViewport=()=>true){
  const entries=[],motions=new Map([...groups.keys()].filter(place=>inViewport(location(place),.75)).map(place=>[place,[]])),travelling=[];
  for(const npc of npcs){
-  // Local residents never leave their settlement radius; travellers may cross the whole map.
-  if(!npc.travel&&!npc.migration&&!inViewport(location(npc.place),.75))continue;
+  // Field workers and travellers can leave the home viewport.
+  if(!npc.travel&&!npc.migration&&!isFieldResident(npc)&&!inViewport(location(npc.place),.75))continue;
   const motion=npcMotion(npc,now),entry={npc,motion};
   if(motion.travelling)travelling.push(entry);
   else if(motions.has(motion.place))motions.get(motion.place).push(entry);

@@ -35,7 +35,7 @@ export function createNpcMap({layer,terrain,now,enabled,speaker=()=>null}){
     node.classList.toggle("quiet",entry.count===0);
     setAttr(node,"aria-label",entry.name+": жители "+entry.count+" из "+entry.total+". Приблизить");
    }else{
-    setText(mark,entry.travelling?"◇":entry.moving?"›":"•");
+    setText(mark,entry.fieldTrip||entry.trip?.mode==="wilderness"?"✧":entry.travelling?"◇":entry.moving?"›":"•");
     node.classList.toggle("travelling",!!entry.travelling);node.classList.toggle("guest",!!entry.guest);node.classList.toggle("migrant",!!entry.trip?.migration);
     setText(label,entry.name+" · "+(entry.travelling?entry.location:entry.activity));
     node.classList.toggle("speaking",entry.id===speaker());node.classList.toggle("moving",entry.moving);node.classList.toggle("resting",!entry.available);

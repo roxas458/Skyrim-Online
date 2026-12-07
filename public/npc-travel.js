@@ -1,4 +1,4 @@
-import {location,pointOf,distance,mapAspect,climate} from "./world.js";
+import {location,pointOf,distance,mapAspect,climate,validPoint} from "./world.js";
 import {inns} from "./settlements.js";
 import {npcSchedule} from "./npcs.js";
 import {routeVia} from "./roads.js";
@@ -12,7 +12,7 @@ const guestAnchor=(place,index)=>{
  const center=location(place),a=(index*.61803398875%1)*Math.PI*2;
  return {x:center.x+Math.cos(a)*.42/mapAspect,y:center.y+Math.sin(a)*.42};
 };
-function makePath(points){
+export function makePath(points){
  let length=0;
  const segments=[];
  for(let i=1;i<points.length;i++){
@@ -28,19 +28,33 @@ export function pointAlong(path,progress){
  const f=(target-segment.start)/segment.size;
  return {x:segment.from.x+(segment.to.x-segment.from.x)*f,y:segment.from.y+(segment.to.y-segment.from.y)*f};
 }
+// Traverse known atlas anchors rather than the road graph. Small inland bends are
+// deterministic and remain in map bounds; no claim of terrain-level navmesh accuracy.
+export function wildernessRoute(route,index=0){
+ const points=[pointOf(location(route[0]))];
+ for(let i=1;i<route.length;i++){
+  const a=pointOf(location(route[i-1])),b=pointOf(location(route[i])),d=distance(a,b);
+  if(d>2){
+   const bend=Math.min(.9,d*.08)*((index+i)%2?1:-1),mid={x:(a.x+b.x)/2-(b.y-a.y)/d*bend/mapAspect,y:(a.y+b.y)/2+(b.x-a.x)*mapAspect/d*bend};
+   if(validPoint(mid))points.push(mid);
+  }
+  points.push(b);
+ }
+ return points;
+}
 export function travellerPlan(npc,home){
  if(!npc.travel&&!npc.migration)return null;
  if(plans.has(npc.id))return plans.get(npc.id);
- const {route,index,purpose,stayDays=1}=npc.travel||npc.migration,to=route.at(-1);
+ const {route,index,purpose,stayDays=1,mode="road"}=npc.travel||npc.migration,to=route.at(-1);
  const guest=guestAnchor(to,index);
- const points=[{...home},...routeVia(route),guest];
+ const points=[{...home},...(mode==="wilderness"?wildernessRoute(route,index):routeVia(route)),guest];
  const outbound=makePath(points),inbound=makePath([...points].reverse());
  const duration=Math.ceil(outbound.length/TRAVEL_SPEED*1000);
  // Stagger by seven days and six hours. At least one complete day at the destination.
  const offset=(index%7)*TRAVEL_DAY+(index%6)*TRAVEL_HOUR;
  const depart=8*TRAVEL_HOUR,arrive=depart+duration,returnAt=arrive+stayDays*TRAVEL_DAY,homeAt=returnAt+duration;
  if(homeAt>=TRAVEL_CYCLE)throw new Error("NPC route exceeds its travel cycle: "+npc.id);
- const plan={from:npc.place,to,route,purpose,home:{...home},guest,outbound,inbound,duration,offset,depart,arrive,returnAt,homeAt};
+ const plan={from:npc.place,to,route,purpose,mode,home:{...home},guest,outbound,inbound,duration,offset,depart,arrive,returnAt,homeAt};
  plans.set(npc.id,plan);return plan;
 }
 export function travellerMotion(npc,now,home){
@@ -53,11 +67,11 @@ export function travellerMotion(npc,now,home){
  const visiting=phase>=p.arrive&&phase<p.returnAt;
  const stage=outbound?"outbound":inbound?"return":visiting?"visit":"home";
  const nextIn=outbound?p.arrive-phase:inbound?p.homeAt-phase:visiting?p.returnAt-phase:phase<p.depart?p.depart-phase:TRAVEL_CYCLE-phase+p.depart;
- const trip={from:p.from,to:p.to,route:p.route,purpose:p.purpose,stage,nextIn,...(npc.migration?{migration:true}:{})};
+ const trip={from:p.from,to:p.to,route:p.route,purpose:p.purpose,mode:p.mode,stage,nextIn,...(npc.migration?{migration:true}:{})};
  if(outbound||inbound){
   const from=outbound?p.from:p.to,to=outbound?p.to:p.from;
   const path=outbound?p.outbound:p.inbound,start=outbound?p.depart:p.returnAt;
-  return {position:pointAlong(path,(phase-start)/p.duration),moving:true,visible:true,available:false,travelling:true,guest:false,place:null,home:p.from,activity:outbound?"Путешествует":"Возвращается домой",location:"Дорога: "+location(from).name+" → "+location(to).name,until:null,destination:{...path.points.at(-1)},remainingMs:nextIn,trip};
+  return {position:pointAlong(path,(phase-start)/p.duration),moving:true,visible:true,available:false,travelling:true,guest:false,place:null,home:p.from,activity:outbound?"Путешествует":"Возвращается домой",location:(p.mode==="wilderness"?"Пеший путь по местности: ":"Дорога: ")+location(from).name+" → "+location(to).name,until:null,destination:{...path.points.at(-1)},remainingMs:nextIn,trip};
  }
  const place=visiting?p.to:p.from,position=visiting?p.guest:p.home;
  if(npc.migration){const s=npcSchedule(npc,now);return {position:{...position},moving:false,visible:s.available,available:s.available,travelling:false,guest:visiting,place,home:p.from,activity:s.activity,location:s.location,until:s.until,destination:{...position},remainingMs:0,trip,migrant:true};}

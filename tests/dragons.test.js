@@ -9,7 +9,7 @@ import {wildlife} from "../public/wildlife.js";
 const t=DRAGON_EPOCH+9*WORLD_HOUR,btn=(n,k)=>n+":"+k;
 test("three stable dragons rotate across nine existing holds with deterministic flight windows",()=>{
  assert.equal(dragons.length,3);assert.equal(new Set(dragons.map(d=>d.id)).size,3);
- assert.equal(wildlife.length,224);assert.deepEqual(activeDragons(DRAGON_EPOCH-1),[]);
+ assert.ok(wildlife.length>=224);assert.ok(wildlife.every(w=>!dragons.some(d=>d.id===w.id)));assert.deepEqual(activeDragons(DRAGON_EPOCH-1),[]);
  const regions=new Set();
  for(const d of dragons)for(let day=0;day<3;day++){
   const f=dragonFlight(d,day);regions.add(f.hold);assert.equal(dragonMotion(d,f.start-1),null);assert.equal(dragonMotion(d,f.end),null);

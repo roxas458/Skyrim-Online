@@ -22,7 +22,7 @@ export function tripDetails(npc,m,esc,btn){
  const t=m.trip,direction=t.stage==="return"?[t.to,t.from]:[t.from,t.to];
  const titles={home:"Дома",outbound:"В пути",visit:"Гостит",return:"Возвращается домой"};
  const next={home:"До отправления",outbound:"До прибытия",visit:"До обратного пути",return:"До возвращения"};
- return '<div class="npc-trip"><div class="kicker">'+(t.migration?"Сезонная работа":"Путешествие")+' · '+esc(titles[t.stage])+'</div><h3>'+esc(location(direction[0]).name)+' → '+esc(location(direction[1]).name)+'</h3><p>'+esc(t.purpose)+'</p><p class="npc-route-text">'+esc((t.stage==="return"?[...t.route].reverse():t.route).map(id=>location(id).name).join(" · "))+'</p><div class="row"><span>'+next[t.stage]+'</span><b>'+formatTravel(t.nextIn/1000)+'</b></div><div class="dlg-actions">'+btn("Найти на карте","npc-locate:"+npc.id)+btn("Место назначения","locate:"+direction[1])+'</div></div>';
+ return '<div class="npc-trip"><div class="kicker">'+(t.migration?"Сезонная работа":t.mode==="wilderness"?"Путешествие по местности":"Путешествие")+' · '+esc(titles[t.stage])+'</div><h3>'+esc(location(direction[0]).name)+' → '+esc(location(direction[1]).name)+'</h3><p>'+esc(t.purpose)+'</p><p class="npc-route-text">'+esc((t.stage==="return"?[...t.route].reverse():t.route).map(id=>location(id).name).join(" · "))+'</p><div class="row"><span>'+next[t.stage]+'</span><b>'+formatTravel(t.nextIn/1000)+'</b></div><div class="dlg-actions">'+btn("Найти на карте","npc-locate:"+npc.id)+btn("Место назначения","locate:"+direction[1])+'</div></div>';
 }
 export function npcDialog(key,{hero,now,esc,btn,shell,notify,show,roadProgress=[],civilWar=null}){
  const place=currentLocation(hero);
@@ -82,6 +82,6 @@ export function npcMapDialog(id,ctx){
  const m=npcMotion(npc,now()),local=currentLocation(hero),proximity=interactionState(hero,npc,now(),m);
  if(m.place&&local?.id===m.place)return npcDialog("npc:"+id,ctx);
  const p=location(m.place||npc.place);
- const description=m.travelling?"Житель сейчас в дороге. Поговорить можно после прибытия.":"Чтобы поговорить с жителем, сначала доберись до поселения, где он находится.";
+ const description=m.travelling?(m.fieldTrip?"Житель сейчас за пределами поселения. Поговорить можно после возвращения.":"Житель сейчас путешествует. Поговорить можно после прибытия."):"Чтобы поговорить с жителем, сначала доберись до поселения, где он находится.";
  shell(npc.name,'<div class="npc-dossier">'+residentPortrait(npc,esc,true)+'<div><div class="kicker">'+esc(npc.migration?"Сезонный работник · "+roles[npc.role].name:npc.travel?"Путешественник":roles[npc.role].name)+'</div><p>'+esc(npc.bio||roles[npc.role].bio)+'</p><small>'+esc(m.travelling?m.location:p.name+' · '+m.activity)+'</small></div></div>'+npcLifePanel(hero,npc,m,now(),ctx.roadProgress||[],esc)+tripDetails(npc,m,esc,btn)+familyPanel(npc,now(),esc,btn)+residentEquipmentMarkup(npc,factionPresence(ctx.civilWar,m.place)?.control||"neutral",esc)+'<p>'+description+'</p><div class="dlg-actions">'+(proximity.near&&hero?.journey?btn("Остановиться и поговорить","npc-interact:"+npc.id,"btn"):proximity.canApproach?btn("Подойти к жителю","npc-approach:"+npc.id,"btn"):!m.travelling?btn("К поселению","locate:"+p.id,"btn"):"")+btn("Закрыть","close")+'</div>',"Жители Скайрима");
 }

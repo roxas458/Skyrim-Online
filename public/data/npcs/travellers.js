@@ -19,4 +19,4 @@ const rows=[
  ["kynesgrove","Ингвар",["windhelm"],"Поездка на рынок"],
  ["stonehills","Лейна",["morthal"],"Поездка за припасами"]
 ];
-export const travellerProfiles=Object.freeze(rows.map(([place,name,via,purpose],index)=>Object.freeze({place,name,route:Object.freeze([place,...via]),purpose,index})));
+export const travellerProfiles=Object.freeze(rows.map(([place,name,via,purpose],index)=>Object.freeze({place,name,route:Object.freeze([place,...via]),purpose,index,mode:[0,1,3,5,7,8,12,13,15].includes(index)?"wilderness":"road"})));
