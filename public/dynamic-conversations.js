@@ -1,3 +1,4 @@
+import {factionConversationLines} from "./faction-schedule.js";
 import {distance,location} from "./world.js";
 import {interiorDistance} from "./interiors.js";
 import {npcMotion,npcsPresent} from "./npc-movement.js";
@@ -27,6 +28,7 @@ function relationship(a,b){
 const pick=(xs,n)=>xs[n%xs.length];
 const personality=n=>Object.keys(personalities).find(k=>personalities[k]===temperamentFor(n))||"reserved";
 function makeLines(a,b,place,start,rel){
+ if(rel==="faction"){const topic="faction:"+a.guildMember;return {topic,lines:factionConversationLines(a.guildMember,start).map((text,i)=>{const n=i%2?b:a;return {npc:n.id,name:n.name,text,topic,...voiceStyle(n)};})};}
  const seed=nameHash(a.id+":"+b.id+":"+start),p=lifeProfile(b),r=roleDialogue[b.role],culture=culturalTopics[b.race],event=eventAt(place,start),rumour=rumoursAt(place,start)[0],weather=regionalClimate(start,place),profile=localProfile(place);
  const answer=responses[personality(a)],end=responses[personality(b)][1],choices=[];
  if(rel==="family")choices.push(["family","Увидимся сегодня у общего очага, "+b.name+"?", "Да. Надо ещё обсудить наши домашние дела.", "Хорошо, дождёмся остальных.",end]);
@@ -53,10 +55,11 @@ export function scheduledConversations(place,now){
   const a=entries[i],b=entries[j];if(!speakersNear(a.m,b.m))continue;
   const am=a.m.socialMeeting,bm=b.m.socialMeeting,planned=am?.phase==="talk"&&bm?.phase==="talk"&&am.id===bm.id&&am.partner===b.npc.id;
   if((am||bm)&&!planned)continue;
-  const rel=planned?"acquaintance":relationship(a.npc,b.npc),score=nameHash(a.npc.id+":"+b.npc.id+":"+start);
+  const faction=a.m.faction&&b.m.faction&&a.m.faction.guild===b.m.faction.guild&&a.m.faction.id===b.m.faction.id&&["meal","meeting","study","shelter"].includes(a.m.faction.id);
+  const rel=planned?"acquaintance":faction?"faction":relationship(a.npc,b.npc),score=nameHash(a.npc.id+":"+b.npc.id+":"+start);
   pairs.push({a,b,rel,score,planned});
  }
- pairs.sort((a,b)=>Number(b.planned)-Number(a.planned)||b.score-a.score||a.a.npc.id.localeCompare(b.a.npc.id)||a.b.npc.id.localeCompare(b.b.npc.id));
+ pairs.sort((a,b)=>Number(b.planned)-Number(a.planned)||Number(b.rel==="faction")-Number(a.rel==="faction")||b.score-a.score||a.a.npc.id.localeCompare(b.a.npc.id)||a.b.npc.id.localeCompare(b.b.npc.id));
  const used=new Set(),out=[];
  for(const pair of pairs){
   const {a,b,rel,score}=pair;if(used.has(a.npc.id)||used.has(b.npc.id))continue;

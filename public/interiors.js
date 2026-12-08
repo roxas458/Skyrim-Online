@@ -58,6 +58,13 @@ function roomCandidates(b,preferred){
 export function roomNPC(npc,motion,now,working){
  if(now<INTERIOR_EPOCH||motion.travelling||motion.moving||!motion.available||!motion.place)return null;
  const place=motion.place;let kind=null;
+ if(motion.faction){
+  const b=buildingById(motion.faction.building);if(!b||b.place!==place)return null;
+  const meeting=["meal","meeting","study","shelter"].includes(motion.faction.id);
+  const slots=meeting?[{x:36,y:44},{x:64,y:44},{x:36,y:66},{x:64,y:66}]:[{x:32,y:25},{x:25,y:42},{x:65,y:70},{x:73,y:40}];
+  const preferred=slots[npc.guildSeat],p=validInteriorPoint(b,preferred)&&interiorPath(b,entryPoint(),preferred)?preferred:roomCandidates(b,preferred)[0]||entryPoint();
+  return {building:b.id,position:{...p},name:b.name};
+ }
  if(working&&npc.role==="commander"){
   const b=buildingById("guild-"+npc.warSide);if(!b||b.place!==place)return null;
   const preferred=npc.commander==="tullius"?{x:30,y:25}:{x:70,y:25};

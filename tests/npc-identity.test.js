@@ -7,7 +7,7 @@ import {residentAppearance} from "../public/npc-appearance.js";
 import {storyCharacters} from "../public/data/story-characters.js";
 import {creatorMarkup} from "../public/ui/creator.js";
 test("vanilla identities retain stable slots and use their assigned race and sex",()=>{
- assert.equal(npcs.length,624);assert.equal(new Set(npcs.map(n=>n.id)).size,624);
+ assert.equal(npcs.length,644);assert.equal(new Set(npcs.map(n=>n.id)).size,644);
  for(const [id,[name,race,sex]] of Object.entries(canonicalResidents)){const n=npcById(id);assert.ok(n,id);assert.equal(n.name,name);assert.equal(n.race,race);assert.equal(n.sex,sex);assert.equal(residentAppearance(n).race,race);assert.equal(residentAppearance(n).appearance.sex,sex);}
  for(const n of storyCharacters)assert.equal(npcById(n.id),n);
 });

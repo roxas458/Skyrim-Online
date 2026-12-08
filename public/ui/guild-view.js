@@ -1,3 +1,5 @@
+import {factionLifeMarkup} from "./faction-life-view.js";
+import {factionLife} from "../faction-life.js";
 import {guilds,guildById,guildRecord,guildRank,guildJoinStatus,atGuildDesk,chapterProgress,chapterTarget,canFieldReport} from "../guilds.js";
 import {guildService} from "../civic-world.js";
 import {city} from "../world.js";
@@ -24,5 +26,5 @@ export function guildMarkup(h,g,now,esc,btn){
  }
  const chapters=g.chapters.map((q,i)=>'<article class="guild-chapter '+(r&&i<r.completed?"done":r&&i===r.completed&&r.active?"active":"")+'"><span class="chapter-number">'+(i+1)+'</span><div><b>'+esc(q.title)+'</b><small>'+(r&&i<r.completed?"Завершено":r&&i===r.completed?(r.active?"Выполняется":"Следующая глава"):"Ещё не открыто")+'</small></div></article>').join("");
  const current=r&&c?'<section class="guild-quest"><small>ГЛАВА '+(r.completed+1)+'</small><h3>'+esc(c.title)+'</h3><p>'+esc(c.description)+'</p><p>Цель: '+esc(chapterTarget(c)||c.target)+' · '+progress+'/'+c.count+'</p><progress value="'+progress+'" max="'+c.count+'"></progress><p>Награда: '+c.gold+' септимов · '+c.xp+' опыта · +10 репутации</p></section>':r?'<p class="guild-finished">Сюжетная линия завершена. '+esc(g.chapters.at(-1).ending)+'</p>':'<p>Поговори с представителем организации в её штаб-квартире.</p>';
- return '<section class="guild-panel"><header class="guild-title" style="--guild-color:'+g.color+'">'+emblem(g)+'<h3>'+esc(g.name)+'</h3><p>'+esc(g.hq)+' · '+esc(city(g.city).name)+'</p><p>Ранг: '+esc(guildRank(h,g))+' · Репутация '+(r?.reputation||0)+'/30</p>'+(r?'<p>Помощь владению: '+guildService(h,g.id)+' вкладов в дорожные события</p>':"")+'</header>'+commandPanel(g.id,near,esc,btn)+'<h3>'+esc(g.story)+'</h3>'+chapters+current+'<div class="dlg-actions">'+controls+btn("Все организации","guild-directory")+'</div></section>';
+ return '<section class="guild-panel"><header class="guild-title" style="--guild-color:'+g.color+'">'+emblem(g)+'<h3>'+esc(g.name)+'</h3><p>'+esc(g.hq)+' · '+esc(city(g.city).name)+'</p><p>Ранг: '+esc(guildRank(h,g))+' · Репутация '+(r?.reputation||0)+'/30</p>'+(r?'<p>Помощь владению: '+guildService(h,g.id)+' вкладов в дорожные события</p>':"")+'</header>'+commandPanel(g.id,near,esc,btn)+factionLifeMarkup(g.id,now,esc,btn)+'<h3>'+esc(g.story)+'</h3>'+chapters+current+'<div class="dlg-actions">'+controls+btn("Все организации","guild-directory")+'</div></section>';
 }

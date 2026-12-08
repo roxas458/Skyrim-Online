@@ -5,6 +5,7 @@ import {travellerMotion,travellerPlan} from "./npc-travel.js";
 import {householdFor,socialEvent} from "./households.js";
 import {eventAt} from "./world-events.js";
 import {npcRoutine,LIVING_WORLD_EPOCH} from "./npc-life.js";
+import {factionSchedule} from "./faction-schedule.js";
 import {chooseLeisure,travelBehavior,BEHAVIOR_EPOCH} from "./npc-behavior.js";
 import {fieldMotion,fieldPlan,isFieldResident} from "./field-travel.js";
 import {socialMotion,socialPlans,socialConnections} from "./social-ai.js";
@@ -15,7 +16,7 @@ const HOUR=60000,TAU=2*Math.PI;
 const anchors=new Map(),groups=new Map();
 for(const npc of npcs){
  if(!groups.has(npc.place))groups.set(npc.place,npcsAt(npc.place));
- const all=groups.get(npc.place),extra=!!(npc.wildernessResident||npc.nightInn),group=all.filter(n=>!!n.generated===!!npc.generated&&!!(n.wildernessResident||n.nightInn)===extra),center=location(npc.place);
+ const all=groups.get(npc.place),extra=npc.guildMember?"guild":npc.wildernessResident||npc.nightInn?"extra":"old",group=all.filter(n=>!!n.generated===!!npc.generated&&(n.guildMember?"guild":n.wildernessResident||n.nightInn?"extra":"old")===extra),center=location(npc.place);
  const i=group.indexOf(npc),a=TAU*(i+.35)/group.length+(npc.generated?.17:0);
  const point=(angle,r)=>{const radius=npc.localResident?r*.45:r;return Object.freeze({x:center.x+Math.cos(angle)*radius/mapAspect,y:center.y+Math.sin(angle)*radius});};
  anchors.set(npc.id,Object.freeze({home:point(a,.64),work:point(a+.55,.32),leisure0:point(a+1.30,.56),leisure1:point(a+2.10,.48)}));
@@ -60,6 +61,8 @@ function destination(npc,t){
 function calculateDestination(npc,t){
  const s=npcSchedule(npc,t),a=npcAnchors(npc);
  if(!s.available)return a.home;
+ const faction=factionSchedule(npc,t,s);
+ if(faction)return buildingById(faction.building).door;
  const routine=localRoutine(npc,t,localSocial(npc,t));
  const inside=roomNPC(npc,{place:npc.place,available:s.available,routine},t,s.activity===roles[npc.role].work);
  if(inside)return buildingById(inside.building).door;
@@ -75,12 +78,12 @@ function outdoorMotion(npc,now){
  const from=destination(npc,hour-1),to=destination(npc,hour);
  const duration=Math.ceil(distance(from,to)/NPC_WALK_SPEED*1000);
  const progress=duration?Math.max(0,Math.min(1,(now-hour)/duration)):1;
- const moving=progress<1,event=localSocial(npc,now),routine=localRoutine(npc,now,event);
+ const moving=progress<1,event=localSocial(npc,now),faction=factionSchedule(npc,now,s),routine=faction?null:localRoutine(npc,now,event);
  return {
   position:moving?{x:from.x+(to.x-from.x)*progress,y:from.y+(to.y-from.y)*progress}:{...to},
   moving,visible:s.available||moving,available:s.available,place:npc.place,home:npc.place,guest:false,travelling:false,
-  activity:moving?(s.available?"Идёт · "+(event?.label||s.location):"Возвращается домой"):(event?.label||s.activity),
-  location:event?event.kind==="family"?"Семейный двор":event.kind==="celebration"?"Площадь":"Место встречи":s.location,...(event?{social:event.kind}:{}),...(event&&now>=LIVING_WORLD_EPOCH?{socialAnchor:event.anchor}:{}),...(routine?{routine}:{}),...(routine?.behavior?{behavior:routine.behavior}:{}),until:s.until,destination:{...to},remainingMs:moving?Math.max(0,hour+duration-now):0
+  activity:moving?(s.available?"Идёт · "+(faction?npc.workplace:event?.label||s.location):"Возвращается домой"):(faction?.label||event?.label||s.activity),
+  location:faction?npc.workplace:event?event.kind==="family"?"Семейный двор":event.kind==="celebration"?"Площадь":"Место встречи":s.location,...(event?{social:event.kind}:{}),...(event&&now>=LIVING_WORLD_EPOCH?{socialAnchor:event.anchor}:{}),...(faction?{faction}:{}),...(routine?{routine}:{}),...(routine?.behavior?{behavior:routine.behavior}:{}),until:s.until,destination:{...to},remainingMs:moving?Math.max(0,hour+duration-now):0
  };
 }
 export function baseNpcMotion(npc,now){const m=outdoorMotion(npc,now),inside=roomNPC(npc,m,now,m.activity===roles[npc.role].work);return inside?{...m,interior:inside,location:inside.name}:m;}
