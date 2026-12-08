@@ -1,5 +1,5 @@
 export const enemyActivities=Object.freeze({
- roaming:"Перемещается",resting:"Отдыхает",idle:"Находится на месте",aware:"Замечает путников",dormant:"Неактивен"
+ meal:"Принимает пищу",chat:"Беседует",study:"Изучает старые тексты",shelter:"Пережидает непогоду",roaming:"Перемещается",resting:"Отдыхает",idle:"Находится на месте",aware:"Замечает путников",dormant:"Неактивен"
 });
 export const activityProfiles=Object.freeze({
  bandit:"humanoid",outlaw:"humanoid",mage:"humanoid",necromancer:"humanoid",vampire:"nocturnal",

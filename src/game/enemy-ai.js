@@ -1,4 +1,5 @@
 // Stateless fantasy-world animation and ambience; does not select or pursue targets.
+import {routineMotion,ENEMY_ROUTINE_EPOCH} from "./enemy-routines.js";
 import {activityProfiles} from "../../public/data/enemy-behavior.js";
 import {ENEMY_CYCLE} from "../../public/data/enemies.js";
 import {cities,distance,mapAspect,validPoint,worldPosition} from "../../public/world.js";
@@ -22,6 +23,7 @@ export function ambientPositions(visitors,now){
  return visitors.filter(v=>v&&!v.interior&&!v.justice?.sentence).map(v=>worldPosition(v,now)).filter(validPoint);
 }
 export function enemyActivity(group,member,now,positions=[]){
+ if(now>=ENEMY_ROUTINE_EPOCH)return routineMotion(group,member,now,activityRadius(group),activityPoints(group,member)[0],positions);
  const profile=activityProfiles[member.type]||"nature",points=activityPoints(group,member);
  const age=((now%ENEMY_CYCLE)+ENEMY_CYCLE)%ENEMY_CYCLE,offset=hash(member.id+":clock")%60000;
  const slot=20000,step=Math.floor((age+offset)/slot),f=((age+offset)%slot)/slot;
