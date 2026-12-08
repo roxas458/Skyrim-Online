@@ -1,3 +1,4 @@
+import {publicConversation} from "./settlement-routines.js";
 import {factionConversationLines} from "./faction-schedule.js";
 import {distance,location} from "./world.js";
 import {interiorDistance} from "./interiors.js";
@@ -27,7 +28,8 @@ function relationship(a,b){
 }
 const pick=(xs,n)=>xs[n%xs.length];
 const personality=n=>Object.keys(personalities).find(k=>personalities[k]===temperamentFor(n))||"reserved";
-function makeLines(a,b,place,start,rel){
+function makeLines(a,b,place,start,rel,context){
+ if(rel==="civic"||rel==="visitor"){const topic=rel==="visitor"?"visitor:"+place:"civic:"+context;return {topic,lines:publicConversation(context,rel==="visitor",start).map((text,i)=>{const n=i%2?b:a;const {rate,pitch}=voiceStyle(n);return {npc:n.id,name:n.name,text,topic,rate,pitch};})};}
  if(rel==="faction"){const topic="faction:"+a.guildMember;return {topic,lines:factionConversationLines(a.guildMember,start).map((text,i)=>{const n=i%2?b:a;return {npc:n.id,name:n.name,text,topic,...voiceStyle(n)};})};}
  const seed=nameHash(a.id+":"+b.id+":"+start),p=lifeProfile(b),r=roleDialogue[b.role],culture=culturalTopics[b.race],event=eventAt(place,start),rumour=rumoursAt(place,start)[0],weather=regionalClimate(start,place),profile=localProfile(place);
  const answer=responses[personality(a)],end=responses[personality(b)][1],choices=[];
@@ -56,15 +58,16 @@ export function scheduledConversations(place,now){
   const am=a.m.socialMeeting,bm=b.m.socialMeeting,planned=am?.phase==="talk"&&bm?.phase==="talk"&&am.id===bm.id&&am.partner===b.npc.id;
   if((am||bm)&&!planned)continue;
   const faction=a.m.faction&&b.m.faction&&a.m.faction.guild===b.m.faction.guild&&a.m.faction.id===b.m.faction.id&&["meal","meeting","study","shelter"].includes(a.m.faction.id);
-  const rel=planned?"acquaintance":faction?"faction":relationship(a.npc,b.npc),score=nameHash(a.npc.id+":"+b.npc.id+":"+start);
-  pairs.push({a,b,rel,score,planned});
+  const civic=a.m.civic&&b.m.civic&&a.m.civic.id===b.m.civic.id,visitor=room(a.m)&&a.m.guest!==b.m.guest&&!!(a.m.civic||b.m.civic);
+  const rel=planned?"acquaintance":faction?"faction":visitor?"visitor":civic?"civic":relationship(a.npc,b.npc),score=nameHash(a.npc.id+":"+b.npc.id+":"+start);
+  pairs.push({a,b,rel,score,planned,context:a.m.civic?.kind||b.m.civic?.kind});
  }
- pairs.sort((a,b)=>Number(b.planned)-Number(a.planned)||Number(b.rel==="faction")-Number(a.rel==="faction")||b.score-a.score||a.a.npc.id.localeCompare(b.a.npc.id)||a.b.npc.id.localeCompare(b.b.npc.id));
+ pairs.sort((a,b)=>Number(b.planned)-Number(a.planned)||Number(b.rel==="faction")-Number(a.rel==="faction")||Number(b.rel==="visitor")-Number(a.rel==="visitor")||Number(b.rel==="civic")-Number(a.rel==="civic")||b.score-a.score||a.a.npc.id.localeCompare(b.a.npc.id)||a.b.npc.id.localeCompare(b.b.npc.id));
  const used=new Set(),out=[];
  for(const pair of pairs){
   const {a,b,rel,score}=pair;if(used.has(a.npc.id)||used.has(b.npc.id))continue;
   used.add(a.npc.id);used.add(b.npc.id);
-  const [first,second]=score%2?[a,b]:[b,a],content=makeLines(first.npc,second.npc,place,start,rel);
+  const [first,second]=score%2?[a,b]:[b,a],content=makeLines(first.npc,second.npc,place,start,rel,pair.context);
   const id=place+":"+start+":"+a.npc.id+":"+b.npc.id;
   out.push(Object.freeze({id,place,start,end:start+4*TURN_MS,room:room(a.m),relationship:rel,speakers:Object.freeze([first.npc.id,second.npc.id]),topic:content.topic,lines:Object.freeze(content.lines.map(Object.freeze))}));
   if(out.length>=4)break;

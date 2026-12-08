@@ -55,9 +55,25 @@ function roomCandidates(b,preferred){
  const points=[];for(let x=10;x<=90;x+=5)for(let y=10;y<=85;y+=5){const pt={x,y};if(validInteriorPoint(b,pt)&&interiorDistance(pt,preferred)<=20)points.push(pt);}
  slots.set(key,points);return points;
 }
+const gatheringSeats=new WeakMap();
+function publicSeats(b){
+ if(gatheringSeats.has(b))return gatheringSeats.get(b);
+ const table=objectsFor(b).find(o=>o.id==="table"),center=table||{x:50,y:45},chosen=[];
+ const points=[];
+ for(let x=10;x<=90;x+=5)for(let y=10;y<=85;y+=5){const p={x,y};if(validInteriorPoint(b,p)&&interiorDistance(p,center)<=30)points.push(p);}
+ points.sort((a,b)=>interiorDistance(a,center)-interiorDistance(b,center)||a.y-b.y||a.x-b.x);
+ for(const p of points){if(chosen.every(q=>interiorDistance(p,q)>=8)&&interiorPath(b,entryPoint(),p))chosen.push(p);if(chosen.length>=4)break;}
+ gatheringSeats.set(b,chosen);return chosen;
+}
 export function roomNPC(npc,motion,now,working){
  if(now<INTERIOR_EPOCH||motion.travelling||motion.moving||!motion.available||!motion.place)return null;
  const place=motion.place;let kind=null;
+ if(motion.civic){
+  if(!motion.civic.building)return null;
+  const b=buildingById(motion.civic.building);if(!b||b.place!==place)return null;
+  const seats=publicSeats(b),p=seats[motion.civic.seat]||entryPoint();
+  return {building:b.id,position:{...p},name:b.name};
+ }
  if(motion.faction){
   const b=buildingById(motion.faction.building);if(!b||b.place!==place)return null;
   const meeting=["meal","meeting","study","shelter"].includes(motion.faction.id);

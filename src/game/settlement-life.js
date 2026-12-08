@@ -22,7 +22,7 @@ export async function settlementDirectory(db,now){
  const rows=(await q(db,"SELECT place,revision,state FROM market_warehouse").all()).results;
  const by=new Map(rows.map(r=>[r.place,{revision:r.revision,development:JSON.parse(r.state).development}]));
  const war=(await readCivilWar(db,now)).state;
- const settlements=communityPlaces.map(id=>({...describe(id,now,by.get(id)),province:provinceCondition(war,id)})).filter(Boolean).map(({community,projects,summary,...r})=>({...r,summary:{total:summary.total,homeTotal:summary.homeTotal,guests:summary.guests,away:summary.away,working:summary.working,industry:summary.industry},wellbeing:community?.wellbeing??null}));
+ const settlements=communityPlaces.map(id=>({...describe(id,now,by.get(id)),province:provinceCondition(war,id)})).filter(Boolean).map(({community,projects,summary,...r})=>({...r,summary:{total:summary.total,homeTotal:summary.homeTotal,guests:summary.guests,away:summary.away,working:summary.working,industry:summary.industry,publicLife:{phase:summary.publicLife.phase,streets:summary.publicLife.streets,inside:summary.publicLife.inside,gatherings:summary.publicLife.gatherings.length}},wellbeing:community?.wellbeing??null}));
  return {now,settlements,population:npcs.length,travelling:npcs.filter(n=>npcMotion(n,now).travelling).length};
 }
 export async function settlementLife(db,place,now){
