@@ -37,8 +37,8 @@ export function createNpcMap({layer,terrain,now,enabled,speaker=()=>null}){
    }else{
     setText(mark,entry.role==="Охотник"?"♧":entry.role==="Исследователь"?"✎":entry.role==="Странствующий дозорный"?"♜":entry.fieldTrip||entry.trip?.mode==="wilderness"?"✧":entry.travelling?"◇":entry.moving?"›":"•");
     node.classList.toggle("travelling",!!entry.travelling);node.classList.toggle("guest",!!entry.guest);node.classList.toggle("migrant",!!entry.trip?.migration);
-    setText(label,entry.name+" · "+(entry.travelling?entry.location:entry.activity));
-    node.classList.toggle("speaking",entry.id===speaker());node.classList.toggle("moving",entry.moving);node.classList.toggle("resting",!entry.available);
+    setText(label,entry.name+" · "+(entry.behavior?.label||(entry.travelling?entry.location:entry.routine?.label||entry.activity)));
+    node.classList.toggle("speaking",entry.id===speaker());node.classList.toggle("moving",entry.moving);node.classList.toggle("resting",!entry.available);node.classList.toggle("alert",["alert","caution"].includes(entry.behavior?.id));
     setAttr(node,"aria-label",entry.name+", "+entry.role+", "+entry.activity);
    }
   }

@@ -5,6 +5,7 @@ import {travellerMotion,travellerPlan} from "./npc-travel.js";
 import {householdFor,socialEvent} from "./households.js";
 import {eventAt} from "./world-events.js";
 import {npcRoutine,LIVING_WORLD_EPOCH} from "./npc-life.js";
+import {chooseLeisure,travelBehavior,BEHAVIOR_EPOCH} from "./npc-behavior.js";
 import {fieldMotion,fieldPlan,isFieldResident} from "./field-travel.js";
 import {socialMotion,socialPlans,socialConnections} from "./social-ai.js";
 import {roomNPC,buildingById} from "./interiors.js";
@@ -38,6 +39,17 @@ function localSocial(npc,t){
  if(npc.generated&&s.available&&s.activity!==roles[npc.role].work&&hour>=16&&hour<19&&["fair","festival","harvest"].includes(event?.type))return {kind:"celebration",label:event.title,anchor:npc.id};
  return s.available&&s.activity!==roles[npc.role].work?socialEvent(npc,Math.floor(t/HOUR)%24):null;
 }
+const leisureCache=new WeakMap();
+function localRoutine(npc,t,event){
+ const routine=npcRoutine(npc,t,event);
+ if(!routine||t<BEHAVIOR_EPOCH)return routine;
+ const hour=Math.floor(t/HOUR)*HOUR;
+ let cache=leisureCache.get(npc);if(!cache){cache=new Map();leisureCache.set(npc,cache);}
+ if(cache.has(hour))return cache.get(hour);
+ const publicRoom=buildingById(npc.place+"-inn")||buildingById(npc.place+"-hall");
+ const result=chooseLeisure(npc,hour,routine,npcAnchors(npc),publicRoom);
+ cache.set(hour,result);if(cache.size>2)cache.delete(cache.keys().next().value);return result;
+}
 const destinationCache=new WeakMap();
 function destination(npc,t){
  // Only the two exact hour-boundary destinations are cached. No time rounding of motion.
@@ -48,11 +60,12 @@ function destination(npc,t){
 function calculateDestination(npc,t){
  const s=npcSchedule(npc,t),a=npcAnchors(npc);
  if(!s.available)return a.home;
- const routine=npcRoutine(npc,t,localSocial(npc,t));
+ const routine=localRoutine(npc,t,localSocial(npc,t));
  const inside=roomNPC(npc,{place:npc.place,available:s.available,routine},t,s.activity===roles[npc.role].work);
  if(inside)return buildingById(inside.building).door;
  if(s.activity===roles[npc.role].work)return a.work;
  const event=localSocial(npc,t);if(event)return socialPoint(npc,event);
+ if(routine?.destinationKey)return a[routine.destinationKey];
  return Math.floor(t/HOUR)%2===0?a.leisure0:a.leisure1;
 }
 export function npcTravelPlan(npc){return travellerPlan(npc,npcAnchors(npc)?.home);}
@@ -62,16 +75,17 @@ function outdoorMotion(npc,now){
  const from=destination(npc,hour-1),to=destination(npc,hour);
  const duration=Math.ceil(distance(from,to)/NPC_WALK_SPEED*1000);
  const progress=duration?Math.max(0,Math.min(1,(now-hour)/duration)):1;
- const moving=progress<1,event=localSocial(npc,now),routine=npcRoutine(npc,now,event);
+ const moving=progress<1,event=localSocial(npc,now),routine=localRoutine(npc,now,event);
  return {
   position:moving?{x:from.x+(to.x-from.x)*progress,y:from.y+(to.y-from.y)*progress}:{...to},
   moving,visible:s.available||moving,available:s.available,place:npc.place,home:npc.place,guest:false,travelling:false,
   activity:moving?(s.available?"Идёт · "+(event?.label||s.location):"Возвращается домой"):(event?.label||s.activity),
-  location:event?event.kind==="family"?"Семейный двор":event.kind==="celebration"?"Площадь":"Место встречи":s.location,...(event?{social:event.kind}:{}),...(event&&now>=LIVING_WORLD_EPOCH?{socialAnchor:event.anchor}:{}),...(routine?{routine}:{}),until:s.until,destination:{...to},remainingMs:moving?Math.max(0,hour+duration-now):0
+  location:event?event.kind==="family"?"Семейный двор":event.kind==="celebration"?"Площадь":"Место встречи":s.location,...(event?{social:event.kind}:{}),...(event&&now>=LIVING_WORLD_EPOCH?{socialAnchor:event.anchor}:{}),...(routine?{routine}:{}),...(routine?.behavior?{behavior:routine.behavior}:{}),until:s.until,destination:{...to},remainingMs:moving?Math.max(0,hour+duration-now):0
  };
 }
 export function baseNpcMotion(npc,now){const m=outdoorMotion(npc,now),inside=roomNPC(npc,m,now,m.activity===roles[npc.role].work);return inside?{...m,interior:inside,location:inside.name}:m;}
-export function npcMotion(npc,now){const base=baseNpcMotion(npc,now),field=fieldMotion(npc,base,now,baseNpcMotion);return field===base?socialMotion(npc,base,now,baseNpcMotion):field;}
+export function npcMotion(npc,now){const base=baseNpcMotion(npc,now),field=fieldMotion(npc,base,now,baseNpcMotion),motion=field===base?socialMotion(npc,base,now,baseNpcMotion):field;
+ const behavior=travelBehavior(npc,motion,now);return behavior?{...motion,behavior}:motion;}
 export function npcFieldPlan(npc,now){return fieldPlan(npc,now,baseNpcMotion);}
 export function npcSocialPlans(place,now){return socialPlans(place,now,baseNpcMotion);}
 export function npcSocialConnections(npc,now){return socialConnections(npc,now,baseNpcMotion);}

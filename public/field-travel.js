@@ -5,6 +5,7 @@ import {sites} from "./locations.js";
 import {location,city,distance,validPoint} from "./world.js";
 import {makePath,pointAlong} from "./npc-travel.js";
 import {nameHash} from "./data/tamriel-names.js";
+import {postponeFieldTrip} from "./npc-behavior.js";
 import {LIVING_WORLD_EPOCH} from "./npc-life.js";
 export const FIELD_EPOCH=LIVING_WORLD_EPOCH;
 export const FIELD_SPEED=.025;
@@ -28,7 +29,7 @@ export function fieldPlan(n,now,baseMotion){
  if((day+nameHash(n.id))%2===0){
   const start=day*DAY+starts,end=day*DAY+ends,a=baseMotion(n,start),b=baseMotion(n,end-1);
   // Respect regular work shifts and existing indoor routines.
-  if(a.available&&b.available&&!a.interior&&!b.interior&&!a.moving&&!b.moving&&distance(a.position,b.position)<1e-8&&npcSchedule(n,start).activity===roles[n.role].work&&npcSchedule(n,end-1).activity===roles[n.role].work){
+  if(!postponeFieldTrip(start,n.place)&&a.available&&b.available&&!a.interior&&!b.interior&&!a.moving&&!b.moving&&distance(a.position,b.position)<1e-8&&npcSchedule(n,start).activity===roles[n.role].work&&npcSchedule(n,end-1).activity===roles[n.role].work){
    const pool=destinations.get(n.id),target=pool[nameHash(key)%pool.length],point={x:target.x,y:target.y},out=makePath([{...a.position},point]),back=makePath([...out.points].reverse());
    const duration=Math.ceil(out.length/FIELD_SPEED*1000);
    if(validPoint(point)&&duration*2+30000<=end-start)result=Object.freeze({id:key,target:target.id,name:target.name,home:n.place,start,end,arrive:start+duration,depart:end-duration,out,back});

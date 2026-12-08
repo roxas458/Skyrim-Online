@@ -4,6 +4,7 @@ import {distance,worldPosition,validPoint} from "./world.js";
 import {regions,regionalClimate} from "./regional-weather.js";
 import {npcs,npcById} from "./npcs.js";
 import {npcMotion} from "./npc-movement.js";
+import {BEHAVIOR_EPOCH,severeWeather} from "./npc-behavior.js";
 import {CAMP_DURATION} from "./npc-travel.js";
 import {nameHash} from "./data/tamriel-names.js";
 export const WILDERNESS_WINDOW=360000, CAMP_TURN=6000;
@@ -49,7 +50,8 @@ const scripts=[
 ];
 export function campConversation(camp,now){
  if(!camp?.participants||now<camp.start||now>=camp.end)return null;
- const cycle=Math.floor((now-camp.start)/(4*CAMP_TURN)),start=camp.start+cycle*4*CAMP_TURN,seed=nameHash(camp.id+":"+cycle),texts=scripts[seed%scripts.length];
+ const cycle=Math.floor((now-camp.start)/(4*CAMP_TURN)),start=camp.start+cycle*4*CAMP_TURN,seed=nameHash(camp.id+":"+cycle),weather=regionalClimate(start,camp.position);
+ const texts=start>=BEHAVIOR_EPOCH&&severeWeather(weather)?["Погода сегодня переменчива.","Да, "+weather.weather.toLowerCase()+". Хорошо, что нашлось время передохнуть.","Перед дальнейшим путём стоит проверить припасы.","Согласен. Не будем спешить."]:start>=BEHAVIOR_EPOCH&&(weather.hour<6||weather.hour>=22)?["Уже темнеет вокруг.","Хорошо, что встретились на привале.","Расскажи о следующей остановке.","Сверим карту, прежде чем продолжать путь."]:scripts[seed%scripts.length];
  const lines=texts.map((text,i)=>{const n=npcById(camp.participants[i%2]);return {npc:n.id,name:n.name,text,topic:"wilderness-camp",rate:.92,pitch:1};});
  const index=Math.floor((now-start)/CAMP_TURN);
  return {conversation:{id:camp.id+":"+cycle,start,end:Math.min(camp.end,start+4*CAMP_TURN),speakers:camp.participants,topic:"wilderness-camp",lines},index,line:lines[index],until:Math.min(camp.end,start+(index+1)*CAMP_TURN)};

@@ -55,7 +55,7 @@ export function socialMotion(n,base,now,baseMotion){
  const member=plan.members.find(m=>m.id===n.id),partner=plan.members.find(m=>m.id!==n.id),other=npcById(partner.id);
  const phase=now<plan.talk?"approach":now<plan.end?"talk":"return",moving=phase!=="talk";
  const position=phase==="approach"?lerp(member.from,member.to,(now-plan.start)/(plan.talk-plan.start)):phase==="return"?lerp(member.to,member.from,(now-plan.end)/(plan.finish-plan.end)):{...member.to};
- const {routine,...rest}=base;
+ const {routine,behavior,...rest}=base;
  return {...rest,position,moving,destination:{...(phase==="return"?member.from:member.to)},remainingMs:phase==="approach"?plan.talk-now:phase==="return"?plan.finish-now:0,activity:phase==="approach"?"Идёт поговорить с "+other.name:phase==="talk"?"Беседует · "+other.name:"Возвращается к своим делам",location:"Окрестности поселения",...(phase==="talk"?{social:"acquaintance",socialAnchor:plan.id}:{}),socialMeeting:{id:plan.id,partner:partner.id,phase,start:plan.talk,end:plan.end}};
 }
 // Bounded reconstructed history: a meeting counts only after all four scheduled turns.

@@ -33,6 +33,7 @@ export function leisureActivity(npc,now){
 export function npcMood(npc,now,motion,progress=[]){
  const place=motion?.place||npc.place,s=npcSchedule(npc,now),weather=regionalClimate(now,place),event=eventAt(place,now);
  if(!s.available&&!motion?.travelling)return {name:"Отдыхает",reason:"Время отдыха"};
+ if(motion?.behavior){const b=motion.behavior;return {name:["alert","caution"].includes(b.id)?"Насторожен":b.id==="company"?"Доволен":b.id==="observe"?"Заинтересован":b.id==="weather"?"Сосредоточен":"Спокоен",reason:b.reason};}
  if(motion?.travelling)return {name:"Сосредоточен",reason:"Путешествие"};
  const completed=progress.some(p=>p.id.startsWith(weather.region+"~")&&p.count>=p.goal);
  if(completed)return {name:"Воодушевлён",reason:"Общее событие завершено"};
@@ -70,6 +71,7 @@ export function acquaintanceSummary(hero,npc){
  // Start at a full world-day boundary; old historical simulations stay reproducible.
 export const LIVING_WORLD_EPOCH=Date.UTC(2026,11,7);
 export const dailyActivities=Object.freeze({
+ "night-rest":{label:"Отдыхает в тепле",venue:"public"},quiet:{label:"Отдыхает возле дома",venue:"outdoor"},observe:{label:"Наблюдает за животными",venue:"outdoor"},
  lore:{label:"Читает летописи",venue:"public"},nature:{label:"Гуляет на свежем воздухе",venue:"outdoor"},
  music:{label:"Слушает музыку у очага",venue:"public"},craft:{label:"Практикуется в ремесле",venue:"outdoor"},
  maps:{label:"Изучает карты и дороги",venue:"public"},garden:{label:"Ухаживает за растениями",venue:"outdoor"},
