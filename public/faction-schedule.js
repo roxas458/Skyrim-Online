@@ -3,7 +3,7 @@ import {guildById} from "./data/guilds.js";
 import {WORLD_HOUR,WORLD_DAY} from "./world-calendar.js";
 import {regionalClimate} from "./regional-weather.js";
 import {nameHash} from "./data/tamriel-names.js";
-export const FACTION_EPOCH=Date.UTC(2026,11,9);
+export const FACTION_EPOCH=Date.UTC(2026,11,8,12);
 const topics={companions:"Истории соратников",college:"Лекции и открытия",thieves:"Истории Рифтена",legion:"Общественные дела Солитьюда",stormcloaks:"Предания Истмарка"};
 export const factionActivities=Object.freeze({meal:"Общая трапеза",meeting:"Собрание участников",study:"Совместное чтение",shelter:"Отдых в тёплом зале"});
 export function factionSchedule(npc,now,schedule){
