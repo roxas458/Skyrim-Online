@@ -1,3 +1,4 @@
+import {advanceCombatClock} from "./combat.js";
 import {vitalsAt,createSkills,initialVitals} from "../../public/character.js";
 import {survivalEnabled,survivalAt} from "../../public/survival.js";
 import {arrive} from "./travel.js";
@@ -11,7 +12,11 @@ export function advanceHeroClock(h,now,{persistVitals=true}={}){
  h.vitals||=initialVitals(h.race,now);
  const vitals=vitalsAt(h,now),survival=survivalEnabled(h)?survivalAt(h,now):null;
  const arrived=arrive(h,now),interiorArrived=settleInterior(h,now),justiceTick=settleJustice(h,now);
+ const priorVitals=h.vitals;
+ h.vitals=vitals;
+ const combatTick=advanceCombatClock(h,now);
+ if(!persistVitals&&!combatTick)h.vitals=priorVitals;
  const commit=()=>{h.vitals=vitals;if(survival)h.survival=survival;};
  if(persistVitals)commit();
- return {arrived,interiorArrived,justiceTick,survival,commit};
+ return {arrived,interiorArrived,justiceTick,combatTick,survival,commit};
 }

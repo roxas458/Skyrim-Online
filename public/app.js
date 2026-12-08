@@ -72,7 +72,8 @@ import {defaultJournalState,journalSelection} from "./ui/journal-view.js";
 import {journalTabs,questCategories,statCategories,journalDate} from "./quest-journal.js";
 import {renderPlayers} from "./ui/player-view.js";
 import {setText} from "./ui/map-viewport.js";
-import {combatMarkup} from "./ui/combat-view.js";
+import {isRealtime} from "./realtime-combat.js";
+import {combatMarkup,updateCombatClock} from "./ui/combat-view.js";
 import {request,createConnection,createSnapshotGate} from "./net/client.js";
 import {mobileLayout,defaultMobilePanes,mobilePaneFor,mountMobilePane,updateMobilePane} from "./ui/mobile-ui.js";
 import {createMapController} from "./ui/map-controller.js";
@@ -927,6 +928,11 @@ document.addEventListener("keydown",crossKey,true);
   }else if(["e","у"].includes(e.key.toLowerCase())&&reader.querySelector('[data-do="book-take:'+id+'"]')){e.preventDefault();run(()=>dispatch("book-take:"+id));}
  });
 document.addEventListener("keydown",e=>{if(page!=="skills"||crossOpen||titleOpen||$("#modal").open||e.target.closest?.("input,textarea,select")||!["ArrowLeft","ArrowRight"].includes(e.key))return;e.preventDefault();run(()=>dispatch(e.key==="ArrowLeft"?"skill-prev":"skill-next"));});
+document.addEventListener("keydown",e=>{
+ if(dialog!=="combat"||!$("#modal").open||waiting||!isRealtime(h()?.combat)||h().combat.status!=="active"||e.repeat||e.ctrlKey||e.altKey||e.metaKey||e.target.closest?.("input,textarea,select"))return;
+ const key={"1":"combat-strike","2":"combat-power","3":"combat-guard","4":"combat-recover"}[e.key];if(!key)return;
+ const b=$("#modal [data-do='"+key+"']:not(:disabled)");if(b){e.preventDefault();b.click();}
+});
 document.addEventListener("keydown",inventoryKey);
 document.addEventListener("keydown",e=>{
  if(dialog!=="market"||!$("#modal").open||waiting||e.ctrlKey||e.altKey||e.metaKey||e.target.closest?.("input,textarea,select")||e.repeat)return;
@@ -1041,5 +1047,5 @@ refresh().catch(() => {titleFailed=true;renderHeader();});
 connect();
 setInterval(tick, 500);
 let lastWorldFrame=-Infinity;
-function frame(timestamp=0){if(timestamp-lastWorldFrame>=33){lastWorldFrame=timestamp;if(!document.hidden&&!titleOpen){interiorView.render();encounterHud.render();if(page==="atlas"){drawPlayers();dragonMap.render();if(!h()?.interior){npcMap.render();caravanMap.render();wildlifeMap.render();roadEncounterMap.render();enemyMap.render();}}}}requestAnimationFrame(frame);}
+function frame(timestamp=0){if(timestamp-lastWorldFrame>=33){lastWorldFrame=timestamp;if(!document.hidden&&!titleOpen){if(dialog==="combat"&&$("#modal").open&&h())updateCombatClock($("#modal .combat-arena"),h(),now(),waiting);interiorView.render();encounterHud.render();if(page==="atlas"){drawPlayers();dragonMap.render();if(!h()?.interior){npcMap.render();caravanMap.render();wildlifeMap.render();roadEncounterMap.render();enemyMap.render();}}}}requestAnimationFrame(frame);}
 requestAnimationFrame(frame);

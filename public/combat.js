@@ -1,3 +1,4 @@
+import {isRealtime} from "./realtime-combat.js";
 import {activeChallengeProfile} from "./enemy-challenges.js";
 import {enhancedValue} from "./data/crafting.js";
 import {perkBonus} from "./data/perks.js";
@@ -35,7 +36,7 @@ export function combatDefinition(s){return activeChallengeProfile(s)||trialById(
 export function combatStatus(h,now){
  const s=h?.combat;
  if(!s)return null;
- return {trial:s.trial,kind:s.kind||"training",enemyType:s.enemy?.type||null,place:s.place,status:s.status,points:s.points,maxPoints:s.maxPoints,round:s.round,readyAt:s.readyAt,finishedAt:s.finishedAt||null};
+ return {trial:s.trial,kind:s.kind||"training",enemyType:s.enemy?.type||null,place:s.place,status:s.status,points:s.points,maxPoints:s.maxPoints,round:s.round,readyAt:s.readyAt,finishedAt:s.finishedAt||null,...(isRealtime(s)?{mode:s.mode,nextPulse:s.nextPulse,guardUntil:s.guardUntil,pulses:s.pulses,combo:s.combo}: {})};
 }
 export function combatReady(h,now){
  const s=h?.combat,v=vitalsAt(h,now);

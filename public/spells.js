@@ -37,7 +37,7 @@ export function spellAvailability(hero,s,now){
  const v=vitalsAt(hero,now),active=hero.combat?.status==="active";
  if(s.trial&&!active)return {status:"known",reason:"Только в игровом испытании",canCast:false};
  if(active&&!s.trial)return {status:"known",reason:"Доступно вне испытания",canCast:false};
- if(s.trial&&now<hero.combat.readyAt)return {status:"known",reason:"Дождись следующего раунда",canCast:false};
+ if(s.trial&&now<hero.combat.readyAt)return {status:"known",reason:"Способность восстанавливается",canCast:false};
  if(s.summon&&hero.interior)return {status:"known",reason:"Призыв доступен снаружи",canCast:false};
  if(s.stat&&v[s.stat]>=v["max"+s.stat[0].toUpperCase()+s.stat.slice(1)])return {status:"known",reason:"Характеристика уже полная",canCast:false};
  if(s.duration&&activeMagic(hero,now).some(e=>e.id===s.id))return {status:"known",reason:"Заклинание уже действует",canCast:false};

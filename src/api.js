@@ -111,9 +111,9 @@ export async function snapshot(req, db, touch = true, attempt = 0) {
     heroRevision=Number(row.version);
     const clock=advanceHeroClock(hero,now,{persistVitals:false});
     const survivalTick=clock.survival&&touch&&now-(hero.survival.updatedAt??now)>=60000;
-    const {arrived,interiorArrived,justiceTick}=clock;
+    const {arrived,interiorArrived,justiceTick,combatTick}=clock;
     const presenceTick=touch&&now-row.seen>12000;
-    if(arrived||interiorArrived||justiceTick||survivalTick||presenceTick){
+    if(arrived||interiorArrived||justiceTick||combatTick||survivalTick||presenceTick){
       if(touch)recordOnline(hero,row.seen,now);
       clock.commit();
       const save = await q(

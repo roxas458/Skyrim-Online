@@ -21,9 +21,14 @@ export async function sharedPopulationSnapshot(db,hero,now,visitors,me){
  return {...p,nearby:p.nearby.map(annotate),room:p.room?annotate(p.room):null,active:hero.combat?.until>now?by.get(hero.combat?.enemy?.id)||null:null};
 }
 export async function sharedEnemyAction(db,row,a,now){
- const h=JSON.parse(row.state);advanceHeroClock(h,now);const s=h.combat,me=row.id;
+ const h=JSON.parse(row.state),wasShared=usesSharedEncounter(h,a);advanceHeroClock(h,now);const s=h.combat,me=row.id;
  const starting=a.type==="combat-enemy-start",claim=a.type==="combat-shared-claim";
- check(usesSharedEncounter(h,a),"Неизвестная общая встреча.",409);
+ check(wasShared,"Неизвестная общая встреча.",409);
+ if(!starting&&!claim&&s?.status!=="active"){
+  recordOnline(h,row.seen,now);
+  const r=await q(db,"UPDATE users SET state=?,version=version+1,seen=? WHERE id=? AND version=?",JSON.stringify(h),now,me,row.version).run();
+  check(r.meta.changes===1,"Состояние изменилось.",409);return {hero:h};
+ }
  // Legacy personal encounters remain personal. An expired shared session can always be closed.
  if(!starting&&!claim&&now>=s.until){
   check(a.type==="combat-leave"||a.type==="combat-strike"||a.type==="combat-power"||a.type==="combat-guard"||a.type==="combat-recover","Встреча завершилась. Выйди из неё.",409);
