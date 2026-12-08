@@ -6,6 +6,7 @@ export const TRAVEL_HOUR=60000;
 export const TRAVEL_DAY=24*TRAVEL_HOUR;
 export const TRAVEL_CYCLE=7*TRAVEL_DAY;
 export const TRAVEL_SPEED=.030;
+export const CAMP_DURATION=120000;
 const plans=new Map();
 const mod=(n,m)=>((n%m)+m)%m;
 const guestAnchor=(place,index)=>{
@@ -49,12 +50,25 @@ export function travellerPlan(npc,home){
  const guest=guestAnchor(to,index);
  const points=[{...home},...(mode==="wilderness"?wildernessRoute(route,index):routeVia(route)),guest];
  const outbound=makePath(points),inbound=makePath([...points].reverse());
- const duration=Math.ceil(outbound.length/TRAVEL_SPEED*1000);
+ const walkDuration=Math.ceil(outbound.length/TRAVEL_SPEED*1000);
+ const meeting=npc.travel?.meeting;
+ let camp=null;
+ if(meeting){
+  // The paired routes have the same atlas anchors and bend parity. Place both
+  // stops along their shared first leg, separated by .12 map units.
+  const first=location(route[0]),next=location(route[1]);
+  const sharedPoints=wildernessRoute(route,index),leg=makePath(sharedPoints.slice(0,sharedPoints.findIndex(p=>p.x===next.x&&p.y===next.y)+1));
+  const fraction=route.length>2?.82:.5,along=Math.max(.01,Math.min(leg.length-.01,leg.length*fraction+meeting.side*.06));
+  const walkToCamp=Math.ceil((distance(home,first)+along)/outbound.length*walkDuration);
+  const start=8*TRAVEL_HOUR+Math.ceil((leg.length+2)/TRAVEL_SPEED*1000);
+  camp={group:meeting.group,position:pointAlong(outbound,walkToCamp/walkDuration),start,end:start+CAMP_DURATION,walkToCamp};
+ }
+ const duration=walkDuration+(camp?CAMP_DURATION:0);
  // Stagger by seven days and six hours. At least one complete day at the destination.
- const offset=(index%7)*TRAVEL_DAY+(index%6)*TRAVEL_HOUR;
- const depart=8*TRAVEL_HOUR,arrive=depart+duration,returnAt=arrive+stayDays*TRAVEL_DAY,homeAt=returnAt+duration;
+ const clockIndex=meeting?.index??index,offset=(clockIndex%7)*TRAVEL_DAY+(clockIndex%6)*TRAVEL_HOUR;
+ const depart=camp?camp.start-camp.walkToCamp:8*TRAVEL_HOUR,arrive=depart+duration,returnAt=arrive+stayDays*TRAVEL_DAY,homeAt=returnAt+walkDuration;
  if(homeAt>=TRAVEL_CYCLE)throw new Error("NPC route exceeds its travel cycle: "+npc.id);
- const plan={from:npc.place,to,route,purpose,mode,home:{...home},guest,outbound,inbound,duration,offset,depart,arrive,returnAt,homeAt};
+ const plan={from:npc.place,to,route,purpose,mode,home:{...home},guest,outbound,inbound,duration,walkDuration,camp,offset,depart,arrive,returnAt,homeAt};
  plans.set(npc.id,plan);return plan;
 }
 export function travellerMotion(npc,now,home){
@@ -71,7 +85,9 @@ export function travellerMotion(npc,now,home){
  if(outbound||inbound){
   const from=outbound?p.from:p.to,to=outbound?p.to:p.from;
   const path=outbound?p.outbound:p.inbound,start=outbound?p.depart:p.returnAt;
-  return {position:pointAlong(path,(phase-start)/p.duration),moving:true,visible:true,available:false,travelling:true,guest:false,place:null,home:p.from,activity:outbound?(npc.wildernessResident?p.purpose:"Путешествует"):"Возвращается домой",location:(p.mode==="wilderness"?"Пеший путь по местности: ":"Дорога: ")+location(from).name+" → "+location(to).name,until:null,destination:{...path.points.at(-1)},remainingMs:nextIn,trip};
+  const camping=outbound&&p.camp&&phase>=p.camp.start&&phase<p.camp.end;
+  const elapsed=phase-start-(outbound&&p.camp&&phase>=p.camp.end?CAMP_DURATION:0),progress=camping?p.camp.walkToCamp/p.walkDuration:elapsed/p.walkDuration;
+  return {position:pointAlong(path,progress),moving:!camping,visible:true,available:false,travelling:true,guest:false,place:null,home:p.from,...(camping?{camp:{group:p.camp.group,remaining:p.camp.end-phase},social:"camp"}:{}),activity:camping?"Разговаривает на привале":outbound?(npc.wildernessResident?p.purpose:"Путешествует"):"Возвращается домой",location:(p.mode==="wilderness"?"Пеший путь по местности: ":"Дорога: ")+location(from).name+" → "+location(to).name,until:null,destination:{...path.points.at(-1)},remainingMs:nextIn,trip};
  }
  const place=visiting?p.to:p.from,position=visiting?p.guest:p.home;
  if(npc.migration){const s=npcSchedule(npc,now);return {position:{...position},moving:false,visible:s.available,available:s.available,travelling:false,guest:visiting,place,home:p.from,activity:s.activity,location:s.location,until:s.until,destination:{...position},remainingMs:0,trip,migrant:true};}

@@ -1,6 +1,7 @@
 import {nearbyResidents,TALK_RADIUS,HEAR_RADIUS,ringGeometry} from "../proximity.js";
 import {worldPosition,nearbyLocation} from "../world.js";
 import {ambientExchange,approachGreeting,conversationAudible} from "../ambient-dialogue.js";
+import {audibleWildernessConversation} from "../wilderness-encounters.js";
 import {scheduledConversations,audibleConversation} from "../dynamic-conversations.js";
 export function createEncounterHud({root,rings,hero,now,visible,preferences}){
  const prompt=root.querySelector("#nearby-interaction"),target=prompt.querySelector("span"),sub=root.querySelector("#ambient-subtitle"),name=sub.querySelector("b"),text=sub.querySelector("span");
@@ -26,7 +27,7 @@ export function createEncounterHud({root,rings,hero,now,visible,preferences}){
   if(lastPlace!==scope){lastPlace=scope;pending.clear();inside.clear();topics.clear();clear();nextAt=wall+500;}
   rings.hidden=!shown||!place||!!h?.interior||!prefs.interactionRadius;
   if(!rings.hidden){for(const el of rings.children){el.style.left=pos.x+"%";el.style.top=pos.y+"%";}}
-  root.hidden=!shown;if(!shown||!place){prompt.hidden=true;clear();return;}
+  root.hidden=!shown;if(!shown){prompt.hidden=true;clear();return;}
   const residents=nearbyResidents(h,t),nearest=residents.find(e=>e.range<=TALK_RADIUS);
   prompt.hidden=!nearest;
   if(nearest){target.textContent=(h.journey?"Остановиться и поговорить · ":"Говорить · ")+nearest.npc.name;prompt.dataset.do="npc-interact:"+nearest.npc.id;}
@@ -39,7 +40,7 @@ export function createEncounterHud({root,rings,hero,now,visible,preferences}){
   for(const [id,until] of cooldown)if(until<=wall)cooldown.delete(id);
   for(const [key,until] of topics)if(until<=wall)topics.delete(key);
   // Shared exchanges keep their world-clock phase even when the player joins late.
-  const shared=audibleConversation(scheduledConversations(place.id,t),residents,t);
+  const shared=audibleWildernessConversation(h,t)|| (place?audibleConversation(scheduledConversations(place.id,t),residents,t):null);
   if(shared){
    const key=shared.conversation.id+":"+shared.index;
    if(sharedKey!==key){

@@ -43,7 +43,7 @@ test("36 independent wilderness residents have distinct names, profession dialog
   const at=x=>TRAVEL_CYCLE*10+x-p.offset;
   for(const phase of [p.depart,p.arrive,p.returnAt,p.homeAt])assert.ok(distance(npcMotion(n,at(phase)-1).position,npcMotion(n,at(phase)).position)<.001);
   const time=at(p.depart+Math.floor(p.duration/2)),m=npcMotion(n,time);
-  assert.ok(m.travelling&&m.visible);assert.equal(m.activity,n.travel.purpose);
+  assert.ok(m.travelling&&m.visible);assert.equal(m.activity,m.camp?"Разговаривает на привале":n.travel.purpose);
   assert.ok(distance(m.position,npcMotion(n,time+1000).position)<=TRAVEL_SPEED+.00001);
   assert.ok(npcMapEntries(time,1).some(e=>e.id===n.id&&e.travelling));
   assert.ok(npcsPresent(p.to,at(p.arrive+1000)).includes(n));

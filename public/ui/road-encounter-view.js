@@ -1,4 +1,5 @@
-import {roadEncounters,encounterById,nearRoadEncounter,encounterRecord,recentEncounters} from "../road-encounters.js";
+import {worldEncounters,encounterById,nearRoadEncounter,encounterRecord,recentEncounters} from "../road-encounters.js";
+import {campConversation} from "../wilderness-encounters.js";
 import {goods,distance,worldPosition} from "../world.js";
 import {availableCount} from "../settlements.js";
 const itemName=id=>goods.find(g=>g.id===id)?.name||id;
@@ -11,9 +12,9 @@ function status(h,e,shared,now){
  return nearRoadEncounter(h,e,now)?"Рядом":"Доступно";
 }
 export function encounterDirectory(h,shared,now,esc,btn){
- const events=roadEncounters(now),p=worldPosition(h,now);
+ const events=worldEncounters(now),p=worldPosition(h,now);
  const sorted=events.sort((a,b)=>distance(a.position,p)-distance(b.position,p)||a.id.localeCompare(b.id));
- return '<section class="road-encounter-panel"><header><small>ДОРОГИ СКАЙРИМА</small><h3>Встречи и события</h3><p>Обновление через <span data-road-until="'+events[0]?.end+'">'+timeLeft(events[0]?.end,now)+'</span> сек. · '+events.length+' активных встреч</p></header><div class="road-encounter-list">'+sorted.map(e=>{const s=shared.find(x=>x.id===e.id);return '<article><i aria-hidden="true">'+e.symbol+'</i><div><b>'+esc(e.title)+'</b><small>'+esc(e.regionName)+' · '+esc(e.routeName)+'</small><small>'+esc(status(h,e,shared,now))+(e.shared?' · '+(s?.count||0)+'/'+e.goal+' участников':"")+'</small></div>'+btn("Подробнее","road-event:"+e.id)+'</article>';}).join("")+'</div><h3>Дорожный дневник</h3>'+ (recentEncounters(h).map(r=>'<div class="row"><span>'+esc(r.title)+'</span><small>'+ (r.status==="done"?"Завершено":r.end<=now?"Истекло":"Вклад внесён")+'</small></div>').join("")||'<p class="subtle">Здесь будут записаны твои встречи.</p>')+'</section>';
+ return '<section class="road-encounter-panel"><header><small>ОТКРЫТЫЙ МИР СКАЙРИМА</small><h3>Встречи и события</h3><p>Обновление через <span data-road-until="'+Math.min(...events.map(e=>e.end))+'">'+timeLeft(events[0]?.end,now)+'</span> сек. · '+events.length+' активных встреч</p></header><div class="road-encounter-list">'+sorted.map(e=>{const s=shared.find(x=>x.id===e.id);return '<article><i aria-hidden="true">'+e.symbol+'</i><div><b>'+esc(e.title)+'</b><small>'+esc(e.regionName)+' · '+esc(e.routeName)+'</small><small>'+esc(status(h,e,shared,now))+(e.shared?' · '+(s?.count||0)+'/'+e.goal+' участников':"")+'</small></div>'+btn("Подробнее","road-event:"+e.id)+'</article>';}).join("")+'</div><h3>Дорожный дневник</h3>'+ (recentEncounters(h).map(r=>'<div class="row"><span>'+esc(r.title)+'</span><small>'+ (r.status==="done"?"Завершено":r.end<=now?"Истекло":"Вклад внесён")+'</small></div>').join("")||'<p class="subtle">Здесь будут записаны твои встречи.</p>')+'</section>';
 }
 export function encounterMarkup(h,e,shared,now,esc,btn){
  if(!e)return '<p>Эта встреча завершилась.</p>'+btn("Все встречи","road-encounters");
@@ -30,16 +31,16 @@ export function encounterMarkup(h,e,shared,now,esc,btn){
   info=e.offer?'<p>'+esc(itemName(e.offer.item))+' × '+e.offer.quantity+' · '+e.offer.price+' септимов</p><p>Твои септимы: '+h.gold+'</p>':'<p>Награда: '+e.gold+' септимов · '+e.xp+' опыта'+(e.item?' · '+esc(itemName(e.item)):"")+'</p>';
   if(near&&!done&&(!e.offer||h.gold>=e.offer.price))controls+=btn(e.action,"road-event-act:"+e.id,"btn");
  }
- return '<section class="road-encounter-panel"><header><div class="road-event-emblem">'+e.symbol+'</div><small>'+esc(e.regionName)+' · '+esc(e.shared?"ОБЩЕЕ СОБЫТИЕ":"ДОРОЖНАЯ ВСТРЕЧА")+'</small><h3>'+esc(e.title)+'</h3><p>'+esc(e.routeName)+'</p></header><blockquote>'+esc(e.text)+'</blockquote>'+info+'<p>Статус: '+esc(status(h,e,shared,now))+' · Осталось <span data-road-until="'+e.end+'">'+timeLeft(e.end,now)+'</span> сек.</p><div class="dlg-actions">'+controls+btn("Все встречи","road-encounters")+'</div></section>';
+ return '<section class="road-encounter-panel"><header><div class="road-event-emblem">'+e.symbol+'</div><small>'+esc(e.regionName)+' · '+esc(e.shared?"ОБЩЕЕ СОБЫТИЕ":e.wilderness?"ВСТРЕЧА В ОТКРЫТОМ МИРЕ":"ДОРОЖНАЯ ВСТРЕЧА")+'</small><h3>'+esc(e.title)+'</h3><p>'+esc(e.routeName)+'</p></header><blockquote>'+esc(e.text)+'</blockquote>'+info+(e.participants?'<div class="npc-life-panel"><h4>Разговор у очага</h4>'+ (campConversation(e,now)?.conversation.lines||[]).map(l=>'<p><b>'+esc(l.name)+'</b>: '+esc(l.text)+'</p>').join('')+'</div>':'')+'<p>Статус: '+esc(status(h,e,shared,now))+' · Осталось <span data-road-until="'+e.end+'">'+timeLeft(e.end,now)+'</span> сек.</p><div class="dlg-actions">'+controls+btn("Все встречи","road-encounters")+'</div></section>';
 }
 export function createRoadEncounterMap({layer,hero,now,shared,visible}){
  let last=0;
  function render(){const t=now();if(Date.now()-last<250)return;last=Date.now();
- const h=hero(),events=visible()&&h&&!h.interior?roadEncounters(t):[],ids=new Set(events.map(e=>e.id));
+ const h=hero(),events=visible()&&h&&!h.interior?worldEncounters(t):[],ids=new Set(events.map(e=>e.id));
  for(const node of [...layer.children])if(!ids.has(node.dataset.event))node.remove();
  for(const e of events){let node=[...layer.children].find(n=>n.dataset.event===e.id);
  if(!node){node=document.createElement("button");node.type="button";node.className="road-event-pin";node.dataset.event=e.id;node.dataset.do="road-event:"+e.id;node.textContent=e.symbol;node.title=e.title;node.setAttribute("aria-label",e.title);layer.append(node);}
- node.style.left=e.position.x+"%";node.style.top=e.position.y+"%";node.classList.toggle("shared",!!e.shared);node.classList.toggle("near",nearRoadEncounter(h,e,t));node.classList.toggle("finished",encounterRecord(h,e.id)?.status==="done"||(shared().find(s=>s.id===e.id)?.claimed??false));
+ node.style.left=e.position.x+"%";node.style.top=e.position.y+"%";node.classList.toggle("shared",!!e.shared);node.classList.toggle("wilderness",!!e.wilderness);node.classList.toggle("near",nearRoadEncounter(h,e,t));node.classList.toggle("finished",encounterRecord(h,e.id)?.status==="done"||(shared().find(s=>s.id===e.id)?.claimed??false));
  }
  }
  return {render};

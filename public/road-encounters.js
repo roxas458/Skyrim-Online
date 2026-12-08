@@ -1,3 +1,4 @@
+import {wildernessEncounters} from "./wilderness-encounters.js";
 import {roadGraph} from "./roads.js";
 import {routeSample} from "./route-geometry.js";
 import {regions,regionFor} from "./regional-weather.js";
@@ -28,8 +29,9 @@ export function roadEncounters(now){
   return [{...def,id,type,region,regionName:regions[region].name,start,end,position:routeSample(edge.points,fraction).position,road:edge.a+" — "+edge.b,routeName:roadGraph().nodes.get(edge.a).name+" — "+roadGraph().nodes.get(edge.b).name,...(type==="merchant"?{offer:stock[hash(id+":stock")%stock.length]}:{})}];
  }));
 }
-export function encounterById(id,now){return typeof id==="string"&&id.length<100?roadEncounters(now).find(e=>e.id===id)||null:null;}
+export function worldEncounters(now){return [...roadEncounters(now),...wildernessEncounters(now)];}
+export function encounterById(id,now){return typeof id==="string"&&id.length<100?worldEncounters(now).find(e=>e.id===id)||null:null;}
 export function nearRoadEncounter(h,e,now){return !!h&&!!e&&!h.interior&&!h.justice?.sentence&&h.combat?.status!=="active"&&distance(worldPosition(h,now),e.position)<=ENCOUNTER_RADIUS;}
 export function encounterRecord(h,id){return Object.hasOwn(h?.roadEncounterLog||{},id)?h.roadEncounterLog[id]:null;}
 export function recentEncounters(h){return Object.values(h?.roadEncounterLog||{}).sort((a,b)=>b.time-a.time).slice(0,40);}
-export function nearbyRoadEncounters(h,now){return roadEncounters(now).filter(e=>nearRoadEncounter(h,e,now));}
+export function nearbyRoadEncounters(h,now){return worldEncounters(now).filter(e=>nearRoadEncounter(h,e,now));}

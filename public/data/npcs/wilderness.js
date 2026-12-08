@@ -19,8 +19,8 @@ export function wildernessResidents(){
   const to=destinations[c.id],end=location(to);
   const candidates=sites.filter(p=>p.hold===c.id&&["grove","pass","landmark","shrine"].includes(p.type)&&distance(c,p)>1.2&&distance(c,p)+distance(p,end)<distance(c,end)+8).sort((a,b)=>a.id.localeCompare(b.id));
   return jobs.map(([role,purpose,goal],j)=>{
-   const id=c.id+"-wilderness-"+role,index=100+i*4+j,way=candidates.length?candidates[nameHash(id)%candidates.length].id:null;
-   return {id,place:c.id,name:"Странник",role,workplace:"Окрестности "+c.name,wildernessResident:true,sex:(i+j)%2,goal,bio:(wildernessProfessions[role]?.bio||"Путешествует по Скайриму в поисках местных растений."),travel:{route:[c.id,...(way?[way]:[]),to],index,purpose,mode:"wilderness",stayDays:1}};
+   const id=c.id+"-wilderness-"+role,index=100+i*4+j,pair=j%2,group=c.id+"-camp-"+pair,way=candidates.length?candidates[nameHash(group)%candidates.length].id:null;
+   return {id,place:c.id,name:"Странник",role,workplace:"Окрестности "+c.name,wildernessResident:true,sex:(i+j)%2,goal,bio:(wildernessProfessions[role]?.bio||"Путешествует по Скайриму в поисках местных растений."),travel:{route:[c.id,...(way?[way]:[]),to],index,purpose,mode:"wilderness",stayDays:1,meeting:{group,index:100+i*4+pair,side:j<2?-1:1}}};
   });
  });
 }
