@@ -48,13 +48,12 @@ test("herds and packs share targets and freeze during rest; seasonal grounds cha
  const mammoth=wildlife.find(w=>w.species==="mammoth"),t=E+2*D;
  assert.deepEqual(wildlifeMotion(mammoth,t+20*H).position,wildlifeMotion(mammoth,t+23*H).position);
  assert.equal(wildlifeMotion(mammoth,t+20*H).activity,"rest");
- const winter=wildlifeMotion(mammoth,(CALENDAR_EPOCH+15)*D+12*H),summer=wildlifeMotion(mammoth,(CALENDAR_EPOCH+180)*D+12*H);
- // The first winter of the new system begins after the historical epoch.
- const nextWinter=wildlifeMotion(mammoth,(CALENDAR_EPOCH+375)*D+12*H);
+ const yearStart=CALENDAR_EPOCH+Math.ceil((Math.floor(E/D)-CALENDAR_EPOCH)/360)*360;
+ const summer=wildlifeMotion(mammoth,(yearStart+180)*D+12*H),nextWinter=wildlifeMotion(mammoth,(yearStart+375)*D+12*H);
  assert.equal(summer.migration.season,"summer");assert.equal(nextWinter.migration.season,"winter");
  assert.ok(nextWinter.migration.shift>summer.migration.shift);
  for(const d of [90,150,240,330,360]){
-  const boundary=(CALENDAR_EPOCH+d)*D;
+  const boundary=(yearStart+d)*D;
   assert.ok(distance(wildlifeMotion(mammoth,boundary-1).position,wildlifeMotion(mammoth,boundary).position)<.001);
  }
 });
