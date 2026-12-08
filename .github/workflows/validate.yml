@@ -1,0 +1,75 @@
+name: Validate game
+on:
+  push:
+    branches: ['validation/**']
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+      - run: npm ci
+      - run: npm run check
+      - run: npm test
+      - run: npm run build
+  browser:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+      - run: npm ci
+      - name: Install Chromium test runner
+        run: |
+          npm install --prefix "$RUNNER_TEMP/skyrim-browser" --no-audit --no-fund playwright@1.51.1
+          "$RUNNER_TEMP/skyrim-browser/node_modules/.bin/playwright" install --with-deps chromium
+      - name: Browser layout and onboarding smoke test
+        run: node scripts/browser-smoke.mjs "$RUNNER_TEMP/skyrim-browser/node_modules/playwright/index.mjs"
+
+  publish:
+    name: Promote validated game to Render branch
+    needs: [validate, browser]
+    if: github.event_name == 'push' && startsWith(github.ref, 'refs/heads/validation/')
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    concurrency:
+      group: skyrim-production-promotion
+      cancel-in-progress: false
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.sha }}
+          fetch-depth: 0
+      - name: Fast-forward production only from the latest validated commit
+        shell: bash
+        env:
+          VALIDATED_SHA: ${{ github.sha }}
+          VALIDATION_REF: ${{ github.ref }}
+        run: |
+          set -euo pipefail
+          production=refs/heads/refactor/modular-architecture
+          test "$(git rev-parse HEAD)" = "$VALIDATED_SHA"
+          latest="$(git ls-remote --exit-code origin "$VALIDATION_REF" | cut -f1)"
+          if [ "$latest" != "$VALIDATED_SHA" ]; then
+            echo "A newer validation commit exists; skipping stale promotion."
+            exit 0
+          fi
+          git fetch origin "$production"
+          if ! git merge-base --is-ancestor FETCH_HEAD "$VALIDATED_SHA"; then
+            echo "::error::Production is not an ancestor of the validated commit; refusing promotion."
+            exit 1
+          fi
+          git push origin "$VALIDATED_SHA:$production"
+          echo "Validated commit published to the Render auto-deploy branch."

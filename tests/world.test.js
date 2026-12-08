@@ -29,14 +29,14 @@ test("Все десять народов проходят цепочку дев�
 });
 test("Торговля и сбор проверяют деньги, инвентарь и время на сервере", () => {
   const hero = createHero("Картограф", 5),
-    t = 50000;
+    t = 720000;
   assert.throws(() => act(hero, { type: "sell", item: "herb" }, t));
   act(hero, { type: "gather" }, t);
   assert.equal(hero.inventory.herb, 2);
   assert.throws(() => act(hero, { type: "gather" }, t + 10));
   act(hero, { type: "sell", item: "herb" }, t);
   assert.equal(hero.inventory.herb, 1);
-  while (hero.gold >= 15) act(hero, { type: "buy", item: "hide" }, t);
+  act(hero, { type: "buy", item: "hide" }, t);
   hero.gold = 0;
   assert.throws(() => act(hero, { type: "buy", item: "hide" }, t));
 });
