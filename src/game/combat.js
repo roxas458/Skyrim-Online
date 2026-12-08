@@ -39,7 +39,7 @@ export function advanceCombatClock(h,now){
  const t=combatDefinition(s),p=combatProfile(h),v=h.vitals;if(!t||!v)return false;
  while(s.status==="active"&&s.nextPulse<=now){
   const at=s.nextPulse,guarded=s.guardUntil>=at,protection=Math.min(.8,p.protection+activeMagic(h,at).reduce((n,e)=>n+(spellById(e.id)?.protection||0),0));
-  const loss=Math.max(1,Math.round(t.pressure*(1-protection)*(guarded?.35:1)));
+  const loss=Math.max(1,Math.round(t.pressure*(1-protection)*(guarded?(p.shield?.3:.5)*(1-perkBonus(h,"guard","block")):1)));
   v.health=Math.max(1,v.health-loss);s.pulses++;s.nextPulse+=PULSE_INTERVAL;
   if(!guarded)s.combo=0;
   if(p.light)train(h,"lightArmor");if(p.heavy)train(h,"heavyArmor");

@@ -42,7 +42,7 @@ export {arrive} from "./game/travel.js";
 const cityActions=[servicesAction,questsAction,courtAction,commerceAction,factionsAction];
 export function act(h,action,now,context={}){
  const wasActive=h.combat?.status==="active";
- const clock=advanceHeroClock(h,now);
+ const clock=advanceHeroClock(h,now,{skipCombat:context.skipCombat===true});
  if(wasActive&&clock.combatTick&&h.combat.status!=="active"&&action.type.startsWith("combat-")&&!["combat-start","combat-enemy-start"].includes(action.type))return h;
  if(combatAction(h,action,now))return h;
  if(h.combat?.status==="active"&&["spell-cast","spell-equip"].includes(action.type)&&magicAction(h,action,now))return h;

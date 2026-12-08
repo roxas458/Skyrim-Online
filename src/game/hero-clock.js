@@ -6,7 +6,7 @@ import {settleInterior} from "./interiors.js";
 import {settleJustice} from "./justice.js";
 import {migrateAtlas} from "./atlas-migration.js";
 // Compute timed effects against the original journey, then settle completed movement.
-export function advanceHeroClock(h,now,{persistVitals=true}={}){
+export function advanceHeroClock(h,now,{persistVitals=true,skipCombat=false}={}){
  migrateAtlas(h,now);
  h.skills={...createSkills(h.race),...h.skills};
  h.vitals||=initialVitals(h.race,now);
@@ -14,7 +14,7 @@ export function advanceHeroClock(h,now,{persistVitals=true}={}){
  const arrived=arrive(h,now),interiorArrived=settleInterior(h,now),justiceTick=settleJustice(h,now);
  const priorVitals=h.vitals;
  h.vitals=vitals;
- const combatTick=advanceCombatClock(h,now);
+ const combatTick=!skipCombat&&advanceCombatClock(h,now);
  if(!persistVitals&&!combatTick)h.vitals=priorVitals;
  const commit=()=>{h.vitals=vitals;if(survival)h.survival=survival;};
  if(persistVitals)commit();

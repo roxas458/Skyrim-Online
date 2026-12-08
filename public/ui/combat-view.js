@@ -3,7 +3,7 @@ import {lootMarkup} from "./loot-view.js";
 import {enemyTypes} from "../data/enemies.js";
 import {trials,trialById,combatDefinition,combatProfile,combatPlace,combatReady} from "../combat.js";
 import {magicState,spellById} from "../spells.js";
-import {skillName} from "../character.js";
+import {vitalsAt,skillName} from "../character.js";
 const abilityButton=(label,key,hotkey)=>'<button type="button" class="btn combat-ability" data-do="'+key+'"><kbd>'+hotkey+'</kbd><span>'+label+'</span></button>';
 export function updateCombatClock(root,h,now,waiting=false){
  const s=h?.combat,t=realtimeTiming(s,now);if(!root||!t||s.status!=="active")return;
@@ -13,7 +13,8 @@ export function updateCombatClock(root,h,now,waiting=false){
  if(guard)guard.textContent=t.guard?(t.guard/1000).toFixed(1)+" с":"Неактивна";
  if(meter)meter.value=t.progress;
  root.classList.toggle("pulse-imminent",t.pulse<=800);
- root.querySelectorAll(".combat-ability").forEach(b=>{b.disabled=waiting||t.ready>0;});
+ const v=vitalsAt(h,now),cost={"combat-strike":6,"combat-power":18,"combat-guard":4};
+ root.querySelectorAll(".combat-ability").forEach(b=>{b.disabled=waiting||t.ready>0||v.stamina<(cost[b.dataset.do]||0);});
 }
 function realTimePanel(s,now){
  const t=realtimeTiming(s,now);
@@ -28,7 +29,7 @@ export function combatMarkup(h,visitors,now,esc,btn,shared=null){
  const magic=magicState(h),spellButtons=["left","right"].map(hand=>{const s=spellById(magic[hand]);return s?.trial?btn(s.name,"combat-spell:"+hand):"";}).join("");
  const profile='<div class="combat-profile"><span>Экипировка <b>'+esc(p.weaponName)+'</b></span><span>Игровая сила <b>'+p.power+'</b></span><span>Защита <b>'+p.armor+'</b></span><span>Навык <b>'+esc(skillName(p.skill))+'</b></span></div>';
  let content='';
- if(s?.shared&&shared?.complete&&(r.active||shared.contributed&&!shared.claimed)){content='<div class="combat-arena"><h3>Общая встреча завершена</h3><p>Участников с вкладом: '+shared.contributors+'</p>'+lootMarkup(shared.reward,esc)+(shared.contributed&&!shared.claimed?btn("Получить награду","enemy-claim:"+s.enemy.id,"btn"):"")+btn("Покинуть испытание","combat-leave")+'</div>';}
+ if(s?.shared&&shared?.complete&&(r.active||shared.contributed&&!shared.claimed)){content='<div class="combat-arena"><h3>Общая встреча завершена</h3><p>Участников с вкладом: '+shared.contributors+'</p>'+lootMarkup(shared.reward,esc)+(shared.contributed&&!shared.claimed?btn("Получить награду","enemy-claim:"+s.enemy.id,"btn"):"")+(r.active?btn("Покинуть испытание","combat-leave"):"")+'</div>';}
  else if(r.active){
   content='<div class="combat-arena"><div class="combat-rune" aria-hidden="true">◇</div><h3>'+esc(combatDefinition(s)?.name||"Испытание")+'</h3>'+meter(s.kind==="enemy"?"Энергия противника":"Энергия конструкта",s.shared&&shared?shared.points:s.points,s.maxPoints)+(s.shared?'<p>Общий прогресс · участников с вкладом: '+(shared?.contributors||0)+'</p>':"")+meter("Здоровье",r.v.health,r.v.maxHealth)+meter("Выносливость",r.v.stamina,r.v.maxStamina)+(isRealtime(s)?meter("Магия",r.v.magicka,r.v.maxMagicka)+realTimePanel(s,now):"")+'<p class="combat-log" role="status">'+esc(s.last)+'</p><div class="combat-controls">'+(isRealtime(s)?abilityButton("Обычное действие","combat-strike","1")+abilityButton("Усиленное действие","combat-power","2")+abilityButton("Защита","combat-guard","3")+abilityButton("Восстановление","combat-recover","4"):btn("Действие","combat-strike","btn")+btn("Усиленное действие","combat-power")+btn("Защита","combat-guard")+btn("Восстановить силы","combat-recover"))+spellButtons+btn("Покинуть испытание","combat-leave")+'</div>'+(isRealtime(s)?'<div class="combat-event-feed">'+(s.events||[]).slice(-4).reverse().map(e=>'<p class="combat-event">'+esc(e.label)+'</p>').join("")+'</div><small>Реальное время · сервер рассчитывает импульсы независимо от действий.</small>':'<small>Раунды рассчитываются сервером. Выйти можно в любой момент.</small>')+'</div>';
  }else{

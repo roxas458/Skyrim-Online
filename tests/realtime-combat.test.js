@@ -7,7 +7,7 @@ import {combatMarkup} from "../public/ui/combat-view.js";
 import {magicState,spellById,tomeId} from "../public/spells.js";
 import {roomEnemyPopulation} from "../src/game/enemy-population.js";
 import {buildingById} from "../public/interiors.js";
-import {sharedEnemyAction,sharedPopulationSnapshot} from "../src/game/enemy-encounter-store.js";
+import {sharedEnemyAction,sharedPopulationSnapshot,sharedCombatComplete} from "../src/game/enemy-encounter-store.js";
 import {openDB} from "../src/sqlite.js";
 const t=REALTIME_EPOCH+60000,btn=(n,k)=>n+":"+k;
 function hero(){const h=createHero("Путник",0);h.inventory.ironSword=1;h.inventory.ironArmor=1;h.equipped={weapon:"ironSword",body:"ironArmor"};return h;}
@@ -64,6 +64,8 @@ test("shared real-time encounter progress persists atomically and rewards remain
  w.points=1;await db.prepare("UPDATE enemy_encounter_world SET state=?,revision=revision+1 WHERE id=?").bind(JSON.stringify(w),id).run();
  await sharedEnemyAction(db,b,{type:"combat-strike"},t+1000);b=await read(b.id);
  assert.equal(JSON.parse(b.state).combat.status,"won");
+ const prior=JSON.parse(a.state),health=prior.vitals.health;assert.ok(await sharedCombatComplete(db,prior,t+4000));
+ assert.equal(advanceHeroClock(prior,t+4000,{skipCombat:true}).combatTick,false);assert.equal(prior.vitals.health,health);
  await sharedEnemyAction(db,a,{type:"combat-shared-claim",enemy:id},t+1000);a=await read(a.id);
  assert.equal(JSON.parse(a.state).combat.status,"won");
  await assert.rejects(sharedEnemyAction(db,a,{type:"combat-shared-claim",enemy:id},t+2000));

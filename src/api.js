@@ -4,7 +4,7 @@ import {releaseManifest} from "../public/release.js";
 import {validPrologue,initializePrologue} from "../public/prologue.js";
 import {civilWarSnapshot,civilWarAction} from "./game/civil-war-store.js";
 import {roadEncounters} from "../public/road-encounters.js";
-import {sharedPopulationSnapshot,usesSharedEncounter,sharedEnemyAction} from "./game/enemy-encounter-store.js";
+import {sharedPopulationSnapshot,usesSharedEncounter,sharedEnemyAction,sharedCombatComplete} from "./game/enemy-encounter-store.js";
 import {roadEncounterSnapshot,sharedEncounterAction} from "./game/road-encounter-store.js";
 import {coopSnapshot,coopAction} from "./game/coop-store.js";
 import {settleJustice} from "./game/justice.js";
@@ -109,7 +109,8 @@ export async function snapshot(req, db, touch = true, attempt = 0) {
   if (row) {
     hero = JSON.parse(row.state);
     heroRevision=Number(row.version);
-    const clock=advanceHeroClock(hero,now,{persistVitals:false});
+    const skipCombat=await sharedCombatComplete(db,hero,now);
+    const clock=advanceHeroClock(hero,now,{persistVitals:false,skipCombat});
     const survivalTick=clock.survival&&touch&&now-(hero.survival.updatedAt??now)>=60000;
     const {arrived,interiorArrived,justiceTick,combatTick}=clock;
     const presenceTick=touch&&now-row.seen>12000;

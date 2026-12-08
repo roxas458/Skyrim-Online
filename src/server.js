@@ -44,6 +44,9 @@ async function notify(socket) {
     await initialize();
     const world=await snapshot(socket.request, db);
     if(socket.readyState!==WebSocket.OPEN||socket.bufferedAmount>262144)return;
+    socket.lastSnapshot=Date.now();
+    const combat=world.hero?.combat;
+    socket.combatPulse=combat?.mode==="realtime"&&combat.status==="active"&&!world.enemyPopulation?.active?.complete?combat.nextPulse:null;
     socket.send(socket.encoder?socket.encoder.encode(world):JSON.stringify(world),error=>{if(error&&socket.readyState===WebSocket.OPEN)socket.close(1011);});
   } catch (e) {
     if(e.status!==409){console.error("World snapshot:",e.message);if(socket.readyState===WebSocket.OPEN)socket.close(1011);}
@@ -131,8 +134,9 @@ server.on("upgrade", (r, s, head) => {
   });
 });
 setInterval(() => {
-  for (const socket of socketServer.clients) notify(socket);
-}, 2500).unref();
+  const now=Date.now();
+  for(const socket of socketServer.clients)if(now-(socket.lastSnapshot||0)>=2500||(socket.combatPulse&&now>=socket.combatPulse&&now-(socket.lastSnapshot||0)>=500))notify(socket);
+}, 250).unref();
 setInterval(()=>{
   for(const socket of socketServer.clients){
     if(socket.readyState!==WebSocket.OPEN)continue;

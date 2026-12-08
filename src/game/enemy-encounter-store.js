@@ -11,6 +11,11 @@ const actions=new Set(["combat-strike","combat-power","combat-guard","combat-rec
 export function usesSharedEncounter(h,a){return a.type==="combat-enemy-start"||a.type==="combat-shared-claim"||(h.combat?.shared&&h.combat.status==="active"&&actions.has(a.type));}
 function summary(r,me){const s=JSON.parse(r.state);return {id:r.id,revision:Number(r.revision),points:s.points,maxPoints:s.maxPoints,contributors:s.contributors.length,contributed:s.contributors.includes(me),claimed:s.claimed.includes(me),complete:s.points===0,respawnAt:s.respawnAt||null,reward:s.points===0&&s.member&&s.contributors.includes(me)?encounterLoot(s.member,s.contributors,me):null};}
 function cooldowns(rows,now){const map=new Map();for(const r of rows){const s=JSON.parse(r.state);if(s.slot&&s.points===0&&s.respawnAt>now)map.set(s.slot,Math.max(map.get(s.slot)||0,s.respawnAt));}return map;}
+export async function sharedCombatComplete(db,h,now){
+ const s=h?.combat;if(!s?.shared||s.status!=="active"||s.mode!=="realtime"||s.until<=now)return false;
+ const r=await q(db,"SELECT state FROM enemy_encounter_world WHERE id=? AND ends>?",s.enemy.id,now).first();
+ return !!r&&JSON.parse(r.state).points===0;
+}
 export async function sharedPopulationSnapshot(db,hero,now,visitors,me){
  const p=enemyPopulationSnapshot(hero,now,visitors);if(!hero)return p;
  const ids=new Set([...p.nearby,...(p.room?[p.room]:[])].flatMap(g=>g.members.map(m=>m.id)));
@@ -21,7 +26,7 @@ export async function sharedPopulationSnapshot(db,hero,now,visitors,me){
  return {...p,nearby:p.nearby.map(annotate),room:p.room?annotate(p.room):null,active:hero.combat?.until>now?by.get(hero.combat?.enemy?.id)||null:null};
 }
 export async function sharedEnemyAction(db,row,a,now){
- const h=JSON.parse(row.state),wasShared=usesSharedEncounter(h,a);advanceHeroClock(h,now);const s=h.combat,me=row.id;
+ const h=JSON.parse(row.state),wasShared=usesSharedEncounter(h,a),skipCombat=await sharedCombatComplete(db,h,now);advanceHeroClock(h,now,{skipCombat});const s=h.combat,me=row.id;
  const starting=a.type==="combat-enemy-start",claim=a.type==="combat-shared-claim";
  check(wasShared,"Неизвестная общая встреча.",409);
  if(!starting&&!claim&&s?.status!=="active"){
@@ -64,7 +69,7 @@ export async function sharedEnemyAction(db,row,a,now){
  }else{
   check(world.points>0||a.type==="combat-leave","Общая встреча завершена. Получи награду или выйди.",409);
   s.points=world.points;s.maxPoints=world.maxPoints;
-  act(h,a,now);
+  act(h,a,now,{skipCombat:world.points===0});
   if(h.combat.points<world.points){
    if(!world.contributors.includes(me)){check(world.contributors.length<32,"Достигнут предел участников встречи.",409);world.contributors.push(me);}
    world.points=h.combat.points;
