@@ -27,6 +27,7 @@ function waypoint(h,id,slot){
  const radius=h.site?(.16+unit(id+":radius:"+slot)*.44):(.25+unit(id+":radius:"+slot)*.9);
  return {x:clamp(h.x+Math.cos(angle)*radius),y:clamp(h.y+Math.sin(angle)*radius)};
 }
+const transitionPositions=new Map();
 function baseMotion(w,now){
  const h=habitatById(w.habitat),s=speciesById(w.species),routine=routineClock(s.cycle,now),active=routine.active;
  const period=4*WORLD_HOUR,slot=Math.floor(routine.clock/period),fraction=mod(routine.clock,period)/period;

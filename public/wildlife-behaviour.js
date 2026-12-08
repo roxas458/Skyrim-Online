@@ -1,5 +1,5 @@
 import {WORLD_HOUR,WORLD_DAY} from "./world-calendar.js";
-export const behaviourLabels=Object.freeze({rest:"Отдыхает",feed:"Ищет пищу",graze:"Пасётся",water:"Пьёт воду",roam:"Перемещается",watch:"Наблюдает за окрестностями",herd:"Присматривает за стадом",pack:"Держится со стаей",home:"Держится у хозяйства",swim:"Плывёт",fly:"Парит"});
+export const behaviourLabels=Object.freeze({"seek-food":"Идёт к кормовому угодью","seek-water":"Идёт к водопою",shelter:"Ищет укрытие",rest:"Отдыхает",feed:"Ищет пищу",graze:"Пасётся",water:"Пьёт воду",roam:"Перемещается",watch:"Наблюдает за окрестностями",herd:"Присматривает за стадом",pack:"Держится со стаей",home:"Держится у хозяйства",swim:"Плывёт",fly:"Парит"});
 const windows={day:[[6,19]],night:[[0,6],[19,24]],twilight:[[0,9],[16,24]]};
 export function routineClock(cycle,now){
  const ranges=windows[cycle]||windows.day,day=Math.floor(now/WORLD_DAY),hour=(now-day*WORLD_DAY)/WORLD_HOUR;
